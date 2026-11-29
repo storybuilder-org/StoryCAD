@@ -27,7 +27,7 @@ We recommend starting with the Story Problem's Structure tab before working on s
 
 ### Choosing a Beat Sheet
 
-![](../media/StructureTab.png)
+![](../media/Problem-Structure-Tab.png)
 
 Open the Structure tab on any Problem element and select a beat sheet from the dropdown. StoryCAD includes several popular templates:
 
@@ -107,6 +107,8 @@ Keep these guidelines in mind as you work:
 - **A beat sheet is a pattern, not a cage.** Once you choose a beat sheet, you are shaping an aspect of your story's structure. Edit the beats freely to make the template serve your story rather than the other way around.
 
 ### The Beat Tree
+
+![](../media/Beat-Tree-Window.png)
 
 **Tools > Beat Tree** opens a window that shows your whole plot at once. Each problem is a column. The Story Problem is first. Each beat is a card, and a line joins a card that holds a sub-problem to that sub-problem's column. Everything you can do on the Structure tab you can do here, in any column, and the two stay in step.
 

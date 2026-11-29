@@ -18,7 +18,15 @@
                           MaxColumns="2"
                           VerticalAlignment="Center"
                           AutomationProperties.AutomationId="StructureElementsRadios"
-                          AutomationProperties.Name="Elements" />
+                          AutomationProperties.Name="Elements">
+                <!-- A RadioButton is 120 wide at least by default. Two of them and the label are
+                     wider than the list on the Structure tab at 1036 x 744, and "Problem" is cut off. -->
+                <RadioButtons.Resources>
+                    <Style TargetType="RadioButton" BasedOn="{StaticResource DefaultRadioButtonStyle}">
+                        <Setter Property="MinWidth" Value="0" />
+                    </Style>
+                </RadioButtons.Resources>
+            </RadioButtons>
         </StackPanel>
 
         <!-- Dynamic Elements List (Scenes or Problems based on RadioButtons) -->

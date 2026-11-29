@@ -69,6 +69,12 @@ public sealed partial class BeatColumnControl : UserControl
     /// <summary>The list of the elements on no beat.</summary>
     public ListView NoBeatList => NoBeatListView;
 
+    /// <summary>
+    ///     The accessible name of the list of the elements on no beat. It has the name of the Problem,
+    ///     because the beat tree window shows one such list for each Problem.
+    /// </summary>
+    public static string NoBeatListName(string problemName) => $"On no beat: {problemName}";
+
     /// <summary>The header. The beat tree window draws a connector to it.</summary>
     public FrameworkElement Header => HeaderPanel;
 

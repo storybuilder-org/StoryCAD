@@ -147,7 +147,7 @@
                   CornerRadius="4"
                   HorizontalAlignment="Stretch"
                   AutomationProperties.AutomationId="NoBeatElementsList"
-                  AutomationProperties.Name="On no beat">
+                  AutomationProperties.Name="{x:Bind local:BeatColumnControl.NoBeatListName(ViewModel.ProblemName), Mode=OneWay}">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="models:StoryElement">
                     <StackPanel Margin="0,4" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">

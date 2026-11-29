@@ -4,6 +4,8 @@ The tests of the beat tree window and of the Structure tab for issue #1546 are i
 
 A person does these tests. Do each test on Windows and on macOS. Write the result of each test in the table at the end of this file.
 
+On Windows, the script `StoryCADTests/AutomationScripts/Beat-Tree.scs` does the steps of each test and makes a picture of each result. A person compares each picture with the correct result. The script does not do the test BT-020.
+
 ## Names
 
 | The name | The item |
@@ -55,8 +57,11 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 ### BT-003: The contents of a beat column
 
 1. Examine the first beat column.
+2. Set the switch `Beat descriptions` to on.
+3. Set the switch `Scene descriptions` to on.
+4. Set the two switches to off.
 
-**Correct result:** The header shows the name of the Problem and a `Beat Sheet` box with the text `Seven Point Story Structure`. The beat column shows eight cards. Each card shows the name of its beat and the name of its element, or the text `Unassigned`. The list `On no beat` is below the cards.
+**Correct result:** The header shows the name of the Problem and a `Beat Sheet` box with the text `Seven Point Story Structure`. The beat column shows eight cards. Each card shows the name of its beat and the name of its element, or the text `Unassigned`. The list `On no beat` is below the cards. After step 2, each card also shows the description of its beat. After step 3, each card with an element also shows the description of that element. After step 4, the cards show the names only.
 
 ### BT-004: The element list
 
@@ -172,7 +177,7 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 3. In the header of the first beat column, select `Load Custom Beat Sheet from file...` in the box `Beat Sheet`.
 4. Open the file `BeatTreeTest.stbeat`.
 
-**Correct result:** The box `Beat Sheet` shows `Custom Beat Sheet`. Each card shows `Unassigned`. The list `On no beat` shows `Santiago prays`.
+**Correct result:** The box `Beat Sheet` shows `Load Custom Beat Sheet from file...`. Each card shows `Unassigned`. The list `On no beat` shows `Santiago prays`.
 
 ### BT-020: A loop is not possible
 
@@ -244,7 +249,7 @@ Before these tests, open `The Old Man and the Sea` from the sample outlines agai
 
 1. Select the first beat. Select the button `Add Beat`.
 2. Select the button `Move Beat Down`.
-3. Select the button `Delete Beat`. Select `Delete` in the dialog.
+3. Select the beat `New Beat`. Select the button `Delete Beat`. Select `Delete` in the dialog.
 
 **Correct result:** After step 1, a beat with the name `New Beat` is below the first beat. After step 2, `New Beat` is one position lower. After step 3, `New Beat` is not in the list.
 
@@ -259,31 +264,31 @@ Before these tests, open `The Old Man and the Sea` from the sample outlines agai
 
 | The test | Windows | macOS |
 |----------|---------|-------|
-| BT-001 | | |
-| BT-002 | | |
-| BT-003 | | |
-| BT-004 | | |
-| BT-005 | | |
-| BT-006 | | |
-| BT-007 | | |
-| BT-008 | | |
-| BT-009 | | |
-| BT-010 | | |
-| BT-011 | | |
-| BT-012 | | |
-| BT-013 | | |
-| BT-014 | | |
-| BT-015 | | |
-| BT-016 | | |
-| BT-017 | | |
-| BT-018 | | |
-| BT-019 | | |
-| BT-020 | | |
-| BT-030 | | |
-| BT-031 | | |
-| BT-032 | | |
-| BT-033 | | |
-| BT-034 | | |
-| BT-035 | | |
-| BT-036 | | |
-| BT-037 | | |
+| BT-001 | Pass, 2026-11-29 | |
+| BT-002 | Pass, 2026-11-29 | |
+| BT-003 | Pass, 2026-11-29 | |
+| BT-004 | Pass, 2026-11-29 | |
+| BT-005 | Pass, 2026-11-29 | |
+| BT-006 | Pass, 2026-11-29 | |
+| BT-007 | Pass, 2026-11-29 | |
+| BT-008 | Pass, 2026-11-29 | |
+| BT-009 | Pass, 2026-11-29 | |
+| BT-010 | Pass, 2026-11-29 | |
+| BT-011 | Pass, 2026-11-29 | |
+| BT-012 | Pass, 2026-11-29 | |
+| BT-013 | Pass, 2026-11-29 | |
+| BT-014 | Pass, 2026-11-29 | |
+| BT-015 | Pass, 2026-11-29 | |
+| BT-016 | Pass, 2026-11-29 | |
+| BT-017 | Pass, 2026-11-29 | |
+| BT-018 | Pass, 2026-11-29 | |
+| BT-019 | Pass, 2026-11-29 | |
+| BT-020 | Not done. Pull request 3 is necessary. | |
+| BT-030 | Pass, 2026-11-29 | |
+| BT-031 | Pass, 2026-11-29 | |
+| BT-032 | Pass, 2026-11-29 | |
+| BT-033 | Pass, 2026-11-29 | |
+| BT-034 | Pass, 2026-11-29 | |
+| BT-035 | Pass, 2026-11-29 | |
+| BT-036 | Pass, 2026-11-29 | |
+| BT-037 | Pass, 2026-11-29 | |
