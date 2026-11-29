@@ -4,7 +4,7 @@ The tests of the beat tree window and of the Structure tab for issue #1546 are i
 
 A person does these tests. Do each test on Windows and on macOS. Write the result of each test in the table at the end of this file.
 
-On Windows, the script `StoryCADTests/AutomationScripts/Beat-Tree.scs` does the steps of each test and makes a picture of each result. A person compares each picture with the correct result. The script does not do the test BT-020.
+On Windows, the script `StoryCADTests/AutomationScripts/Beat-Tree.scs` does the steps of each test and makes a picture of each result. A person compares each picture with the correct result.
 
 ## Names
 
@@ -181,8 +181,6 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 
 ### BT-020: A loop is not possible
 
-Do this test only with the app from pull request 3.
-
 1. Find the Problem `Manolin must abandon his jinxed mentor` in the list `On no beat` of the first beat column.
 2. Move that Problem to a card of the first beat column, with a drag operation.
 3. Move that card to the list `On no beat` of the beat column of `Sharks are attracted to the fish`.
@@ -283,7 +281,7 @@ Before these tests, open `The Old Man and the Sea` from the sample outlines agai
 | BT-017 | Pass, 2026-11-29 | |
 | BT-018 | Pass, 2026-11-29 | |
 | BT-019 | Pass, 2026-11-29 | |
-| BT-020 | Not done. Pull request 3 is necessary. | |
+| BT-020 | Pass, 2026-11-29 | |
 | BT-030 | Pass, 2026-11-29 | |
 | BT-031 | Pass, 2026-11-29 | |
 | BT-032 | Pass, 2026-11-29 | |

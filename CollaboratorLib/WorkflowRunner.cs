@@ -2890,6 +2890,14 @@ namespace StoryCollaborator
                 .Where(g => includePlacedScenes || !placed.Contains(g)));
             var problemSet = new HashSet<Guid>(problems.Select(p => p.Uuid).Where(g => !placed.Contains(g)));
 
+            // A Problem belongs to one Problem (StoryCAD #1546). One that belongs to another
+            // Problem, on a beat or on no beat, is not free to go to the target.
+            foreach (var problem in problems.OfType<ProblemModel>())
+            {
+                if (problem.BoundStructure != Guid.Empty && problem.BoundStructure != targetProblem)
+                    problemSet.Remove(problem.Uuid);
+            }
+
             // Self: OutlineService refuses a Problem on its own beat.
             problemSet.Remove(targetProblem);
 
@@ -2902,8 +2910,8 @@ namespace StoryCollaborator
                 problemSet.Remove(overview.StoryProblem);
             }
 
-            // Rule 4: an ancestor on the target's beat would close a cycle. StoryCAD #1546's
-            // guard has not landed, so a visited set keeps a bad file from hanging this walk.
+            // Rule 4: an ancestor on the target's beat would close a cycle, and OutlineService
+            // refuses it. An old file can hold a loop, so a visited set keeps this walk from hanging.
             var visited = new HashSet<Guid> { targetProblem };
             var cursor = ReadBoundStructure(api, targetProblem);
             while (cursor != Guid.Empty && visited.Add(cursor))
