@@ -15,7 +15,7 @@ Issue 1546 is at step 3 of the process, the build. The design is approved, and t
 
 ## The next action
 
-Pull request 1 is checked on Windows by automation and is ready to open. Pull request 2 is started.
+Pull request 1 is open: StoryCAD pull request 1717. It is checked on Windows by automation, and a reviewer has read it. The report, with answers, is `devdocs/issue-1546-pr-review.md` in `storybuilder-miscellaneous`. Its one blocking finding is that the tests on macOS are not done. The StoryCAD part of pull request 2 is written, tested and pushed. Its MCP part is written and is not built.
 
 **What was run on 2026-11-29, in the automation VM** (the Hyper-V machine `StoryCAD-Automation`, run with `D:\VMs\Run-InVM.ps1 -Repo D:\dev\src\StoryCAD-1546 -Script <name>.scs`; nobody needs to keep hands off the desktop):
 
@@ -38,16 +38,16 @@ Pull request 1 is checked on Windows by automation and is ready to open. Pull re
 - Task 14: Terry's value for each item of part 19 of the design. Three things for Terry to look at are in the pictures in `D:\VMs\out\keep-1546\Beat-Tree`: at 1036 by 744 the Structure tab shows two beats and one row of the list "On no beat"; a connector to a far beat column goes across the beat columns between; the header "Scene descriptions" also covers the description of a Problem.
 - Terry's own trial: an outline with Problems and Scenes and no structure.
 
-**Pull request 2** (parts 15.2 to 15.4 of the design, tasks 15 to 17), on the local branch `issue-1546-api`. The work so far is not committed. It is in the stash "PR 2 work: API members, tests, Python bindings" of the worktree, and it is not built or run:
+**Pull request 2** (parts 15.2 to 15.4 of the design, tasks 15 to 17). It is not open, because it is built on the branch of pull request 1, which is not merged.
 
-1. Written: eight tests in `StoryCADTests/Services/API/StoryCADAPITests.cs`, the four members `AddElementToProblem`, `RemoveElementFromProblem`, `GetElementsOnNoBeat` and `MoveBeatElement` in `IStoryCADAPI` and `StoryCADApi`, the new help text of `ApplyBeatSheetToProblem` and `LoadBeatSheet`, the four Python functions with their tests, and the lines in `docs/For Developers/Python_Bindings.md`.
-2. To do: build, run the tests, run `pytest`.
-3. To do, in the repo `StoryCADAPI`: the MCP tools `add_problem_element`, `remove_problem_element`, `get_elements_on_no_beat` and `move_beat_element`, and the help text of the five beat tools the design names. The MCP project builds against the main StoryCAD checkout, `D:\dev\src\StoryCAD`, so it does not see the new API members until the StoryCAD change is merged or the path is pointed at this worktree.
+1. Done, on the branch `issue-1546-api`, pushed: the four members `AddElementToProblem`, `RemoveElementFromProblem`, `GetElementsOnNoBeat` and `MoveBeatElement` in `IStoryCADAPI` and `StoryCADApi`, 8 tests in `StoryCADAPITests.cs`, the new help text of `ApplyBeatSheetToProblem` and `LoadBeatSheet`, the four Python functions with a test for each, and the lines in `docs/For Developers/Python_Bindings.md`. The suite has 2,543 tests: 2,527 pass, 14 are skipped, 2 fail for the reason under "Build notes". `pytest`: 66 passed, against a publish of `StoryCADLib` for `net10.0-desktop`.
+2. Written and NOT built, in the repo `StoryCADAPI`: the worktree `D:\dev\src\mcp-1546\StoryCADAPI`, local branch `issue-1546-beat-tools`, commit `05b9734`, not pushed. It has the four MCP tools, 6 tests, and the new help text of five tools. `D:\dev\src\mcp-1546\StoryCAD` is a junction to this worktree, so that the MCP project's reference `../../StoryCAD` finds the new API.
+3. To do: make that build work. `dotnet test` in `StoryCADMcp.Tests` fails inside `StoryCADLib` for `net10.0-desktop`, in code of pull request 1 (`BeatTreeView.xaml.cs` line 131, `BeatTreeWindowService.cs` line 97) and in code that is on `dev` (`RichEditBoxExtended.cs`, UNO0001). The cause is not found. `StoryCADAPI` pins Uno.Sdk 6.7.30 and .NET SDK 10.0.100 in `global.json`; StoryCAD pins Uno.Sdk 7.0.22 and 11.0.100. A trial with StoryCAD's `global.json` gave the same errors. GitHub's macOS build of pull request 1717 passes, so the code compiles for the desktop target in StoryCAD's own build.
 
 The description of pull request 1 must list where the code went beyond the words of the design:
 
 - `BeatSheetsViewModel` refreshes its list of elements on no beat for a message about any Problem, not only its own, so that a Problem that moved away leaves the list.
-- `BeatSheetsViewModel.ProblemGuid`, `ApplyLoadedBeatSheet`, `VisibilityHolder`, `StructureDrag`, `RtfToPlainTextConverter`, `StructureBeat.ElementSummary`, `StructureBeat.RefreshElement`, `ShowElementDescriptions`, `BeatColumnControl.NoBeatListName` and the id `BeatTreeColumnsScrollViewer` are names that the design does not give.
+- `BeatSheetsViewModel.ProblemGuid`, `ApplyLoadedBeatSheet`, `VisibilityHolder`, `StructureDrag`, `RtfToPlainTextConverter`, `StructureBeat.ElementSummary`, `StructureBeat.RefreshElement`, `ShowElementDescriptions`, `BeatColumnControl.NoBeatListName` and the id `BeatTreeColumnsScrollViewer` are names that the design does not give. The text of pull request 1717 has the full list.
 - The script `Beat-Tree.scs` is not in the design.
 - The beat tree window was coded before the check of drag and drop that part 22 of the design puts first. The check on Windows is now done. The check on macOS is not.
 
