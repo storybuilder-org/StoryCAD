@@ -1,6 +1,6 @@
 # StoryCAD issue 1546: status of the work
 
-Written 2026-11-28, after a power loss on 2026-11-26. Last changed on 2026-11-29, from the summary of the session that ended on 2026-11-28. A new session can start from this file. Keep it current: change it when a step below is done.
+Written 2026-11-28, after a power loss on 2026-11-26. Last changed on 2026-11-29, after the automation runs for pull request 1. A new session can start from this file. Keep it current: change it when a step below is done.
 
 ## Where the work stands
 
@@ -15,35 +15,41 @@ Issue 1546 is at step 3 of the process, the build. The design is approved, and t
 
 ## The next action
 
-Terry's order on 2026-11-28: take the second switch, then look at pull request 2. The second switch is done. So the next action is pull request 2, on the local branch `issue-1546-api`. That branch was made from `e93f00bc` and is not pushed. No code and no test of pull request 2 is written.
+Pull request 1 is checked on Windows by automation and is ready to open. Pull request 2 is started.
 
-Pull request 2 is parts 15.2 to 15.4 of the design, tasks 15 to 17:
+**What was run on 2026-11-29, in the automation VM** (the Hyper-V machine `StoryCAD-Automation`, run with `D:\VMs\Run-InVM.ps1 -Repo D:\dev\src\StoryCAD-1546 -Script <name>.scs`; nobody needs to keep hands off the desktop):
 
-1. In `StoryCADTests/Services/API/StoryCADAPITests.cs`, write the tests first: one for each new API member, plus `DeleteBeat_KeepsElementOnNoBeat` and `GetElement_Problem_HasStructureElements`.
-2. Add four members to `IStoryCADAPI` and `StoryCADApi`: `AddElementToProblem`, `RemoveElementFromProblem`, `GetElementsOnNoBeat` and `MoveBeatElement`. Each calls the `OutlineService` method that pull request 1 wrote. Change the help text of `ApplyBeatSheetToProblem` and `LoadBeatSheet`.
-3. In the repo `StoryCADAPI`, add the MCP tools `add_problem_element`, `remove_problem_element`, `get_elements_on_no_beat` and `move_beat_element`, and change the help text of the five beat tools the design names. The MCP project builds against the main StoryCAD checkout, `D:\dev\src\StoryCAD`, so it does not see the new API members until the StoryCAD change is merged or the path is pointed at this worktree.
-4. Add the four Python functions, their tests, and their lines in `docs/For Developers/Python_Bindings.md`.
+- `Tutorial-Creating-a-Story.scs`: passed, 27 steps.
+- `Tutorial-Video.scs`, as a test run: passed.
+- `Beat-Tree.scs`, a new script that does the steps of `Beat_Tree_Test_Plan.md`: passed. It takes a picture of each result, and the session compared each picture with the plan. The Windows column of the plan has the results. BT-020 waits for pull request 3.
+- The unit tests: 2,535 tests, 2,519 passed, 14 skipped, 2 failed for the reason under "Build notes".
 
-Pull request 1 is not open. Four things about it are not settled:
+**What the run found, and what was done:**
 
-- The second switch changed part 19 of the design after the approval. The design file has the change (commits `ce0b7f6` and `8a02368` in `storybuilder-miscellaneous`). The comment on the issue that the process asks for is not posted.
-- `Beat_Tree_Test_Plan.md` has no test for the second switch.
-- The header of the second switch reads "Scene descriptions". It also shows the description of a Problem. Terry has not said which name to use.
-- Terry named the real test: start with an outline that has Problems and Scenes but no structure, and build the structure with the tool. Terry has not done it yet.
+- The radio button "Problem" was cut off on the Structure tab at 1036 by 744. Fixed.
+- Each list "On no beat" had the same accessible name. Each now has the name of its Problem.
+- Two things the plan had wrong are what StoryCAD did before this issue, checked on a build of `dev`: a beat that moves is no longer selected, and the Beat Sheet box keeps the text "Load Custom Beat Sheet from file..." after a file is loaded. The plan now gives what the app does. Neither is fixed here.
+- The comment on the issue for the second switch is posted. The plan's test BT-003 covers the two switches.
+- The manual has the new pictures: `Problem-Structure-Tab.png`, `Beat-Tree-Window.png` and the five tutorial pictures of the Structure tab.
 
-Pull request 1 also needs a person at the screen before it can be opened:
+**Not done for pull request 1:**
 
-1. Done by Terry on 2026-11-28: run the app from the branch on Windows and try the Structure tab and Tools > Beat Tree.
-2. Run the two tutorial scripts of part 21.3 of the design. The runner takes over the mouse and the keyboard, so ask Terry for a time.
-3. Do the manual test plan on Windows and on the Mac. Tasks 7, 9, 10 and 11 of the design each name the tests that are their check. If a drag operation or a connector fails on a system, part 22 of the design says what to do.
-4. Take the new pictures for the manual page.
-5. Task 14: Terry gives the value of each item of part 19 of the design. Record each value there.
+- macOS. No session can reach a Mac. The macOS column of the plan is empty.
+- Task 14: Terry's value for each item of part 19 of the design. Three things for Terry to look at are in the pictures in `D:\VMs\out\keep-1546\Beat-Tree`: at 1036 by 744 the Structure tab shows two beats and one row of the list "On no beat"; a connector to a far beat column goes across the beat columns between; the header "Scene descriptions" also covers the description of a Problem.
+- Terry's own trial: an outline with Problems and Scenes and no structure.
 
-Then open the pull request. Its description must list where the code went beyond the words of the design:
+**Pull request 2** (parts 15.2 to 15.4 of the design, tasks 15 to 17), on the local branch `issue-1546-api`. The work so far is not committed. It is in the stash "PR 2 work: API members, tests, Python bindings" of the worktree, and it is not built or run:
+
+1. Written: eight tests in `StoryCADTests/Services/API/StoryCADAPITests.cs`, the four members `AddElementToProblem`, `RemoveElementFromProblem`, `GetElementsOnNoBeat` and `MoveBeatElement` in `IStoryCADAPI` and `StoryCADApi`, the new help text of `ApplyBeatSheetToProblem` and `LoadBeatSheet`, the four Python functions with their tests, and the lines in `docs/For Developers/Python_Bindings.md`.
+2. To do: build, run the tests, run `pytest`.
+3. To do, in the repo `StoryCADAPI`: the MCP tools `add_problem_element`, `remove_problem_element`, `get_elements_on_no_beat` and `move_beat_element`, and the help text of the five beat tools the design names. The MCP project builds against the main StoryCAD checkout, `D:\dev\src\StoryCAD`, so it does not see the new API members until the StoryCAD change is merged or the path is pointed at this worktree.
+
+The description of pull request 1 must list where the code went beyond the words of the design:
 
 - `BeatSheetsViewModel` refreshes its list of elements on no beat for a message about any Problem, not only its own, so that a Problem that moved away leaves the list.
-- `BeatSheetsViewModel.ProblemGuid`, `ApplyLoadedBeatSheet`, `VisibilityHolder`, `StructureDrag`, `RtfToPlainTextConverter`, `StructureBeat.ElementSummary`, `StructureBeat.RefreshElement`, `ShowElementDescriptions` and the id `BeatTreeColumnsScrollViewer` are names that the design does not give.
-- The beat tree window was coded before the check of drag and drop on Windows and the Mac that part 22 of the design puts first.
+- `BeatSheetsViewModel.ProblemGuid`, `ApplyLoadedBeatSheet`, `VisibilityHolder`, `StructureDrag`, `RtfToPlainTextConverter`, `StructureBeat.ElementSummary`, `StructureBeat.RefreshElement`, `ShowElementDescriptions`, `BeatColumnControl.NoBeatListName` and the id `BeatTreeColumnsScrollViewer` are names that the design does not give.
+- The script `Beat-Tree.scs` is not in the design.
+- The beat tree window was coded before the check of drag and drop that part 22 of the design puts first. The check on Windows is now done. The check on macOS is not.
 
 Build notes: build with `-restore -nr:false`. MSBuild sometimes fails on this computer with an internal error (MSB4018, MSB4184 or WMC9999); the same command then works when it is run again. The Windows hardware log holds five processor errors that the processor corrected. A link between them and the build failures is not shown. Terry will check the hardware and the power. When StoryCAD is open its files are locked, so build only `StoryCADTests\StoryCADTests.csproj`. Do not run the automation runner without a time from Terry: it takes over the mouse and the keyboard. Two tests fail in this worktree for a reason that is not this work: `CheckDotEnvFile` and `CheckDoppler` need the file `StoryCADTests/.env`, which is not in the worktree.
 
