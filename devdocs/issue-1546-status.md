@@ -1,6 +1,6 @@
 # StoryCAD issue 1546: status of the work
 
-Written 2026-11-28, after a power loss on 2026-11-26. Last changed on 2026-11-28, after the design was approved. A new session can start from this file. Keep it current: change it when a step below is done.
+Written 2026-11-28, after a power loss on 2026-11-26. Last changed on 2026-11-29, from the summary of the session that ended on 2026-11-28. A new session can start from this file. Keep it current: change it when a step below is done.
 
 ## Where the work stands
 
@@ -10,14 +10,30 @@ Issue 1546 is at step 3 of the process, the build. The design is approved, and t
 |------|-------|
 | 1. Issue | Done. Rewritten and posted on 2026-11-26. Reviewed, with answers. Terry ticked "The issue is accepted." |
 | 2. Design | Done. Terry ticked "The design is approved." on 2026-11-28, for revision 2. Revision 3, of the same day, brings the text to the ASD-STE100 rules of process pull request 10; the design itself is the same. A comment on the issue lists what changed. A reviewer read revision 1 only. |
-| 3. Build | Started 2026-11-28. Pull request 1: the code of tasks 1 to 13 of part 23 is written, committed and pushed. The unit tests pass. Nothing has been checked in the running app yet: the scripts of part 21.3, the manual test plan `StoryCADTests/ManualTests/Beat_Tree_Test_Plan.md`, the Mac build, the new pictures for the manual page, and task 14 are still to do. |
+| 3. Build | Started 2026-11-28. Pull request 1: the code of tasks 1 to 13 of part 23 is written, committed and pushed. A second switch on the beat tree window, which shows the description of each Scene and Problem, was added after Terry's trial (commit `e93f00bc`). The last full test run, on 2026-11-28, had 2,535 tests: 2,519 passed, 14 were skipped, and 2 failed for the reason under "Build notes". Terry tried the Structure tab and the beat tree window on Windows with real outlines and liked what was there. Still to do: the scripts of part 21.3, the manual test plan `StoryCADTests/ManualTests/Beat_Tree_Test_Plan.md`, the Mac build, the new pictures for the manual page, and task 14. Pull request 2: the branch `issue-1546-api` exists and holds no work yet. |
 | 4. Pull request | Not started. |
 
 ## The next action
 
-Pull request 1 needs a person at the screen before it can be opened:
+Terry's order on 2026-11-28: take the second switch, then look at pull request 2. The second switch is done. So the next action is pull request 2, on the local branch `issue-1546-api`. That branch was made from `e93f00bc` and is not pushed. No code and no test of pull request 2 is written.
 
-1. Run the app from the branch on Windows and try the Structure tab and Tools > Beat Tree.
+Pull request 2 is parts 15.2 to 15.4 of the design, tasks 15 to 17:
+
+1. In `StoryCADTests/Services/API/StoryCADAPITests.cs`, write the tests first: one for each new API member, plus `DeleteBeat_KeepsElementOnNoBeat` and `GetElement_Problem_HasStructureElements`.
+2. Add four members to `IStoryCADAPI` and `StoryCADApi`: `AddElementToProblem`, `RemoveElementFromProblem`, `GetElementsOnNoBeat` and `MoveBeatElement`. Each calls the `OutlineService` method that pull request 1 wrote. Change the help text of `ApplyBeatSheetToProblem` and `LoadBeatSheet`.
+3. In the repo `StoryCADAPI`, add the MCP tools `add_problem_element`, `remove_problem_element`, `get_elements_on_no_beat` and `move_beat_element`, and change the help text of the five beat tools the design names. The MCP project builds against the main StoryCAD checkout, `D:\dev\src\StoryCAD`, so it does not see the new API members until the StoryCAD change is merged or the path is pointed at this worktree.
+4. Add the four Python functions, their tests, and their lines in `docs/For Developers/Python_Bindings.md`.
+
+Pull request 1 is not open. Four things about it are not settled:
+
+- The second switch changed part 19 of the design after the approval. The design file has the change (commits `ce0b7f6` and `8a02368` in `storybuilder-miscellaneous`). The comment on the issue that the process asks for is not posted.
+- `Beat_Tree_Test_Plan.md` has no test for the second switch.
+- The header of the second switch reads "Scene descriptions". It also shows the description of a Problem. Terry has not said which name to use.
+- Terry named the real test: start with an outline that has Problems and Scenes but no structure, and build the structure with the tool. Terry has not done it yet.
+
+Pull request 1 also needs a person at the screen before it can be opened:
+
+1. Done by Terry on 2026-11-28: run the app from the branch on Windows and try the Structure tab and Tools > Beat Tree.
 2. Run the two tutorial scripts of part 21.3 of the design. The runner takes over the mouse and the keyboard, so ask Terry for a time.
 3. Do the manual test plan on Windows and on the Mac. Tasks 7, 9, 10 and 11 of the design each name the tests that are their check. If a drag operation or a connector fails on a system, part 22 of the design says what to do.
 4. Take the new pictures for the manual page.
@@ -26,15 +42,16 @@ Pull request 1 needs a person at the screen before it can be opened:
 Then open the pull request. Its description must list where the code went beyond the words of the design:
 
 - `BeatSheetsViewModel` refreshes its list of elements on no beat for a message about any Problem, not only its own, so that a Problem that moved away leaves the list.
-- `BeatSheetsViewModel.ProblemGuid`, `ApplyLoadedBeatSheet`, `VisibilityHolder`, `StructureDrag` and the id `BeatTreeColumnsScrollViewer` are names that the design does not give.
+- `BeatSheetsViewModel.ProblemGuid`, `ApplyLoadedBeatSheet`, `VisibilityHolder`, `StructureDrag`, `RtfToPlainTextConverter`, `StructureBeat.ElementSummary`, `StructureBeat.RefreshElement`, `ShowElementDescriptions` and the id `BeatTreeColumnsScrollViewer` are names that the design does not give.
+- The beat tree window was coded before the check of drag and drop on Windows and the Mac that part 22 of the design puts first.
 
-Build notes: build with `-restore -nr:false`. MSBuild sometimes fails on this computer with an internal error (MSB4018, MSB4184 or WMC9999); the same command then works when it is run again. Two tests fail in this worktree for a reason that is not this work: `CheckDotEnvFile` and `CheckDoppler` need the file `StoryCADTests/.env`, which is not in the worktree.
+Build notes: build with `-restore -nr:false`. MSBuild sometimes fails on this computer with an internal error (MSB4018, MSB4184 or WMC9999); the same command then works when it is run again. The Windows hardware log holds five processor errors that the processor corrected. A link between them and the build failures is not shown. Terry will check the hardware and the power. When StoryCAD is open its files are locked, so build only `StoryCADTests\StoryCADTests.csproj`. Do not run the automation runner without a time from Terry: it takes over the mouse and the keyboard. Two tests fail in this worktree for a reason that is not this work: `CheckDotEnvFile` and `CheckDoppler` need the file `StoryCADTests/.env`, which is not in the worktree.
 
 The word list for the test plan is `devdocs/issue-1546-test-plan-glossary.yaml` in `storybuilder-miscellaneous`. Check the plan with `ste100 check --text-type description` and three word lists: the shared one, the design's and this one.
 
 ## Where each thing is
 
-In the StoryCAD repo, worktree `D:\dev\src\StoryCAD-1546`, branch `issue-1546-beat-tree`, pushed:
+In the StoryCAD repo, worktree `D:\dev\src\StoryCAD-1546`. The branch of pull request 1 is `issue-1546-beat-tree`, pushed. The worktree is checked out on `issue-1546-api`, the branch of pull request 2:
 
 | File in `devdocs` | What it is |
 |-------------------|------------|
@@ -44,7 +61,7 @@ In the StoryCAD repo, worktree `D:\dev\src\StoryCAD-1546`, branch `issue-1546-be
 | `issue-1546-rewrite-draft.md` | The text of the issue as posted. The issue on GitHub is the true copy; it has one more line that names the design. |
 | `issue-1546-original-body.md` | The issue body that the rewrite replaced. |
 
-In the repo `storybuilder-miscellaneous`, folder `D:\dev\src\storybuilder-miscellaneous\devdocs`, branch `november-2026-filing`, committed and pushed (commit `229e10c`):
+In the repo `storybuilder-miscellaneous`, folder `D:\dev\src\storybuilder-miscellaneous\devdocs`, branch `november-2026-filing`, committed and pushed (the design's last commit is `8a02368`):
 
 | File | What it is |
 |------|------------|
