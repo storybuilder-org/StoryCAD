@@ -2643,6 +2643,168 @@ public class StoryCADApiTests
 
     #endregion
 
+    #region Structure Elements API Tests (Issue #1546)
+
+    /// <summary>
+    /// A Problem with one Scene, for the structure element tests. The Problem has a beat sheet
+    /// when <paramref name="withBeatSheet" /> is true.
+    /// </summary>
+    private async Task<(Guid Problem, Guid Scene)> CreateProblemAndScene(bool withBeatSheet)
+    {
+        await _api.CreateEmptyOutline("Test Story", "Test Author", "0");
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var problemGuid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), "Test Problem").Payload;
+        var sceneGuid = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "Test Scene").Payload;
+        if (withBeatSheet)
+        {
+            _api.ApplyBeatSheetToProblem(problemGuid, _api.GetBeatSheetNames().Payload.First());
+        }
+
+        return (problemGuid, sceneGuid);
+    }
+
+    [TestMethod]
+    public async Task AddElementToProblem_NoBeatSheet_ElementIsOnNoBeat()
+    {
+        // Arrange
+        var (problemGuid, sceneGuid) = await CreateProblemAndScene(withBeatSheet: false);
+
+        // Act
+        var result = _api.AddElementToProblem(problemGuid, sceneGuid);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var problem = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[problemGuid];
+        CollectionAssert.Contains(problem.StructureElements, sceneGuid);
+        Assert.AreEqual(0, problem.StructureBeats.Count, "The Problem has no beat sheet");
+    }
+
+    [TestMethod]
+    public async Task AddElementToProblem_UnknownProblem_ReturnsFailure()
+    {
+        // Arrange
+        var (_, sceneGuid) = await CreateProblemAndScene(withBeatSheet: false);
+
+        // Act
+        var result = _api.AddElementToProblem(Guid.NewGuid(), sceneGuid);
+
+        // Assert
+        Assert.IsFalse(result.IsSuccess);
+    }
+
+    [TestMethod]
+    public async Task RemoveElementFromProblem_ElementOnBeat_LeavesProblemAndBeat()
+    {
+        // Arrange
+        var (problemGuid, sceneGuid) = await CreateProblemAndScene(withBeatSheet: true);
+        _api.AssignElementToBeat(problemGuid, 0, sceneGuid);
+
+        // Act
+        var result = _api.RemoveElementFromProblem(problemGuid, sceneGuid);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var problem = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[problemGuid];
+        CollectionAssert.DoesNotContain(problem.StructureElements, sceneGuid);
+        Assert.AreEqual(Guid.Empty, problem.StructureBeats[0].Guid, "The beat should be empty");
+    }
+
+    [TestMethod]
+    public async Task GetElementsOnNoBeat_ListsOnlyElementsOnNoBeat()
+    {
+        // Arrange - one Scene on a beat, one on no beat, one on no beat and then in the trash
+        var (problemGuid, onBeatGuid) = await CreateProblemAndScene(withBeatSheet: true);
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var noBeatGuid = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "Scene On No Beat").Payload;
+        var trashedGuid = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "Trashed Scene").Payload;
+        _api.AssignElementToBeat(problemGuid, 0, onBeatGuid);
+        _api.AddElementToProblem(problemGuid, noBeatGuid);
+        _api.AddElementToProblem(problemGuid, trashedGuid);
+        await _api.DeleteElement(trashedGuid);
+
+        // Act
+        var result = _api.GetElementsOnNoBeat(problemGuid);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var elements = result.Payload.ToList();
+        Assert.AreEqual(1, elements.Count, "Only the Scene on no beat, and not the one in the trash");
+        Assert.AreEqual(noBeatGuid, elements[0].Guid);
+        Assert.AreEqual("Scene On No Beat", elements[0].Name);
+        Assert.AreEqual("Scene", elements[0].Type);
+    }
+
+    [TestMethod]
+    public async Task MoveBeatElement_OccupiedTarget_MovesElementAndKeepsTheOther()
+    {
+        // Arrange - a Scene on each of the first two beats
+        var (problemGuid, movedGuid) = await CreateProblemAndScene(withBeatSheet: true);
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var otherGuid = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "Other Scene").Payload;
+        _api.AssignElementToBeat(problemGuid, 0, movedGuid);
+        _api.AssignElementToBeat(problemGuid, 1, otherGuid);
+
+        // Act
+        var result = _api.MoveBeatElement(problemGuid, 0, 1);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var problem = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[problemGuid];
+        Assert.AreEqual(Guid.Empty, problem.StructureBeats[0].Guid, "The first beat should be empty");
+        Assert.AreEqual(movedGuid, problem.StructureBeats[1].Guid, "The second beat should have the moved Scene");
+        CollectionAssert.Contains(problem.StructureElements, otherGuid, "The other Scene stays in the Problem");
+        Assert.AreEqual(otherGuid, _api.GetElementsOnNoBeat(problemGuid).Payload.Single().Guid);
+    }
+
+    [TestMethod]
+    public async Task MoveBeatElement_IndexOutOfRange_ReturnsFailure()
+    {
+        // Arrange
+        var (problemGuid, sceneGuid) = await CreateProblemAndScene(withBeatSheet: true);
+        _api.AssignElementToBeat(problemGuid, 0, sceneGuid);
+
+        // Act
+        var result = _api.MoveBeatElement(problemGuid, 0, 999);
+
+        // Assert
+        Assert.IsFalse(result.IsSuccess);
+    }
+
+    [TestMethod]
+    public async Task DeleteBeat_KeepsElementOnNoBeat()
+    {
+        // Arrange
+        var (problemGuid, sceneGuid) = await CreateProblemAndScene(withBeatSheet: true);
+        _api.AssignElementToBeat(problemGuid, 0, sceneGuid);
+
+        // Act
+        var result = _api.DeleteBeat(problemGuid, 0);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        Assert.AreEqual(sceneGuid, _api.GetElementsOnNoBeat(problemGuid).Payload.Single().Guid);
+    }
+
+    [TestMethod]
+    public async Task GetElement_Problem_HasStructureElements()
+    {
+        // Arrange
+        var (problemGuid, sceneGuid) = await CreateProblemAndScene(withBeatSheet: false);
+        _api.AddElementToProblem(problemGuid, sceneGuid);
+
+        // Act
+        var result = _api.GetElement(problemGuid);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        using var json = JsonDocument.Parse((string)result.Payload);
+        var elements = json.RootElement.GetProperty("StructureElements").EnumerateArray()
+            .Select(e => e.GetGuid()).ToList();
+        CollectionAssert.Contains(elements, sceneGuid);
+    }
+
+    #endregion
+
     #region GetElementsByType Tests (Issue #1249)
 
     /// <summary>
