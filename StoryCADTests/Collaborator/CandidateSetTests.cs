@@ -70,6 +70,40 @@ public class CandidateSetTests
     }
 
     [TestMethod]
+    public void GetCandidates_ProblemOnNoBeatOfAnotherProblem_IsExcluded()
+    {
+        // StoryCAD #1546: a Problem belongs to one Problem, also when it is on none of its beats.
+        var (model, _, runner) = Arrange();
+        var target = new ProblemModel("Target", model, null);
+        var other = new ProblemModel("Other", model, null);
+        var held = new ProblemModel("Held", model, null);
+        var free = new ProblemModel("Free", model, null);
+        other.StructureElements.Add(held.Uuid);
+        held.BoundStructure = other.Uuid;
+
+        var candidates = runner.GetCandidates(target.Uuid);
+
+        Assert.IsFalse(candidates.Problems.Contains(held.Uuid),
+            "a Problem on no beat of another Problem belongs to that Problem");
+        Assert.IsTrue(candidates.Problems.Contains(free.Uuid), "a Problem that belongs to no Problem is offered");
+    }
+
+    [TestMethod]
+    public void GetCandidates_ProblemOnNoBeatOfTheTarget_IsOffered()
+    {
+        var (model, _, runner) = Arrange();
+        var target = new ProblemModel("Target", model, null);
+        var held = new ProblemModel("Held", model, null);
+        target.StructureElements.Add(held.Uuid);
+        held.BoundStructure = target.Uuid;
+
+        var candidates = runner.GetCandidates(target.Uuid);
+
+        Assert.IsTrue(candidates.Problems.Contains(held.Uuid),
+            "a Problem on no beat of the target can go on one of the target's beats");
+    }
+
+    [TestMethod]
     public void GetCandidates_ScenePlacedOnAnotherProblemsSheet_IsExcluded()
     {
         var (model, _, runner) = Arrange();

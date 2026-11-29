@@ -926,6 +926,12 @@ public class OutlineService
             {
                 throw new InvalidOperationException("Cannot assign the Story Problem to a beat.");
             }
+
+            //Cannot put a Problem in a Problem that is under it
+            if (IsUnder(Model, Parent, boundProblem))
+            {
+                throw new InvalidOperationException("Cannot put a Problem in its own descendant.");
+            }
         }
 
         var old = Parent.StructureBeats[Index].Guid;
@@ -1190,6 +1196,35 @@ public class OutlineService
     }
 
     /// <summary>
+    ///     True when <paramref name="problem" /> is under <paramref name="candidate" />: the walk
+    ///     up from <paramref name="problem" /> through each BoundStructure reaches the candidate.
+    ///     A file from before issue #1546 can hold a loop, so the walk stops at a Problem it has seen.
+    /// </summary>
+    private static bool IsUnder(StoryModel model, ProblemModel problem, ProblemModel candidate)
+    {
+        var seen = new HashSet<Guid>();
+        var parent = problem.BoundStructure;
+        while (parent != Guid.Empty)
+        {
+            if (parent == candidate.Uuid)
+            {
+                return true;
+            }
+
+            if (!seen.Add(parent))
+            {
+                return false;
+            }
+
+            parent = model.StoryElements.StoryElementGuids.TryGetValue(parent, out var next) && next is ProblemModel p
+                ? p.BoundStructure
+                : Guid.Empty;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     Gives a Scene or a Problem to a Problem, on no beat.
     /// </summary>
     /// <param name="Model">The story model containing the elements.</param>
@@ -1226,6 +1261,11 @@ public class OutlineService
         if (overview != null && Element == overview.StoryProblem)
         {
             throw new InvalidOperationException("Cannot assign the Story Problem to a beat.");
+        }
+
+        if (element is ProblemModel candidate && IsUnder(Model, Parent, candidate))
+        {
+            throw new InvalidOperationException("Cannot put a Problem in its own descendant.");
         }
 
         if (Parent.StructureElements.Contains(Element))

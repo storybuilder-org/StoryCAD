@@ -1705,8 +1705,8 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
                  problemGuid MUST be the GUID of a Problem element.
                  beatSheetName MUST be a name from GetBeatSheetNames.
                  This replaces the beats of the Problem.
-                 The elements that were on the old beats still belong to the Problem, on no beat.
-                 Call GetElementsOnNoBeat to list them.
+                 The elements that were on the old beats still belong to the Problem, on no beat,
+                 in the order of the old beats. Call GetElementsOnNoBeat to list them.
                  After applying:
                  - Call GetProblemStructure to see the beats
                  - Call AssignElementToBeat to link Scenes/Problems to beats
@@ -1725,15 +1725,10 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
         if (beatSheet == null)
             return OperationResult<bool>.Failure($"No beat sheet '{beatSheetName}' found");
 
-        var problem = (ProblemModel)element;
-        problem.StructureTitle = beatSheetName;
-        problem.StructureDescription = beatSheet.PlotPatternNotes;
-        problem.StructureBeats.Clear();
-
-        foreach (var scene in beatSheet.PlotPatternScenes)
-        {
-            problem.StructureBeats.Add(new StructureBeat(scene.SceneTitle, scene.Notes));
-        }
+        var beats = new ObservableCollection<StructureBeat>(
+            beatSheet.PlotPatternScenes.Select(scene => new StructureBeat(scene.SceneTitle, scene.Notes)));
+        outlineService.SetBeatSheet(CurrentModel, (ProblemModel)element, beatSheet.PlotPatternNotes,
+            beatSheetName, beats);
 
         return OperationResult<bool>.Success(true);
     }
@@ -2281,8 +2276,8 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
                  problemGuid MUST be the GUID of a Problem element.
                  filePath is the full path to the .stbeat file to load.
                  This replaces any existing beats on the Problem.
-                 The elements that were on the old beats still belong to the Problem, on no beat.
-                 Call GetElementsOnNoBeat to list them.
+                 The elements that were on the old beats still belong to the Problem, on no beat,
+                 in the order of the old beats. Call GetElementsOnNoBeat to list them.
                  Use SaveBeatSheet to create .stbeat files from existing Problems.
                  """)]
     public OperationResult<bool> LoadBeatSheet(Guid problemGuid, string filePath)
@@ -2300,15 +2295,10 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
         try
         {
             var savedBeatSheet = outlineService.LoadBeatsheet(filePath);
-            var problem = (ProblemModel)element;
-
-            problem.StructureTitle = Path.GetFileNameWithoutExtension(filePath);
-            problem.StructureDescription = savedBeatSheet.Description;
-            problem.StructureBeats.Clear();
-            foreach (var beat in savedBeatSheet.Beats)
-            {
-                problem.StructureBeats.Add(new StructureBeat(beat.Title, beat.Description));
-            }
+            var beats = new ObservableCollection<StructureBeat>(
+                savedBeatSheet.Beats.Select(beat => new StructureBeat(beat.Title, beat.Description)));
+            outlineService.SetBeatSheet(CurrentModel, (ProblemModel)element, savedBeatSheet.Description,
+                Path.GetFileNameWithoutExtension(filePath), beats);
 
             return OperationResult<bool>.Success(true);
         }

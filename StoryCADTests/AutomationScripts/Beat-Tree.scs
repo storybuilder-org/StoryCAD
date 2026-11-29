@@ -8,7 +8,6 @@
 # The script cannot read which element a card shows: a card exposes the name of its beat. Each test
 # takes a picture, and a person compares the picture with the correct result in the plan.
 # A list row and a card have no AutomationId, so the script names them (lint warns).
-# Not scripted: BT-020, which needs the app of pull request 3.
 script "Beat Tree"
 
 step "Setup: open The Old Man and the Sea"
@@ -142,6 +141,17 @@ screenshot "Beat-Tree-BT-019-Saved.png" window "Beat Tree"
 select BeatColumnSheetCombo "Load Custom Beat Sheet from file..."
 open-file-dialog "{scratch}/BeatTreeTest.stbeat"
 screenshot "Beat-Tree-BT-019.png" window "Beat Tree"
+
+step "BT-020: A loop is not possible"
+window "Beat Tree" size 1800x1000        # the beat column of Sharks must be in view
+drag name:"Manolin must abandon his jinxed mentor" to name:"Opening Image"
+screenshot "Beat-Tree-BT-020-On-A-Card.png" window "Beat Tree"
+drag name:"Opening Image" to name:"On no beat: Sharks are attracted to the fish"
+screenshot "Beat-Tree-BT-020-Dialog.png" window "Beat Tree"
+dialog "Already assigned!" click PrimaryButton        # "Assign here"
+expect StatusMessageText text "Cannot put a Problem in its own descendant."
+screenshot "Beat-Tree-BT-020.png" window "Beat Tree"
+window "Beat Tree" size 880x1000
 
 step "BT-002: The connectors after the beat columns move"
 drag name:"The first shark is attracted to the kill" to name:"On no beat: Sharks are attracted to the fish"
