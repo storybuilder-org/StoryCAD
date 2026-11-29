@@ -171,9 +171,9 @@ public class FileOpenVM : ObservableRecipient
         {
             //Open recent file and update list
             case "Recent":
-                if (SelectedRecentIndex != -1)
+                filePath = SelectedRecentPath();
+                if (filePath != null)
                 {
-                    filePath = _preferences.Model.RecentFiles[SelectedRecentIndex];
                     if (!await OpenOutline(filePath))
                     {
                         Close();
@@ -211,9 +211,9 @@ public class FileOpenVM : ObservableRecipient
                 filePath = await OpenSample();
                 break;
             case "Backup":
-                if (SelectedBackupIndex != -1)
+                filePath = SelectedBackupPath();
+                if (filePath != null)
                 {
-                    filePath = BackupPaths[SelectedBackupIndex];
                     if (!await OpenBackup(filePath))
                     {
                         Close();
@@ -348,6 +348,52 @@ public class FileOpenVM : ObservableRecipient
     ///     Used to track which backup to open if needed.
     /// </summary>
     public string[] BackupPaths;
+
+    /// <summary>
+    ///     Paths of the rows on the Recently opened tab, one per row and in row order.
+    /// </summary>
+    public string[] RecentPaths = [];
+
+    /// <summary>
+    ///     Takes the lists for one opening of the File Open menu. FileOpenMenuPage calls
+    ///     this before it builds its rows (#1716).
+    /// </summary>
+    public void SetMenuLists(IEnumerable<string> recentFiles, string[] backupPaths)
+    {
+        // Only files that exist get a row, so RecentPaths holds only those: row n of the
+        // Recently opened tab is RecentPaths[n].
+        RecentPaths = (recentFiles ?? [])
+            .Where(file => !string.IsNullOrWhiteSpace(file) && File.Exists(file))
+            .ToArray();
+        BackupPaths = backupPaths ?? [];
+
+        // FileOpenVM is a singleton, so both indexes outlive the lists they were set for.
+        // An index past the end of its list ends StoryCAD when the page binds it.
+        if (SelectedRecentIndex >= RecentPaths.Length)
+        {
+            SelectedRecentIndex = -1;
+        }
+
+        SelectedBackupIndex = BackupPaths.Length > 0 ? 0 : -1;
+    }
+
+    /// <summary>
+    ///     Path of the backup on the selected row, or null when the selected index is
+    ///     not a row of the list.
+    /// </summary>
+    public string SelectedBackupPath() =>
+        SelectedBackupIndex >= 0 && SelectedBackupIndex < BackupPaths.Length
+            ? BackupPaths[SelectedBackupIndex]
+            : null;
+
+    /// <summary>
+    ///     Path of the outline on the selected row, or null when the selected index is
+    ///     not a row of the list.
+    /// </summary>
+    public string SelectedRecentPath() =>
+        SelectedRecentIndex >= 0 && SelectedRecentIndex < RecentPaths.Length
+            ? RecentPaths[SelectedRecentIndex]
+            : null;
 
     /// <summary>
     ///     Reads the timestamp BackupService.BackupProject writes into a backup file name,
@@ -489,7 +535,7 @@ public class FileOpenVM : ObservableRecipient
     private int _selectedBackupIndex;
 
     /// <summary>
-    ///     Index of currently selected template in the UI
+    ///     Index of currently selected backup in the UI
     /// </summary>
     public int SelectedBackupIndex
     {
