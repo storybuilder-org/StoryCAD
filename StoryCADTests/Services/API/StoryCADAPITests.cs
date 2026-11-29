@@ -2805,6 +2805,134 @@ public class StoryCADApiTests
 
     #endregion
 
+    #region Structure protection API Tests (Issue #1546, pull request 3)
+
+    /// <summary>
+    /// A Problem with a beat sheet and three Scenes: one on no beat, then one on the third beat,
+    /// then one on the first beat. The beat sequence is not the sequence in which they went in.
+    /// </summary>
+    private async Task<(Guid Problem, Guid OnNoBeat, Guid OnThirdBeat, Guid OnFirstBeat)> CreateProblemWithThreeScenes()
+    {
+        var (problemGuid, onNoBeat) = await CreateProblemAndScene(withBeatSheet: true);
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var onThirdBeat = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "On The Third Beat").Payload;
+        var onFirstBeat = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "On The First Beat").Payload;
+        _api.AddElementToProblem(problemGuid, onNoBeat);
+        _api.AssignElementToBeat(problemGuid, 2, onThirdBeat);
+        _api.AssignElementToBeat(problemGuid, 0, onFirstBeat);
+        return (problemGuid, onNoBeat, onThirdBeat, onFirstBeat);
+    }
+
+    [TestMethod]
+    public async Task AssignElementToBeat_Loop_ReturnsFailure()
+    {
+        // Arrange - the child is on a beat of the parent
+        await _api.CreateEmptyOutline("Test Story", "Test Author", "0");
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var parentGuid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), "Parent Problem").Payload;
+        var childGuid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), "Child Problem").Payload;
+        var beatSheetName = _api.GetBeatSheetNames().Payload.First();
+        _api.ApplyBeatSheetToProblem(parentGuid, beatSheetName);
+        _api.ApplyBeatSheetToProblem(childGuid, beatSheetName);
+        _api.AssignElementToBeat(parentGuid, 0, childGuid);
+
+        // Act - the parent on a beat of its own child
+        var result = _api.AssignElementToBeat(childGuid, 0, parentGuid);
+
+        // Assert
+        Assert.IsFalse(result.IsSuccess, "A loop must be refused");
+        StringAssert.Contains(result.ErrorMessage, "Cannot put a Problem in its own descendant.");
+        var parent = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[parentGuid];
+        Assert.AreEqual(Guid.Empty, parent.BoundStructure);
+    }
+
+    [TestMethod]
+    public async Task ApplyBeatSheetToProblem_KeepsMembersInBeatSequence()
+    {
+        // Arrange
+        var (problemGuid, onNoBeat, onThirdBeat, onFirstBeat) = await CreateProblemWithThreeScenes();
+        var otherSheet = _api.GetBeatSheetNames().Payload.Skip(1).First();
+
+        // Act
+        var result = _api.ApplyBeatSheetToProblem(problemGuid, otherSheet);
+
+        // Assert - the one on no beat first, then the others in the sequence of the old beats
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var structure = _api.GetProblemStructure(problemGuid).Payload;
+        Assert.AreEqual(otherSheet, structure.Title);
+        Assert.IsTrue(structure.Beats.Any(), "The new beat sheet has beats");
+        Assert.IsTrue(structure.Beats.All(b => b.LinkedElement == null || b.LinkedElement == Guid.Empty),
+            "Each new beat is empty");
+        CollectionAssert.AreEqual(
+            new[] { onNoBeat, onFirstBeat, onThirdBeat },
+            _api.GetElementsOnNoBeat(problemGuid).Payload.Select(e => e.Guid).ToList());
+    }
+
+    [TestMethod]
+    public async Task LoadBeatSheet_KeepsMembersInBeatSequence()
+    {
+        // Arrange
+        var (problemGuid, onNoBeat, onThirdBeat, onFirstBeat) = await CreateProblemWithThreeScenes();
+        var filePath = Path.Combine(App.InputDir, "test_beatsheet_keeps_members.stbeat");
+        _api.SaveBeatSheet(problemGuid, filePath);
+
+        // Act
+        var result = _api.LoadBeatSheet(problemGuid, filePath);
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var structure = _api.GetProblemStructure(problemGuid).Payload;
+        Assert.AreEqual("test_beatsheet_keeps_members", structure.Title);
+        Assert.IsTrue(structure.Beats.Any(), "The file has beats");
+        Assert.IsTrue(structure.Beats.All(b => b.LinkedElement == null || b.LinkedElement == Guid.Empty),
+            "Each loaded beat is empty");
+        CollectionAssert.AreEqual(
+            new[] { onNoBeat, onFirstBeat, onThirdBeat },
+            _api.GetElementsOnNoBeat(problemGuid).Payload.Select(e => e.Guid).ToList());
+    }
+
+    [TestMethod]
+    public async Task ApplyBeatSheetToProblem_ChildProblemKeepsParent()
+    {
+        // Arrange - a child Problem on a beat
+        var (parentGuid, _) = await CreateProblemAndScene(withBeatSheet: true);
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var childGuid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), "Child Problem").Payload;
+        _api.AssignElementToBeat(parentGuid, 0, childGuid);
+
+        // Act
+        _api.ApplyBeatSheetToProblem(parentGuid, _api.GetBeatSheetNames().Payload.Skip(1).First());
+
+        // Assert
+        var parent = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[parentGuid];
+        var child = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[childGuid];
+        Assert.AreEqual(parentGuid, child.BoundStructure);
+        CollectionAssert.Contains(parent.StructureElements, childGuid);
+    }
+
+    [TestMethod]
+    public async Task LoadBeatSheet_ChildProblemKeepsParent()
+    {
+        // Arrange - a child Problem on a beat
+        var (parentGuid, _) = await CreateProblemAndScene(withBeatSheet: true);
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var childGuid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), "Child Problem").Payload;
+        _api.AssignElementToBeat(parentGuid, 0, childGuid);
+        var filePath = Path.Combine(App.InputDir, "test_beatsheet_child_keeps_parent.stbeat");
+        _api.SaveBeatSheet(parentGuid, filePath);
+
+        // Act
+        _api.LoadBeatSheet(parentGuid, filePath);
+
+        // Assert
+        var parent = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[parentGuid];
+        var child = (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[childGuid];
+        Assert.AreEqual(parentGuid, child.BoundStructure);
+        CollectionAssert.Contains(parent.StructureElements, childGuid);
+    }
+
+    #endregion
+
     #region GetElementsByType Tests (Issue #1249)
 
     /// <summary>

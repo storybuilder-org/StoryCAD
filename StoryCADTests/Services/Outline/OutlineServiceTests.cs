@@ -2677,6 +2677,59 @@ public class OutlineServiceTests
     }
 
     [TestMethod]
+    public async Task AssignElementToBeat_Loop_Throws()
+    {
+        var (model, storyProblem, _) = await CreateModelWithStoryProblem();
+        var parent = new ProblemModel("Parent", model, storyProblem.Node);
+        var child = new ProblemModel("Child", model, storyProblem.Node);
+        var grandchild = new ProblemModel("Grandchild", model, storyProblem.Node);
+        _outlineService.AddStructureElement(model, parent, child.Uuid);
+        _outlineService.AddStructureElement(model, child, grandchild.Uuid);
+        _outlineService.CreateBeat(grandchild, "Beat", "Desc");
+
+        var ex = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            _outlineService.AssignElementToBeat(model, grandchild, 0, parent.Uuid));
+
+        Assert.AreEqual("Cannot put a Problem in its own descendant.", ex.Message);
+        Assert.AreEqual(Guid.Empty, parent.BoundStructure, "The Problem at the top keeps no parent");
+        Assert.AreEqual(Guid.Empty, grandchild.StructureBeats[0].Guid, "The beat stays empty");
+    }
+
+    [TestMethod]
+    public async Task AddStructureElement_Loop_Throws()
+    {
+        var (model, storyProblem, _) = await CreateModelWithStoryProblem();
+        var parent = new ProblemModel("Parent", model, storyProblem.Node);
+        var child = new ProblemModel("Child", model, storyProblem.Node);
+        var grandchild = new ProblemModel("Grandchild", model, storyProblem.Node);
+        _outlineService.AddStructureElement(model, parent, child.Uuid);
+        _outlineService.AddStructureElement(model, child, grandchild.Uuid);
+
+        var ex = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            _outlineService.AddStructureElement(model, grandchild, parent.Uuid));
+
+        Assert.AreEqual("Cannot put a Problem in its own descendant.", ex.Message);
+        Assert.AreEqual(Guid.Empty, parent.BoundStructure, "The Problem at the top keeps no parent");
+        CollectionAssert.DoesNotContain(grandchild.StructureElements, parent.Uuid);
+    }
+
+    [TestMethod]
+    public async Task AddStructureElement_FileWithLoop_DoesNotHang()
+    {
+        // An old file can hold a loop. The check must end, and a Problem outside the loop can go in.
+        var (model, storyProblem, _) = await CreateModelWithStoryProblem();
+        var first = new ProblemModel("First", model, storyProblem.Node);
+        var second = new ProblemModel("Second", model, storyProblem.Node);
+        var outside = new ProblemModel("Outside", model, storyProblem.Node);
+        first.BoundStructure = second.Uuid;
+        second.BoundStructure = first.Uuid;
+
+        _outlineService.AddStructureElement(model, first, outside.Uuid);
+
+        CollectionAssert.Contains(first.StructureElements, outside.Uuid);
+    }
+
+    [TestMethod]
     public async Task AssignElementToBeat_NewElement_BecomesMember()
     {
         var (model, problem) = await CreateModelWithProblem();

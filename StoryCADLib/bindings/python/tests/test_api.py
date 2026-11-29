@@ -257,6 +257,22 @@ def test_get_elements_on_no_beat(outline):
     assert elements[0].element_type == "Scene"
 
 
+def test_apply_beat_sheet_keeps_members(outline):
+    sc, overview = outline
+    problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")
+    names = sc.get_beat_sheet_names()
+    sc.apply_beat_sheet_to_problem(problem, names[0])
+    third = sc.add_element(sc.item_type.Scene, overview.uuid, "Third beat")
+    first = sc.add_element(sc.item_type.Scene, overview.uuid, "First beat")
+    sc.assign_element_to_beat(problem, 2, third)
+    sc.assign_element_to_beat(problem, 0, first)
+
+    sc.apply_beat_sheet_to_problem(problem, names[1])
+
+    assert all(b.linked_element is None for b in sc.get_problem_structure(problem).beats)
+    assert [e.uuid for e in sc.get_elements_on_no_beat(problem)] == [first, third]
+
+
 def test_move_beat_element(outline):
     sc, overview = outline
     problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")
