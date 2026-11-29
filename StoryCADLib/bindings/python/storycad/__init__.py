@@ -541,6 +541,31 @@ class StoryCAD:
             "move_beat",
         )
 
+    def add_element_to_problem(self, problem_guid: uuid.UUID, element_guid: uuid.UUID) -> None:
+        _unwrap(
+            self._api.AddElementToProblem(_to_net_guid(problem_guid), _to_net_guid(element_guid)),
+            "add_element_to_problem",
+        )
+
+    def remove_element_from_problem(self, problem_guid: uuid.UUID, element_guid: uuid.UUID) -> None:
+        _unwrap(
+            self._api.RemoveElementFromProblem(_to_net_guid(problem_guid), _to_net_guid(element_guid)),
+            "remove_element_from_problem",
+        )
+
+    def get_elements_on_no_beat(self, problem_guid: uuid.UUID) -> list[ElementSummary]:
+        raw = _unwrap(self._api.GetElementsOnNoBeat(_to_net_guid(problem_guid)), "get_elements_on_no_beat")
+        return [
+            ElementSummary(uuid=_from_net_guid(e.Item1), name=str(e.Item2), element_type=str(e.Item3))
+            for e in raw
+        ]
+
+    def move_beat_element(self, problem_guid: uuid.UUID, from_beat_index: int, to_beat_index: int) -> None:
+        _unwrap(
+            self._api.MoveBeatElement(_to_net_guid(problem_guid), from_beat_index, to_beat_index),
+            "move_beat_element",
+        )
+
     def save_beat_sheet(self, problem_guid: uuid.UUID, file_path: str) -> None:
         _unwrap(
             self._api.SaveBeatSheet(_to_net_guid(problem_guid), file_path),

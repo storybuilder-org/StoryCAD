@@ -1704,7 +1704,9 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
                  This is step 3 in the beat sheets workflow.
                  problemGuid MUST be the GUID of a Problem element.
                  beatSheetName MUST be a name from GetBeatSheetNames.
-                 This replaces any existing structure on the Problem.
+                 This replaces the beats of the Problem.
+                 The elements that were on the old beats still belong to the Problem, on no beat.
+                 Call GetElementsOnNoBeat to list them.
                  After applying:
                  - Call GetProblemStructure to see the beats
                  - Call AssignElementToBeat to link Scenes/Problems to beats
@@ -1967,6 +1969,150 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
     }
 
     /// <summary>
+    /// Gives a Scene or a Problem to a Problem, on no beat
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Gives a Scene or Problem element to a Problem, on no beat.
+                 problemGuid MUST be the GUID of a Problem element. It needs no beat sheet.
+                 elementGuid MUST be the GUID of a Scene or Problem element.
+                 Use this when the element belongs to the Problem and its beat is not decided.
+                 A Scene can be in more than one Problem. A Problem belongs to one Problem:
+                 adding it moves it from where it was.
+                 Use AssignElementToBeat to put the element on a beat later.
+                 Use GetElementsOnNoBeat to list the elements that are on no beat.
+                 """)]
+    public OperationResult<bool> AddElementToProblem(Guid problemGuid, Guid elementGuid)
+    {
+        try
+        {
+            if (CurrentModel == null)
+                return OperationResult<bool>.Failure("No StoryModel available");
+
+            var element = CurrentModel.StoryElements.FirstOrDefault(e => e.Uuid == problemGuid);
+            if (element == null || element.ElementType != StoryItemType.Problem)
+                return OperationResult<bool>.Failure($"Problem with GUID '{problemGuid}' not found");
+
+            outlineService.AddStructureElement(CurrentModel, (ProblemModel)element, elementGuid);
+            return OperationResult<bool>.Success(true);
+        }
+        catch (Exception ex)
+        {
+            return OperationResult<bool>.Failure($"Error in AddElementToProblem: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Takes a Scene or a Problem out of a Problem, and off each beat of that Problem
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Removes a Scene or Problem element from a Problem.
+                 problemGuid MUST be the GUID of a Problem element.
+                 elementGuid MUST be the GUID of an element that belongs to that Problem.
+                 The element comes off every beat of the Problem and no longer belongs to it.
+                 The element itself is not deleted.
+                 To take an element off one beat and keep it in the Problem, use ClearBeatAssignment.
+                 """)]
+    public OperationResult<bool> RemoveElementFromProblem(Guid problemGuid, Guid elementGuid)
+    {
+        try
+        {
+            if (CurrentModel == null)
+                return OperationResult<bool>.Failure("No StoryModel available");
+
+            var element = CurrentModel.StoryElements.FirstOrDefault(e => e.Uuid == problemGuid);
+            if (element == null || element.ElementType != StoryItemType.Problem)
+                return OperationResult<bool>.Failure($"Problem with GUID '{problemGuid}' not found");
+
+            outlineService.RemoveStructureElement(CurrentModel, (ProblemModel)element, elementGuid);
+            return OperationResult<bool>.Success(true);
+        }
+        catch (Exception ex)
+        {
+            return OperationResult<bool>.Failure($"Error in RemoveElementFromProblem: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Gets the elements that belong to a Problem and are on none of its beats
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Lists the Scene and Problem elements that belong to a Problem and are on none of its beats.
+                 problemGuid MUST be the GUID of a Problem element.
+                 Returns the GUID, Name and Type (Scene or Problem) of each element.
+                 Elements in the trash are not listed.
+                 Use AssignElementToBeat to put one of them on a beat.
+                 Use GetProblemStructure to see the elements that are on beats.
+                 """)]
+    public OperationResult<IEnumerable<(Guid Guid, string Name, string Type)>> GetElementsOnNoBeat(Guid problemGuid)
+    {
+        try
+        {
+            if (CurrentModel == null)
+                return OperationResult<IEnumerable<(Guid, string, string)>>.Failure("No StoryModel available");
+
+            var element = CurrentModel.StoryElements.FirstOrDefault(e => e.Uuid == problemGuid);
+            if (element == null || element.ElementType != StoryItemType.Problem)
+                return OperationResult<IEnumerable<(Guid, string, string)>>.Failure($"Problem with GUID '{problemGuid}' not found");
+
+            var elements = new List<(Guid, string, string)>();
+            foreach (var guid in outlineService.GetElementsOnNoBeat((ProblemModel)element))
+            {
+                var member = CurrentModel.StoryElements.FirstOrDefault(e => e.Uuid == guid);
+                if (member != null && !outlineService.IsInTrash(member))
+                    elements.Add((member.Uuid, member.Name, member.ElementType.ToString()));
+            }
+
+            return OperationResult<IEnumerable<(Guid, string, string)>>.Success(elements);
+        }
+        catch (Exception ex)
+        {
+            return OperationResult<IEnumerable<(Guid, string, string)>>.Failure($"Error in GetElementsOnNoBeat: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Moves the element of one beat to another beat of the same Problem
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Moves the element on one beat to another beat of the same Problem.
+                 problemGuid MUST be the GUID of a Problem element with beats.
+                 fromBeatIndex is the 0-based index of the beat that has the element.
+                 toBeatIndex is the 0-based index of the beat that gets the element.
+                 The beats stay where they are; only the element moves.
+                 If the target beat already has an element, that element stays in the Problem, on no beat.
+                 To move a beat itself, use MoveBeat.
+                 """)]
+    public OperationResult<bool> MoveBeatElement(Guid problemGuid, int fromBeatIndex, int toBeatIndex)
+    {
+        try
+        {
+            if (CurrentModel == null)
+                return OperationResult<bool>.Failure("No StoryModel available");
+
+            var element = CurrentModel.StoryElements.FirstOrDefault(e => e.Uuid == problemGuid);
+            if (element == null || element.ElementType != StoryItemType.Problem)
+                return OperationResult<bool>.Failure($"Problem with GUID '{problemGuid}' not found");
+
+            var problem = (ProblemModel)element;
+            if (fromBeatIndex < 0 || fromBeatIndex >= problem.StructureBeats.Count)
+                return OperationResult<bool>.Failure($"Beat index {fromBeatIndex} is out of range");
+            if (toBeatIndex < 0 || toBeatIndex >= problem.StructureBeats.Count)
+                return OperationResult<bool>.Failure($"Beat index {toBeatIndex} is out of range");
+
+            outlineService.MoveBeatElement(CurrentModel, problem, fromBeatIndex, toBeatIndex);
+            return OperationResult<bool>.Success(true);
+        }
+        catch (Exception ex)
+        {
+            return OperationResult<bool>.Failure($"Error in MoveBeatElement: {ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// Moves a story element from its current parent to a new parent node.
     /// </summary>
     [KernelFunction]
@@ -2135,6 +2281,8 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
                  problemGuid MUST be the GUID of a Problem element.
                  filePath is the full path to the .stbeat file to load.
                  This replaces any existing beats on the Problem.
+                 The elements that were on the old beats still belong to the Problem, on no beat.
+                 Call GetElementsOnNoBeat to list them.
                  Use SaveBeatSheet to create .stbeat files from existing Problems.
                  """)]
     public OperationResult<bool> LoadBeatSheet(Guid problemGuid, string filePath)

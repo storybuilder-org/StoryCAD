@@ -267,6 +267,26 @@ public interface IStoryCADAPI
     OperationResult<bool> MoveBeat(Guid problemGuid, int fromIndex, int toIndex);
 
     /// <summary>
+    /// Gives a Scene or a Problem to a Problem, on no beat
+    /// </summary>
+    OperationResult<bool> AddElementToProblem(Guid problemGuid, Guid elementGuid);
+
+    /// <summary>
+    /// Takes a Scene or a Problem out of a Problem, and off each beat of that Problem
+    /// </summary>
+    OperationResult<bool> RemoveElementFromProblem(Guid problemGuid, Guid elementGuid);
+
+    /// <summary>
+    /// Gets the elements that belong to a Problem and are on none of its beats
+    /// </summary>
+    OperationResult<IEnumerable<(Guid Guid, string Name, string Type)>> GetElementsOnNoBeat(Guid problemGuid);
+
+    /// <summary>
+    /// Moves the element of one beat to another beat of the same Problem
+    /// </summary>
+    OperationResult<bool> MoveBeatElement(Guid problemGuid, int fromBeatIndex, int toBeatIndex);
+
+    /// <summary>
     /// Saves a Problem's beat sheet structure to a .stbeat file
     /// </summary>
     /// <param name="problemGuid">The GUID of the Problem element with beats to save</param>

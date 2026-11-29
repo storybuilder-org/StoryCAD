@@ -222,6 +222,54 @@ def test_assign_and_clear_beat_assignment(outline):
     assert sc.get_problem_structure(problem).beats[0].linked_element is None
 
 
+def test_add_element_to_problem(outline):
+    sc, overview = outline
+    problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")
+    scene = sc.add_element(sc.item_type.Scene, overview.uuid, "S")
+
+    sc.add_element_to_problem(problem, scene)
+    assert [e.uuid for e in sc.get_elements_on_no_beat(problem)] == [scene]
+
+
+def test_remove_element_from_problem(outline):
+    sc, overview = outline
+    problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")
+    scene = sc.add_element(sc.item_type.Scene, overview.uuid, "S")
+    sc.add_element_to_problem(problem, scene)
+
+    sc.remove_element_from_problem(problem, scene)
+    assert sc.get_elements_on_no_beat(problem) == []
+
+
+def test_get_elements_on_no_beat(outline):
+    sc, overview = outline
+    problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")
+    sc.apply_beat_sheet_to_problem(problem, sc.get_beat_sheet_names()[0])
+    on_beat = sc.add_element(sc.item_type.Scene, overview.uuid, "On a beat")
+    on_no_beat = sc.add_element(sc.item_type.Scene, overview.uuid, "On no beat")
+    sc.assign_element_to_beat(problem, 0, on_beat)
+    sc.add_element_to_problem(problem, on_no_beat)
+
+    elements = sc.get_elements_on_no_beat(problem)
+    assert len(elements) == 1
+    assert elements[0].uuid == on_no_beat
+    assert elements[0].name == "On no beat"
+    assert elements[0].element_type == "Scene"
+
+
+def test_move_beat_element(outline):
+    sc, overview = outline
+    problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")
+    sc.apply_beat_sheet_to_problem(problem, sc.get_beat_sheet_names()[0])
+    scene = sc.add_element(sc.item_type.Scene, overview.uuid, "S")
+    sc.assign_element_to_beat(problem, 0, scene)
+
+    sc.move_beat_element(problem, 0, 1)
+    beats = sc.get_problem_structure(problem).beats
+    assert beats[0].linked_element is None
+    assert beats[1].linked_element == scene
+
+
 def test_save_and_load_beat_sheet(outline, tmp_path):
     sc, overview = outline
     problem = sc.add_element(sc.item_type.Problem, overview.uuid, "P")

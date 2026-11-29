@@ -233,6 +233,16 @@ sc.save_beat_sheet(problem, "/tmp/beats.json")
 sc.load_beat_sheet(other_problem, "/tmp/beats.json")
 ```
 
+A Scene or a Problem can belong to a Problem without being on a beat:
+
+```python
+sc.add_element_to_problem(problem, scene)        # in the Problem, on no beat
+sc.get_elements_on_no_beat(problem)              # list of ElementSummary
+sc.assign_element_to_beat(problem, 0, scene)     # on the first beat
+sc.move_beat_element(problem, 0, 1)              # the element goes to the second beat
+sc.remove_element_from_problem(problem, scene)   # off every beat and out of the Problem
+```
+
 ### Reference data (no outline needed)
 
 These read StoryCAD's built-in reference content:
