@@ -1,0 +1,229 @@
+# Beat_Tree_Test_Plan.md as an automation script (#1546). Run with:
+#   StoryCADAutomation run StoryCADTests/AutomationScripts/Beat-Tree.scs --window 1036x744 --out automation-output
+# --window is the visible frame at 100% scale (the runner scales it for the display).
+# Hands off the mouse and keyboard while it runs. The display must be 1920 x 1080 or more at 100%:
+# the beat tree window goes beside the main window.
+# Manual page: docs/Story Elements/Structure_Tab.md. Problem-Structure-Tab.png and Beat-Tree-Window.png
+# replace the docs/media images of the same names.
+# The script cannot read which element a card shows: a card exposes the name of its beat. Each test
+# takes a picture, and a person compares the picture with the correct result in the plan.
+# A list row and a card have no AutomationId, so the script names them (lint warns).
+script "Beat Tree"
+
+step "Setup: open The Old Man and the Sea"
+launch
+click SampleOutlinesNavItem
+select FileOpenSamplesList "The Old Man and the Sea"
+click PrimaryButton                       # "Open sample"
+expect tree contains "The Old Man and the Sea/Problems/The old man hasn't cought a fish in 84 days"
+
+step "BT-001: The window opens"
+menu BeatTreeMenuItem
+wait-window "Beat Tree"
+window "Beat Tree" size 1036x744
+screenshot "Beat-Tree-Window.png" window "Beat Tree"
+window "Beat Tree" size 880x1000         # beside the main window, and tall enough to show the eight cards
+
+step "BT-002: The connectors"
+screenshot "Beat-Tree-BT-002-Start.png" window "Beat Tree"
+select BeatsList "Resolution (1)"         # the cards of the first beat column move up
+screenshot "Beat-Tree-BT-002-Cards-Moved.png" window "Beat Tree"
+select BeatsList "Ice Monster (8)"
+
+step "BT-003: The contents of a beat column"
+toggle BeatTreeDescriptionsToggle on
+screenshot "Beat-Tree-BT-003-Beat-Descriptions.png" window "Beat Tree"
+toggle BeatTreeElementDescriptionsToggle on
+screenshot "Beat-Tree-BT-003-Scene-Descriptions.png" window "Beat Tree"
+toggle BeatTreeDescriptionsToggle off
+toggle BeatTreeElementDescriptionsToggle off
+screenshot "Beat-Tree-BT-003.png" window "Beat Tree"
+
+step "BT-004: The element list"
+select StructureElementsRadios "Scene"
+screenshot "Beat-Tree-BT-004.png" window "Beat Tree"
+
+step "BT-005: Action 1, an element on a beat, with a drag operation"
+drag name:"Santiago sleeps" to name:"Ice Monster (8)"
+screenshot "Beat-Tree-BT-005.png" window "Beat Tree"
+
+step "BT-006: Action 2, an element off a beat, with a drag operation"
+drag name:"Ice Monster (8)" to NoBeatElementsList
+screenshot "Beat-Tree-BT-006.png" window "Beat Tree"
+
+step "BT-007: Action 3, an element in a Problem with no beat, with a drag operation"
+drag name:"Santiago prays" to name:"On no beat: Manolin must abandon his jinxed mentor"
+screenshot "Beat-Tree-BT-007.png" window "Beat Tree"
+
+step "BT-008: Action 4, an element out of a Problem, with a drag operation"
+drag name:"Santiago prays" to ElementsList
+screenshot "Beat-Tree-BT-008.png" window "Beat Tree"
+
+step "BT-009: Action 5, an element from one beat to a different beat, with a drag operation"
+drag name:"Santiago sleeps" to name:"Ice Monster (8)"
+drag name:"Ice Monster (8)" to name:"Midpoint (3)"
+screenshot "Beat-Tree-BT-009-Dialog.png" window "Beat Tree"
+dialog "Already on a beat" click PrimaryButton        # "Move here"
+screenshot "Beat-Tree-BT-009.png" window "Beat Tree"
+
+step "BT-010: The dialog for a beat that has an element"
+select BeatsList "Midpoint (3)"
+click DeleteBeatButton
+screenshot "Beat-Tree-BT-010-Dialog.png" window "Beat Tree"
+dialog "Delete Beat" click PrimaryButton              # "Keep in the Problem"
+screenshot "Beat-Tree-BT-010.png" window "Beat Tree"
+
+step "BT-011: The dialog for a Scene on a different beat"
+select BeatsList "Ice Monster (8)"
+select ElementsList "He sails homeward"
+click AssignBeatButton
+screenshot "Beat-Tree-BT-011-Dialog.png" window "Beat Tree"
+dialog "Already on a beat" click SecondaryButton      # "Put here as well"
+screenshot "Beat-Tree-BT-011.png" window "Beat Tree"
+
+step "BT-012: The dialog for a Problem with a different parent"
+drag name:"Pinch II (6)" to name:"Escalation"
+screenshot "Beat-Tree-BT-012-Dialog.png" window "Beat Tree"
+dialog "Already assigned!" click PrimaryButton        # "Assign here"
+screenshot "Beat-Tree-BT-012.png" window "Beat Tree"
+window "Beat Tree" size 1800x1000        # wide enough to show which beat column comes after which
+screenshot "Beat-Tree-BT-012-Wide.png" window "Beat Tree"
+window "Beat Tree" size 880x1000
+
+step "BT-013: The dialog for a Problem on a different beat of the same Problem"
+drag name:"Plot Turn I (4)" to name:"Pinch II (6)"
+screenshot "Beat-Tree-BT-013-Dialog.png" window "Beat Tree"
+dialog "Already assigned!" click PrimaryButton        # "Assign here"
+screenshot "Beat-Tree-BT-013.png" window "Beat Tree"
+
+step "BT-014: The two windows show the same data"
+open-node tree "The Old Man and the Sea/Problems/The old man hasn't cought a fish in 84 days"
+tab ProblemStructureTab
+# The two windows now hold controls with the same ids and names. The runner uses the window in front.
+focus BeatTreeElementDescriptionsToggle   # only the beat tree window has it: that window comes to the front
+drag name:"Santiago prays" to name:"Plot Turn I (4)"
+screenshot "Beat-Tree-BT-014-Assigned-Main.png"
+screenshot "Beat-Tree-BT-014-Assigned.png" window "Beat Tree"
+tab ProblemStructureTab                   # the main window comes to the front
+select BeatsList "Plot Turn I (4)"
+screenshot "Beat-Tree-BT-014-Assigned-Tab.png"        # the Structure tab shows the change that the beat tree window made
+click UnassignBeatButton
+screenshot "Beat-Tree-BT-014-Main.png"
+screenshot "Beat-Tree-BT-014.png" window "Beat Tree"
+click tree "The Old Man and the Sea"      # leave the Structure tab: the next tests act in the beat tree window
+
+step "BT-016: Action 5 with a button"
+select BeatsList "Plot Turn I (4)"
+select ElementsList "He sails homeward"
+click AssignBeatButton
+screenshot "Beat-Tree-BT-016-Dialog.png" window "Beat Tree"
+dialog "Already on a beat" click PrimaryButton        # "Move here"
+screenshot "Beat-Tree-BT-016.png" window "Beat Tree"
+
+step "BT-017: A drag operation from one beat column to a different beat column"
+drag name:"Plot Turn I (4)" to name:"On no beat: Manolin must abandon his jinxed mentor"
+screenshot "Beat-Tree-BT-017.png" window "Beat Tree"
+
+step "BT-018: A change of the beat sheet"
+select BeatColumnSheetCombo "Save The Cat (Mini)"
+screenshot "Beat-Tree-BT-018-Dialog.png" window "Beat Tree"
+dialog "Change the beat sheet?" click PrimaryButton   # "Confirm"
+screenshot "Beat-Tree-BT-018.png" window "Beat Tree"
+window "Beat Tree" size 1800x1000
+screenshot "Beat-Tree-BT-018-Wide.png" window "Beat Tree"
+window "Beat Tree" size 880x1000
+
+step "BT-019: A beat sheet from a file"
+drag name:"Santiago prays" to name:"Opening Image"
+click SaveBeatSheetButton
+save-file-dialog "{scratch}/BeatTreeTest.stbeat"
+screenshot "Beat-Tree-BT-019-Saved.png" window "Beat Tree"
+select BeatColumnSheetCombo "Load Custom Beat Sheet from file..."
+open-file-dialog "{scratch}/BeatTreeTest.stbeat"
+screenshot "Beat-Tree-BT-019.png" window "Beat Tree"
+
+step "BT-020: A loop is not possible"
+window "Beat Tree" size 1800x1000        # the beat column of Sharks must be in view
+drag name:"Manolin must abandon his jinxed mentor" to name:"Opening Image"
+screenshot "Beat-Tree-BT-020-On-A-Card.png" window "Beat Tree"
+drag name:"Opening Image" to name:"On no beat: Sharks are attracted to the fish"
+screenshot "Beat-Tree-BT-020-Dialog.png" window "Beat Tree"
+dialog "Already assigned!" click PrimaryButton        # "Assign here"
+expect StatusMessageText text "Cannot put a Problem in its own descendant."
+screenshot "Beat-Tree-BT-020.png" window "Beat Tree"
+window "Beat Tree" size 880x1000
+
+step "BT-002: The connectors after the beat columns move"
+drag name:"The first shark is attracted to the kill" to name:"On no beat: Sharks are attracted to the fish"
+screenshot "Beat-Tree-BT-002-Columns-Moved.png" window "Beat Tree"
+
+step "BT-015: The window closes with the outline"
+menu CloseStoryMenuItem
+dialog "Save changes?" click name:"No"
+expect BeatTreeDescriptionsToggle gone
+screenshot "Beat-Tree-BT-015.png"
+
+step "Setup: the Structure tab"
+menu OpenCreateFileMenuItem
+click SampleOutlinesNavItem
+select FileOpenSamplesList "The Old Man and the Sea"
+click PrimaryButton                       # "Open sample"
+open-node tree "The Old Man and the Sea/Problems/The old man hasn't cought a fish in 84 days"
+tab ProblemStructureTab
+screenshot "Problem-Structure-Tab.png"
+
+step "BT-030: Action 1 with a button"
+select BeatsList "Ice Monster (8)"
+select StructureElementsRadios "Scene"
+select ElementsList "Santiago sleeps"
+click AssignBeatButton
+screenshot "Beat-Tree-BT-030.png"
+
+step "BT-031: Action 2 with a button"
+select BeatsList "Ice Monster (8)"
+click UnassignBeatButton
+screenshot "Beat-Tree-BT-031.png"
+
+step "BT-032: Action 3 with a button"
+select ElementsList "Santiago prays"
+click AddStructureElementButton
+screenshot "Beat-Tree-BT-032.png"
+
+step "BT-033: Action 4 with a button"
+select NoBeatElementsList "Santiago prays"
+click RemoveStructureElementButton
+screenshot "Beat-Tree-BT-033.png"
+
+step "BT-034: Action 5 with a button"
+select BeatsList "Ice Monster (8)"
+focus name:"Santiago prays"               # a row of the element list that is in view
+press "End"                               # the list makes rows only near the view; this Scene is near the end
+select ElementsList "He sails homeward"
+click AssignBeatButton
+screenshot "Beat-Tree-BT-034-Dialog.png"
+dialog "Already on a beat" click PrimaryButton        # "Move here"
+screenshot "Beat-Tree-BT-034.png"
+
+step "BT-035: Action 6, a change of the beat sheet"
+select BeatSheetCombo "Save The Cat (Mini)"
+dialog "Change the beat sheet?" click PrimaryButton   # "Confirm"
+screenshot "Beat-Tree-BT-035.png"
+
+step "BT-036: Action 7, the commands for a beat"
+select BeatsList "Opening Image"
+click AddBeatButton
+screenshot "Beat-Tree-BT-036-Added.png"
+click BeatMoveDownButton
+screenshot "Beat-Tree-BT-036-Moved.png"
+select BeatsList "New Beat"               # a beat that moves is no longer selected, as before #1546
+click DeleteBeatButton
+dialog "Delete Beat" click PrimaryButton              # "Delete"
+screenshot "Beat-Tree-BT-036.png"
+
+step "BT-037: The Structure tab at the dimensions of the manual"
+screenshot "Beat-Tree-BT-037.png"
+
+step "Close"
+menu CloseStoryMenuItem
+dialog "Save changes?" click name:"No"
+close
