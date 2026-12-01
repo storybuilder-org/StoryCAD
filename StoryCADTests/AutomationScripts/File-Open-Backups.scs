@@ -6,8 +6,10 @@ script "File Open Backups"
 step "Open backup with no backups, then open the menu again"
 launch
 click BackupsNavItem
+expect FileOpenBackupsList exists         # fails if the Backups panel is not showing
 click PrimaryButton                       # "Open backup"
 menu OpenCreateFileMenuItem
 click BackupsNavItem
+expect FileOpenBackupsList exists
 click CloseButton
 expect FileMenuButton exists
