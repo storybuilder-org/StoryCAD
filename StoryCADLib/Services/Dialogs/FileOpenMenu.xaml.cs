@@ -17,6 +17,14 @@ public sealed partial class FileOpenMenuPage : Page
 
     public FileOpenVM FileOpenVM = Ioc.Default.GetRequiredService<FileOpenVM>();
 
+    /// <summary>
+    ///     Stops this page's bindings. OutlineViewModel calls it when the dialog has closed:
+    ///     FileOpenVM is a singleton, and a closed page that still listened would take the
+    ///     next opening's index changes for lists it no longer shows. An index that does
+    ///     not fit a list ends StoryCAD (#1716).
+    /// </summary>
+    public void StopBindings() => Bindings.StopTracking();
+
     public FileOpenMenuPage()
     {
         var stopwatch = Stopwatch.StartNew();
@@ -29,17 +37,51 @@ public sealed partial class FileOpenMenuPage : Page
         // The list's own item, so the pane marks it selected; a new item matched none (#1422).
         FileOpenVM.CurrentTab = RecentlyOpenedNavItem;
 
-        //Set recent files.
+        // Get the newest backups from the backup directory. Order comes from the
+        // timestamp in each file name, not from a stat per file: on a cloud-synced
+        // folder every GetLastWriteTime is a round trip, and the old code made three
+        // of them per zip before the dialog could show.
+        // On macOS, the sandbox may deny access if the folder was only granted
+        // via a previous session's folder picker. Gracefully handle this.
         var preferences = Ioc.Default.GetRequiredService<PreferenceService>();
-        FileOpenVM.RecentsUI.Clear();
-        foreach (var file in preferences.Model.RecentFiles)
+        var backupDir = preferences.Model.BackupDirectory;
+        var backups = Array.Empty<string>();
+        var totalBackups = 0;
+        if (!string.IsNullOrWhiteSpace(backupDir))
         {
-            //Skip entries that don't exist or are empty
-            if (string.IsNullOrWhiteSpace(file) || !File.Exists(file))
+            try
             {
-                continue;
-            }
+                if (!Directory.Exists(backupDir))
+                {
+                    Directory.CreateDirectory(backupDir);
+                }
 
+                var allBackups = Directory.GetFiles(backupDir);
+                totalBackups = allBackups.Length;
+                backups = FileOpenVM.OrderBackupsNewestFirst(allBackups)
+                    .Take(MaxBackupsListed)
+                    .ToArray();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Ioc.Default.GetRequiredService<ILogService>().Log(LogLevel.Warn,
+                    $"Sandbox denied access to backup directory '{backupDir}'. Backups tab will be empty.");
+            }
+            catch (IOException ex)
+            {
+                Ioc.Default.GetRequiredService<ILogService>().Log(LogLevel.Warn,
+                    $"Cannot access backup directory '{backupDir}': {ex.Message}");
+            }
+        }
+
+        // Hand both lists to the view model before any row is built, so each row and
+        // its path share one index (#1716).
+        FileOpenVM.SetMenuLists(preferences.Model.RecentFiles, backups);
+
+        //Set recent files.
+        FileOpenVM.RecentsUI.Clear();
+        foreach (var file in FileOpenVM.RecentPaths)
+        {
             //Create
             StackPanel item = new()
             {
@@ -63,44 +105,8 @@ public sealed partial class FileOpenMenuPage : Page
             FileOpenVM.RecentsUI.Add(item);
         }
 
-        // Get the newest backups from the backup directory. Order comes from the
-        // timestamp in each file name, not from a stat per file: on a cloud-synced
-        // folder every GetLastWriteTime is a round trip, and the old code made three
-        // of them per zip before the dialog could show.
-        // On macOS, the sandbox may deny access if the folder was only granted
-        // via a previous session's folder picker. Gracefully handle this.
-        var backupDir = Ioc.Default.GetRequiredService<PreferenceService>().Model.BackupDirectory;
-        FileOpenVM.BackupPaths = Array.Empty<string>();
-        var totalBackups = 0;
-        if (!string.IsNullOrWhiteSpace(backupDir))
-        {
-            try
-            {
-                if (!Directory.Exists(backupDir))
-                {
-                    Directory.CreateDirectory(backupDir);
-                }
-
-                var allBackups = Directory.GetFiles(backupDir);
-                totalBackups = allBackups.Length;
-                FileOpenVM.BackupPaths = FileOpenVM.OrderBackupsNewestFirst(allBackups)
-                    .Take(MaxBackupsListed)
-                    .ToArray();
-            }
-            catch (UnauthorizedAccessException)
-            {
-                Ioc.Default.GetRequiredService<ILogService>().Log(LogLevel.Warn,
-                    $"Sandbox denied access to backup directory '{backupDir}'. Backups tab will be empty.");
-            }
-            catch (IOException ex)
-            {
-                Ioc.Default.GetRequiredService<ILogService>().Log(LogLevel.Warn,
-                    $"Cannot access backup directory '{backupDir}': {ex.Message}");
-            }
-        }
-
         // BackupUI must stay index-aligned with BackupPaths: ConfirmClicked opens
-        // BackupPaths[SelectedBackupIndex]. GetFiles returned existing files, so no
+        // SelectedBackupPath(). GetFiles returned existing files, so no
         // entry is skipped here, and the list is cleared first because FileOpenVM is a
         // singleton and every earlier open had appended its rows to the last ones.
         FileOpenVM.BackupUI.Clear();

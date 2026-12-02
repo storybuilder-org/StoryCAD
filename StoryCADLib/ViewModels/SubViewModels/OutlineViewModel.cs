@@ -341,9 +341,10 @@ public class OutlineViewModel : ObservableRecipient
         try
         {
             var fileOpenVM = Ioc.Default.GetRequiredService<FileOpenVM>();
+            var fileOpenMenuPage = new FileOpenMenuPage();
             shellVm._contentDialog = new ContentDialog
             {
-                Content = new FileOpenMenuPage(),
+                Content = fileOpenMenuPage,
                 PrimaryButtonText = fileOpenVM.ConfirmButtonText,
                 CloseButtonText = "Close",
                 BorderThickness = new Thickness(0)
@@ -362,6 +363,7 @@ public class OutlineViewModel : ObservableRecipient
 
             logger.Log(LogLevel.Info, "Showing File Menu");
             await window.ShowContentDialog(shellVm._contentDialog);
+            fileOpenMenuPage.StopBindings();
             logger.Log(LogLevel.Info, "Closed File Menu");
         }
         catch (Exception ex)

@@ -227,7 +227,41 @@ The automation script does not do these steps. Do CF-006, CF-007 and CF-008 on W
 
 ---
 
-## CORE FILE OPS RESULT: _____ / 8 Passed
+### CF-009: File Open Menu After Changes to the Files
+**Priority:** High  
+**Time:** ~5 minutes
+
+No unit test or automation script does steps 1 to 4 and step 7 (#1716).
+
+**Steps:**
+1. Open three different outlines, one after the other. Open File > Open/Create file and write down the names on Recently opened. Close StoryCAD  
+   **Expected:** Recently opened shows the three outlines
+
+2. In Explorer (Finder on macOS), change the name of the file of the outline on the first row  
+   **Expected:** The file has the new name
+
+3. Start StoryCAD. Open File > Open/Create file  
+   **Expected:** Recently opened shows two rows. The outline with the changed file name is not on the list
+
+4. Click row 2, then click Open Outline  
+   **Expected:** The outline with the name of row 2 opens
+
+5. Make sure that the backup folder in Preferences has two backups or more. Open File > Open/Create file and click Backups  
+   **Expected:** The first row, the newest backup, shows as selected
+
+6. Click the last row, then click Close. Open File > Open/Create file again and click Backups  
+   **Expected:** The first row shows as selected
+
+7. Click Close. Move all the backups out of the backup folder. Open File > Open/Create file, click Backups, then click Open backup  
+   **Expected:** No row shows as selected. No file opens. StoryCAD continues to operate
+
+8. Put the backups back in the backup folder. Give the file of step 2 its first name again
+
+**Pass/Fail:** ______
+
+---
+
+## CORE FILE OPS RESULT: _____ / 9 Passed
 
 **Critical Issues**: ________________
 

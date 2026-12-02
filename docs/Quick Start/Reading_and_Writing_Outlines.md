@@ -27,7 +27,7 @@ The dialog opens on Recently opened, which lists the outlines you worked on last
 
 - **Create new outline** starts a new outline. The Project path defaults to the folder specified in Preferences.
 - **Sample outlines** lists the sample outlines that come with StoryCAD. Changes to a sample are lost unless you save it somewhere else.
-- **Backups** lists your backup copies, newest first. Click one, then click Open backup.
+- **Backups** lists your backup copies, newest first. The newest is already selected. To open an older copy, click it. Then click Open backup.
 - **Open from file** opens a file browser so you can pick any outline on your computer.
 
 Clear **Show on startup** if you don't want this dialog to appear when StoryCAD starts. Click Close to leave the dialog without opening anything.
