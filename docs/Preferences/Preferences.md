@@ -28,9 +28,7 @@ Save Locations tab:
 
 The project directory is the default directory for new story outlines.
 
-The backup directory is the folder which will hold your backups. It holds a subfolder for each outline (.stbx file) you’ve backed up; the subfolder has the individual backups of your outline:
-
-![](../media/Backup-Folder-Hierarchy.png)
+The backup directory is the folder which will hold your backups. StoryCAD puts every backup straight into this folder, with no subfolders. Each backup's name starts with the outline's name and ends with the date and time, for example `My Story as of 20261101_1712.zip`. The Backups list in File > Open/Create file shows the backups in this folder.
 
 Backup tab:
 
