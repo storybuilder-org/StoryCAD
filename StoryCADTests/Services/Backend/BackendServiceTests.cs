@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
+using System.Net.Sockets;
 using MySql.Data.MySqlClient;
 using StoryCADLib.DAL;
 using StoryCADLib.Models;
@@ -358,6 +359,140 @@ public class BackendTests
 
     #endregion
 
+    #region Network Problems Wrapped in Error Number 0 (#1669)
+
+    // Each exception below is built from an elmah.io report: the outer message and
+    // the innermost exception type that the report gives. A network problem must
+    // log at Warn, because Error is what reaches elmah.io.
+
+    private static (TestLogService log, BackendService backend, PreferenceService prefs) NetworkBackend(Exception toThrow)
+    {
+        var testLogger = new TestLogService();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testSqlIo = new TestMySqlIo();
+        testSqlIo.SetConnectionString("fake");
+        testSqlIo.ExceptionToThrow = toThrow;
+        return (testLogger, new BackendService(testLogger, appState, preferenceService, testSqlIo), preferenceService);
+    }
+
+    /// <summary>#1669: error number 0 around a SocketException, during PostPreferences.</summary>
+    [TestMethod]
+    public async Task PostPreferences_MySqlError0WithSocketException_LogsAsWarningNotError()
+    {
+        // Arrange
+        var (log, backend, prefs) = NetworkBackend(CreateMySqlException(0,
+            "Fatal error encountered during command execution.", new SocketException()));
+        prefs.Model.RecordPreferencesStatus = false;
+
+        // Act
+        await backend.PostPreferences(prefs.Model);
+
+        // Assert
+        Assert.AreEqual(0, log.ErrorCount, "A network problem must not be logged at Error");
+        Assert.AreEqual(1, log.WarningCount, "A network problem must be logged once at Warn");
+        Assert.IsFalse(prefs.Model.RecordPreferencesStatus,
+            "The send must stay owed so that the next startup tries again");
+    }
+
+    /// <summary>#1670: error number 0 around a SocketException, during PostVersion.</summary>
+    [TestMethod]
+    public async Task PostVersion_MySqlError0WithSocketException_LogsAsWarningNotError()
+    {
+        // Arrange
+        var (log, backend, _) = NetworkBackend(CreateMySqlException(0,
+            "Fatal error encountered during command execution.", new SocketException()));
+
+        // Act
+        await backend.PostVersion();
+
+        // Assert
+        Assert.AreEqual(0, log.ErrorCount, "A network problem must not be logged at Error");
+        Assert.AreEqual(1, log.WarningCount, "A network problem must be logged once at Warn");
+    }
+
+    /// <summary>#1671: the stream read failed, with a SocketException inside, during PostVersion.</summary>
+    [TestMethod]
+    public async Task PostVersion_StreamReadFailure_LogsAsWarningNotError()
+    {
+        // Arrange
+        var (log, backend, _) = NetworkBackend(CreateMySqlException(0,
+            "Reading from the stream has failed.", new SocketException()));
+
+        // Act
+        await backend.PostVersion();
+
+        // Assert
+        Assert.AreEqual(0, log.ErrorCount, "A network problem must not be logged at Error");
+        Assert.AreEqual(1, log.WarningCount, "A network problem must be logged once at Warn");
+    }
+
+    /// <summary>#1690: error number 0 around a TimeoutException, during PostPreferences.</summary>
+    [TestMethod]
+    public async Task PostPreferences_MySqlTimeoutExpired_LogsAsWarningNotError()
+    {
+        // Arrange
+        var (log, backend, prefs) = NetworkBackend(CreateMySqlException(0,
+            "Timeout expired.  The timeout period elapsed prior to completion of the operation or the server is not responding.",
+            new TimeoutException()));
+        prefs.Model.RecordPreferencesStatus = false;
+
+        // Act
+        await backend.PostPreferences(prefs.Model);
+
+        // Assert
+        Assert.AreEqual(0, log.ErrorCount, "A network problem must not be logged at Error");
+        Assert.AreEqual(1, log.WarningCount, "A network problem must be logged once at Warn");
+        Assert.IsFalse(prefs.Model.RecordPreferencesStatus,
+            "The send must stay owed so that the next startup tries again");
+    }
+
+    /// <summary>#1691: a TimeoutException with no MySqlException around it, during PostVersion.</summary>
+    [TestMethod]
+    public async Task PostVersion_TimeoutException_LogsAsWarningNotError()
+    {
+        // Arrange
+        var (log, backend, _) = NetworkBackend(new TimeoutException("Timeout in IO operation"));
+
+        // Act
+        await backend.PostVersion();
+
+        // Assert
+        Assert.AreEqual(0, log.ErrorCount, "A network problem must not be logged at Error");
+        Assert.AreEqual(1, log.WarningCount, "A network problem must be logged once at Warn");
+    }
+
+    /// <summary>A rejected password is a server error and stays at Error.</summary>
+    [TestMethod]
+    public async Task PostPreferences_MySqlAuthFailure_LogsAsError()
+    {
+        // Arrange
+        var (log, backend, prefs) = NetworkBackend(CreateMySqlException(1045, "Access denied for user"));
+
+        // Act
+        await backend.PostPreferences(prefs.Model);
+
+        // Assert
+        Assert.AreEqual(1, log.ErrorCount, "A server error must still be logged at Error");
+    }
+
+    /// <summary>#1372: error number 0 with nothing inside is a server error and stays at Error.</summary>
+    [TestMethod]
+    public async Task PostVersion_MySqlError0WithNoInnerException_LogsAsError()
+    {
+        // Arrange
+        var (log, backend, _) = NetworkBackend(CreateMySqlException(0,
+            "Procedure or function cannot be found in database"));
+
+        // Act
+        await backend.PostVersion();
+
+        // Assert
+        Assert.AreEqual(1, log.ErrorCount, "A server error must still be logged at Error");
+    }
+
+    #endregion
+
     #region StartupRecording Exception Handling Tests
 
     /// <summary>
@@ -431,6 +566,31 @@ public class BackendTests
             "Should log MySQL auth failure as Error");
         Assert.IsTrue(testLogger.HasError("Code 1045"),
             "Should log error code 1045");
+    }
+
+    /// <summary>
+    ///     #1669: StartupRecording uses the same unreachable check as the two sends,
+    ///     so a network problem wrapped in error number 0 logs at Warn.
+    /// </summary>
+    [TestMethod]
+    public async Task StartupRecording_WithMySqlError0AndSocketException_LogsAsWarning()
+    {
+        // Arrange
+        var testLogger = new TestLogService();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testSqlIo = new TestMySqlIo();
+
+        var backendService = new TestableBackendService(testLogger, appState, preferenceService, testSqlIo);
+        backendService.SetPostVersionException(CreateMySqlException(0,
+            "Fatal error encountered during command execution.", new SocketException()));
+        preferenceService.Model.RecordVersionStatus = false;
+
+        // Act
+        await backendService.StartupRecording();
+
+        // Assert
+        Assert.AreEqual(0, testLogger.ErrorCount, "A network problem must not be logged at Error");
     }
 
     [TestMethod]
@@ -896,6 +1056,26 @@ public class BackendTests
         throw new InvalidOperationException($"Cannot create MySqlException with code {errorCode}");
     }
 
+    /// <summary>
+    /// Creates a MySqlException with an error code and an inner exception.
+    /// Uses reflection since the (string, int, Exception) constructor is internal.
+    /// </summary>
+    private static MySqlException CreateMySqlException(int errorCode, string message, Exception inner)
+    {
+        var constructor = typeof(MySqlException).GetConstructor(
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance,
+            null,
+            new[] { typeof(string), typeof(int), typeof(Exception) },
+            null);
+
+        if (constructor == null)
+        {
+            throw new InvalidOperationException("Cannot create MySqlException with an inner exception");
+        }
+
+        return (MySqlException)constructor.Invoke(new object[] { message, errorCode, inner });
+    }
+
     #endregion
 
     #region AddToBetaGroup (#1628)
@@ -1219,8 +1399,7 @@ public class TestableBackendService : BackendService
         {
             _testLogService.Log(LogLevel.Warn, $"Backend operation cancelled during startup: {ex.Message}");
         }
-        // Mirrors BackendService.IsBackendUnreachable; keep the two in step.
-        catch (MySqlException ex) when (ex.Number is 1042 or 2003 or 2013)
+        catch (MySqlException ex) when (BackendService.IsBackendUnreachable(ex))
         {
             _testLogService.Log(LogLevel.Warn, $"Backend server temporarily unavailable (Code {ex.Number}): {ex.Message}");
             _testLogService.Log(LogLevel.Info, "Backend telemetry will retry on next startup");

@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using MySql.Data.MySqlClient;
 using StoryCADLib.DAL;
 using StoryCADLib.Models.Tools;
@@ -86,14 +87,20 @@ public class BackendService
     ///     "the backend rejected us": 1042 the server name did not resolve (the driver
     ///     wraps an ArgumentException, "The host name or IP address is invalid"),
     ///     2003 the connection was refused, 2013 it was dropped mid-flight.
+    ///     Also true when the innermost exception is a SocketException or a
+    ///     TimeoutException: the driver reports a broken or stalled connection as
+    ///     error number 0 with one of those inside (#1669). Number 0 alone is not
+    ///     enough, because a server-side fault such as a missing stored procedure
+    ///     (#1372) is also number 0.
     ///
     ///     These are logged at Warn and retried on the next startup, never at Error.
     ///     Only Error reaches elmah.io, and an unreachable host recurs on every launch
     ///     of every affected client — so classifying it as Error turns one dead server
     ///     into a permanent stream of error reports.
     /// </summary>
-    private static bool IsBackendUnreachable(MySqlException ex) =>
-        ex.Number is 1042 or 2003 or 2013;
+    internal static bool IsBackendUnreachable(MySqlException ex) =>
+        ex.Number is 1042 or 2003 or 2013
+        || ex.GetBaseException() is SocketException or TimeoutException;
 
     /// <summary>
     ///     Do any necessary posting to the backend MySQL server on app
@@ -336,6 +343,10 @@ public class BackendService
         {
             _logService.LogException(LogLevel.Error, ex, "Permission denied writing preferences file during preferences posting");
         }
+        catch (TimeoutException ex)
+        {
+            _logService.Log(LogLevel.Warn, $"Timeout during preferences posting: {ex.Message}");
+        }
         catch (Exception ex)
         {
             _logService.LogException(LogLevel.Error, ex, $"Unexpected error during preferences posting: {ex.Message}");
@@ -399,6 +410,10 @@ public class BackendService
         catch (UnauthorizedAccessException ex)
         {
             _logService.LogException(LogLevel.Error, ex, "Permission denied writing preferences file during version posting");
+        }
+        catch (TimeoutException ex)
+        {
+            _logService.Log(LogLevel.Warn, $"Timeout during version posting: {ex.Message}");
         }
         catch (Exception ex)
         {
