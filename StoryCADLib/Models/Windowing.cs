@@ -14,6 +14,11 @@ using LogLevel = StoryCADLib.Services.Logging.LogLevel;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
 #endif
+#if WINDOWS && !HAS_UNO
+// The Windows App SDK pickers work when StoryCAD runs as administrator;
+// the Windows.Storage.Pickers ones do not (#1724).
+using NewPickers = Microsoft.Windows.Storage.Pickers;
+#endif
 #if HAS_UNO
 using StoryCADLib.Services.MacInterop;
 #endif
@@ -327,6 +332,20 @@ public class Windowing : ObservableRecipient
 		{
 			logger.Log(LogLevel.Info, $"Trying to open a file picker with filter: {string.Join(", ", filters)}");
 
+#if WINDOWS && !HAS_UNO
+			NewPickers.FileOpenPicker filePicker = new(MainWindow.AppWindow.Id)
+			{
+				CommitButtonText = buttonText,
+				SuggestedStartLocation = NewPickers.PickerLocationId.DocumentsLibrary,
+			};
+			foreach (string filter in filters)
+			{
+				filePicker.FileTypeFilter.Add(filter);
+			}
+
+			var result = await filePicker.PickSingleFileAsync();
+			StorageFile file = result == null ? null : await StorageFile.GetFileFromPathAsync(result.Path);
+#else
 			FileOpenPicker filePicker = new()
 		    {
 			    CommitButtonText = buttonText,
@@ -340,6 +359,7 @@ public class Windowing : ObservableRecipient
 			//Init and spawn file picker
 		    WinRT.Interop.InitializeWithWindow.Initialize(filePicker, WindowHandle);
 			StorageFile file = await filePicker.PickSingleFileAsync();
+#endif
 
 			//Null check
 			if (file == null)
@@ -385,6 +405,26 @@ public class Windowing : ObservableRecipient
 		{
 			logger.Log(LogLevel.Info, $"Trying to save a file picker with extension: {extension}");
 
+#if WINDOWS && !HAS_UNO
+			NewPickers.FileSavePicker filePicker = new(MainWindow.AppWindow.Id)
+			{
+				CommitButtonText = buttonText,
+				SuggestedStartLocation = NewPickers.PickerLocationId.DocumentsLibrary,
+				DefaultFileExtension = extension,
+				ShowOverwritePrompt = true,
+			};
+
+			filePicker.FileTypeChoices.Add("File", new List<string>() { extension });
+
+			var result = await filePicker.PickSaveFileAsync();
+			StorageFile file = null;
+			if (result != null)
+			{
+				// The Windows App SDK save picker returns only a path; the callers write to a StorageFile.
+				StorageFolder parent = await StorageFolder.GetFolderFromPathAsync(Path.GetDirectoryName(result.Path));
+				file = await parent.CreateFileAsync(Path.GetFileName(result.Path), CreationCollisionOption.OpenIfExists);
+			}
+#else
 			FileSavePicker filePicker = new()
 		    {
 			    CommitButtonText = buttonText,
@@ -397,6 +437,7 @@ public class Windowing : ObservableRecipient
             //Init and spawn file picker
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, WindowHandle);
 			StorageFile file = await filePicker.PickSaveFileAsync();
+#endif
 
 			//Null check
 			if (file == null)
@@ -431,6 +472,17 @@ public class Windowing : ObservableRecipient
 	    {
 		    logger.Log(LogLevel.Info, $"Trying to open a folder picker with filter:{filter}");
 		    // Find a home for the new project
+#if WINDOWS && !HAS_UNO
+			// The Windows App SDK folder picker has no file type filter, so 'filter' is not used here.
+			NewPickers.FolderPicker folderPicker = new(MainWindow.AppWindow.Id)
+			{
+				CommitButtonText = buttonText,
+				SuggestedStartLocation = NewPickers.PickerLocationId.DocumentsLibrary,
+			};
+
+			var result = await folderPicker.PickSingleFolderAsync();
+			StorageFolder folder = result == null ? null : await StorageFolder.GetFolderFromPathAsync(result.Path);
+#else
 		    FolderPicker folderPicker = new()
 		    {
 			    CommitButtonText = buttonText,
@@ -441,6 +493,7 @@ public class Windowing : ObservableRecipient
 			//Initialize and show picker
 		    WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, WindowHandle);
 			StorageFolder folder = await folderPicker.PickSingleFolderAsync();
+#endif
 
 			//Null check
 			if (folder == null)

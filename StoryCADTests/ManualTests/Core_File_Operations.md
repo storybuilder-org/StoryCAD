@@ -261,7 +261,60 @@ No unit test or automation script does steps 1 to 4 and step 7 (#1716).
 
 ---
 
-## CORE FILE OPS RESULT: _____ / 9 Passed
+### CF-010: File and Folder Boxes in Administrator Mode
+**Priority:** Medium  
+**Time:** ~15 minutes  
+**Platform:** Windows only
+
+A file box or a folder box is the dialog of Windows in which you select a file or a folder. Do all the steps two times. The first time, right-click StoryCAD in the Start menu and select Run as administrator. The second time, start StoryCAD as usual (#1724). `File-Open-From-File.scs` does step 1 with the automation runner.
+
+**Steps:**
+1. Open File > Open/Create file and click Open from file. Select an outline  
+   **Expected:** The file box opens. The outline opens
+
+2. Open File > Open/Create file and click Create new outline. Click Browse  
+   **Expected:** The folder box opens. The folder that you select shows in the dialog
+
+3. Click Save Story As. Click Browse  
+   **Expected:** The folder box opens. The folder that you select shows in the dialog
+
+4. Click Create Backup. Click Browse  
+   **Expected:** The folder box opens. The folder that you select shows in the dialog
+
+5. Open Preferences. Click each of the two Browse buttons  
+   **Expected:** The folder box opens each time. The folder that you select shows in Preferences
+
+6. Click Copy Elements to Another Outline. Click Browse. Select an outline  
+   **Expected:** The file box opens. The elements of that outline show in the dialog
+
+7. Select a Problem. On the page of the beat sheet, click Save beat sheet to file. Type a new name and click Save  
+   **Expected:** The save box opens. The new `.stbeat` file is in the folder that you selected
+
+8. Do step 7 again with the same name  
+   **Expected:** The save box shows a question before it replaces the file
+
+9. Load the `.stbeat` file of step 7 with the button that loads a beat sheet  
+   **Expected:** The file box opens. The beats of the file show
+
+10. Click PDF Reports. Select a report and export it to a PDF file  
+    **Expected:** The save box opens. The PDF file is in the folder that you selected
+
+11. Click Scrivener Reports. Click the button that selects the Scrivener project, and select a `.scrivx` file  
+    **Expected:** The file box opens. The path of the `.scrivx` file shows in the dialog
+
+12. Select a Character. On the page with the pictures, click Add Picture and select an image  
+    **Expected:** The file box opens. The picture shows
+
+13. Close StoryCAD. Give `Preferences.json` in the folder of StoryCAD data a different name. Start StoryCAD. On the first page, click each Browse button  
+    **Expected:** The folder box opens each time. The folder that you select shows on the page
+
+14. Close StoryCAD. Give `Preferences.json` its first name again
+
+**Pass/Fail:** ______
+
+---
+
+## CORE FILE OPS RESULT: _____ / 10 Passed
 
 **Critical Issues**: ________________
 

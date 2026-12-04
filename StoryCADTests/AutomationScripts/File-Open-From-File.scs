@@ -1,0 +1,10 @@
+# #1724: Open from file opens an outline, in the usual mode and in administrator mode.
+# Administrator mode: start the runner from a shell that has Run as administrator.
+#   StoryCADAutomation run StoryCADTests/AutomationScripts/File-Open-From-File.scs --assets StoryCADTests/TestInputs
+script "Open From File"
+
+step "Open an outline through Open from file"
+launch
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/OpenTest.stbx"
+expect window "StoryCAD - Currently editing OpenTest"
