@@ -82,6 +82,9 @@ public class PreferencesIo
                         _model.WrapNodeNames = TextWrapping.Wrap;
                     }
 
+                    // iPadOS: the container path can change between installs (no-op elsewhere).
+                    IosContainerPaths.RebasePreferences(_model);
+
                     _preferenceService.Model = _model;
                     _log.Log(LogLevel.Info, "Preferences deserialized.");
                 }

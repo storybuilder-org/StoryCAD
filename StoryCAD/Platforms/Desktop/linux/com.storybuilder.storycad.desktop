@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=StoryCAD
+GenericName=Story Outliner
+Comment=Outline and plan your fiction
+# A package installs the launcher on PATH under this name; install-file-association.sh
+# rewrites it to the absolute path of an unpackaged build.
+Exec=StoryCAD %f
+Icon=com.storybuilder.storycad
+Terminal=false
+Categories=Office;
+Keywords=writing;fiction;novel;outline;plot;story;
+MimeType=application/x-storycad;
+StartupNotify=true
+StartupWMClass=34432StoryBuilder.StoryBuilder

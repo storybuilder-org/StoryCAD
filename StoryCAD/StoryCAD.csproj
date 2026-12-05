@@ -32,6 +32,24 @@
         <UnoMacOSEntitlements>Platforms/Desktop/Entitlements.plist</UnoMacOSEntitlements>
     </PropertyGroup>
 
+    <!-- iPadOS spike: net10.0-ios is opt-in (-p:StoryCADIos=true) and Mac-host only, so a plain
+         Mac build, the tests and CI never need the iOS workload. StoryCADLib and CollaboratorLib
+         carry the same switch. -->
+    <PropertyGroup Condition="'$(StoryCADIos)'=='true' And $([MSBuild]::IsOSPlatform('OSX'))">
+        <TargetFrameworks>$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    </PropertyGroup>
+    <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+        <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+    <!-- NRTFTree-Async brings in System.Drawing.Common 9, whose Windows-only
+         System.Private.Windows.Core.dll refers to System.Formats.Nrbf. No package supplies that
+         assembly, and without it the Mono AOT compiler crashes on System.Private.Windows.Core
+         (exit code 139). To leave System.Drawing.Common out is no fix: the AOT image of
+         NRtfTree-Async then fails to load at startup. So the iOS head supplies the assembly. -->
+    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+        <PackageReference Include="System.Formats.Nrbf" VersionOverride="9.0.3" />
+    </ItemGroup>
+
     <!-- macOS PKG packaging - provide icon sizes for app bundle -->
     <Target Name="_AddMacOSIcons" BeforeTargets="_UnoPublishAppBundle">
         <ItemGroup>
@@ -78,7 +96,7 @@
          bundle. Unsigned and unbundled, so StoreKit itself still has no App Store context; this
          makes the store path reachable, not transacting. -->
     <Target Name="_BuildAndCopyStoreKitShimToOutput" AfterTargets="Build"
-            Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'ios'"
             Inputs="$(MSBuildProjectDirectory)/../src/macos/StoreKitShim/StoreKitShim.swift;$(MSBuildProjectDirectory)/../src/macos/StoreKitShim/build.sh"
             Outputs="$(OutDir)libStoryCADStoreKit.dylib">
         <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../src/macos/StoreKitShim/build.sh&quot;" />
@@ -99,6 +117,7 @@
         <UnoFeatures>
             Toolkit;
             SpellChecking;
+            WebView;
         </UnoFeatures>
 
         <Platforms>x64;arm64;x86</Platforms>
