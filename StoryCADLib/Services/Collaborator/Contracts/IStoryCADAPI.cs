@@ -227,6 +227,17 @@ public interface IStoryCADAPI
     OperationResult<(string Description, IEnumerable<(string BeatName, string BeatNotes)> Beats)> GetBeatSheet(string beatSheetName);
 
     /// <summary>
+    /// Gets the writing-craft link and the facts of a beat sheet: its genres, its focus
+    /// (Plot, Character or Both) and its size (Full or Mini). Issue #1730.
+    /// </summary>
+    OperationResult<(string Link, IEnumerable<string> Genres, string Focus, string Size)> GetBeatSheetFacts(string beatSheetName);
+
+    /// <summary>
+    /// Gets the names of the beat sheets the user has starred, sorted. Issue #1730.
+    /// </summary>
+    OperationResult<IEnumerable<string>> GetStarredBeatSheets();
+
+    /// <summary>
     /// Applies a beat sheet template to a Problem's structure
     /// </summary>
     OperationResult<bool> ApplyBeatSheetToProblem(Guid problemGuid, string beatSheetName);

@@ -1907,6 +1907,104 @@ public class StoryCADApiTests
         Assert.AreEqual("No beat sheet 'NonExistentBeatSheet' found", result.ErrorMessage);
     }
 
+    // ===== Issue #1730: beat sheet facts and stars =====
+
+    [TestMethod]
+    public void GetBeatSheetFacts_KnownName_ReturnsFacts()
+    {
+        var result = _api.GetBeatSheetFacts("Romantic Subplot Beat Sheet (Mini)");
+
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        Assert.AreEqual("https://mythicscribes.com/plot/romantic-thread/", result.Payload.Link);
+        CollectionAssert.AreEqual(new[] { "Romance", "Historical Romance" }, result.Payload.Genres.ToList());
+        Assert.AreEqual("Both", result.Payload.Focus);
+        Assert.AreEqual("Mini", result.Payload.Size);
+    }
+
+    [TestMethod]
+    public void GetBeatSheetFacts_UnknownName_Fails()
+    {
+        var result = _api.GetBeatSheetFacts("No Such Sheet");
+
+        Assert.IsFalse(result.IsSuccess);
+        Assert.AreEqual("No beat sheet 'No Such Sheet' found", result.ErrorMessage);
+    }
+
+    [TestMethod]
+    public void GetBeatSheetFacts_CustomItem_Fails()
+    {
+        Assert.IsFalse(_api.GetBeatSheetFacts("Custom Beat Sheet").IsSuccess);
+        Assert.IsFalse(_api.GetBeatSheetFacts("Load Custom Beat Sheet from file...").IsSuccess);
+    }
+
+    [TestMethod]
+    public void GetStarredBeatSheets_TwoStars_ReturnsBoth()
+    {
+        var starred = Ioc.Default.GetRequiredService<PreferenceService>().Model.StarredBeatSheets;
+        starred.Clear();
+        starred.AddRange(["Story Circle", "Save The Cat", "No Such Sheet"]);
+        try
+        {
+            var result = _api.GetStarredBeatSheets();
+
+            Assert.IsTrue(result.IsSuccess);
+            CollectionAssert.AreEqual(new[] { "Save The Cat", "Story Circle" }, result.Payload.ToList());
+        }
+        finally
+        {
+            starred.Clear();
+        }
+    }
+
+    [TestMethod]
+    public void GetStarredBeatSheets_NoStars_ReturnsEmpty()
+    {
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StarredBeatSheets.Clear();
+
+        var result = _api.GetStarredBeatSheets();
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.AreEqual(0, result.Payload.Count());
+    }
+
+    [TestMethod]
+    public void GetBeatSheet_SaveTheCat_SameAsBefore()
+    {
+        var result = _api.GetBeatSheet("Save The Cat");
+
+        Assert.IsTrue(result.IsSuccess);
+        StringAssert.StartsWith(result.Payload.Description,
+            "Save the Cat is a popular story structure template created by screenwriter Blake Snyder.");
+        var names = result.Payload.Beats.Select(b => b.BeatName).ToList();
+        CollectionAssert.AreEqual(new[]
+        {
+            "Opening Image (0-1%)", "Theme Stated: 5%", "Setup: 1-10%", "Catalyst: 10%", "Debate: 10-20%",
+            "Break into Two: 20%", "B Story: 22%", "Fun and Games: 20-50%", "Midpoint: 50%",
+            "Bad Guys Close In: 50-75%", "All Is Lost: 75%", "Dark Night of the Soul: 75-80%",
+            "Break into Three: 80%", "Finale: 80-99%", "Final Image: 99-100%"
+        }, names);
+    }
+
+    [TestMethod]
+    [DataRow("Story Circle")]
+    [DataRow("Freytag's Pyramid")]
+    [DataRow("Fichtean Curve")]
+    public async Task ApplyBeatSheetToProblem_NewSheet_PutsItsBeats(string beatSheetName)
+    {
+        await _api.CreateEmptyOutline("Test Story", "Test Author", "0");
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var problemGuid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), "Test Problem").Payload;
+        var expected = _api.GetBeatSheet(beatSheetName).Payload.Beats.Select(b => b.BeatName).ToList();
+
+        var result = _api.ApplyBeatSheetToProblem(problemGuid, beatSheetName);
+
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var structure = _api.GetProblemStructure(problemGuid).Payload;
+        Assert.AreEqual(beatSheetName, structure.Title);
+        CollectionAssert.AreEqual(expected, structure.Beats.Select(b => b.BeatTitle).ToList());
+        Assert.IsTrue(expected.Count > 0);
+    }
+
     // ===== Apply Template to Problem =====
 
     /// <summary>
