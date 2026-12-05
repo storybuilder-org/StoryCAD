@@ -171,6 +171,12 @@ public class FileOpenService
                 _autoSaveService.StartAutoSave();
             }
 
+            // The last save of this outline did not finish, and StoryIO read its save copy (#1684).
+            if (_appState.CurrentDocument?.Model?.OpenedFromSaveCopy == true)
+            {
+                await ReportOpenedFromSaveCopy();
+            }
+
             _logger.Log(LogLevel.Info, $"Opened project {_appState.CurrentDocument?.FilePath}");
 
             // Track outline open for usage statistics
@@ -193,6 +199,30 @@ public class FileOpenService
         }
 
         _logger.Log(LogLevel.Info, "Open Story completed.");
+    }
+
+    /// <summary>
+    ///     Marks the outline as changed, so the next save writes the version from the save copy
+    ///     back to its file, and tells the writer which version is open (#1684).
+    /// </summary>
+    private async Task ReportOpenedFromSaveCopy()
+    {
+        Default.Send(new IsChangedMessage(true));
+
+        // As in StoryIO.CheckFileAvailability, the dialog is built only when there is a UI.
+        if (_appState.Headless)
+        {
+            return;
+        }
+
+        await _windowing.ShowContentDialog(new ContentDialog
+        {
+            Title = "The last save did not finish",
+            Content = "StoryCAD could not read this outline, because its last save did not finish. "
+                      + "StoryCAD opened the version of the outline from before that save. "
+                      + "Save the outline to keep this version.",
+            CloseButtonText = "OK"
+        });
     }
 
     /// <summary>

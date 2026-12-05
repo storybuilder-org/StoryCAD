@@ -209,4 +209,32 @@ public class PreferencesIOTests
         Assert.AreEqual(beforeContent, afterContent, "ReadPreferences must not rewrite the file");
         Assert.AreEqual(beforeWriteUtc, afterWriteUtc, "ReadPreferences must not touch the file's mtime");
     }
+
+    /// <summary>
+    ///     #1684: a save of Preferences.json that stops partway leaves a damaged file and its
+    ///     save copy. ReadPreferences reads the save copy.
+    /// </summary>
+    [TestMethod]
+    public async Task ReadPreferences_DamagedFileWithCopy_ReadsPreviousPreferences()
+    {
+        var rootDirectory = Ioc.Default.GetRequiredService<AppState>().RootDirectory;
+        var filePath = Path.Combine(rootDirectory, "Preferences.json");
+        var copyFolder = Path.Combine(rootDirectory, SaveCopy.FolderName);
+        var json = JsonSerializer.Serialize(new PreferencesModel { FirstName = "Jane" });
+        await File.WriteAllTextAsync(filePath, json);
+        try
+        {
+            await SaveCopy.KeepAsync(filePath, copyFolder);
+            await File.WriteAllTextAsync(filePath, json[..(json.Length / 2)]);
+
+            var actual = await new PreferencesIo().ReadPreferences();
+
+            Assert.AreEqual("Jane", actual.FirstName);
+        }
+        finally
+        {
+            SaveCopy.Remove(filePath, copyFolder);
+            await File.WriteAllTextAsync(filePath, json);
+        }
+    }
 }

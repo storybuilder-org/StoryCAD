@@ -27,6 +27,13 @@ public class StoryModel : ObservableObject
         set => SetProperty(ref _changed, value);
     }
 
+    /// <summary>
+    ///     True when the outline file was damaged and StoryIO.ReadStory read the save copy that
+    ///     the last save left (#1684). FileOpenService then tells the writer.
+    /// </summary>
+    [JsonIgnore]
+    internal bool OpenedFromSaveCopy { get; set; }
+
 
     /// <summary>
     ///     Used to prepare tree for serialisation

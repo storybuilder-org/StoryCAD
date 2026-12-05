@@ -28,6 +28,9 @@ public class PreferencesIo
     private readonly Windowing _windowing;
     private string PreferencesFilePath => Path.Combine(_appState.RootDirectory, "Preferences.json");
 
+    /// <summary>The folder that holds the save copy of Preferences.json during a save (#1684).</summary>
+    private string CopyFolder => Path.Combine(_appState.RootDirectory, SaveCopy.FolderName);
+
     private PreferencesIo(ILogService log, AppState appState, PreferenceService preferenceService, Windowing windowing)
     {
         _log = log;
@@ -59,6 +62,14 @@ public class PreferencesIo
                     _log.Log(LogLevel.Info, "Preferences.json found, reading it.");
                     StorageFile _preferencesFile = await StorageFile.GetFileFromPathAsync(PreferencesFilePath);
                     var _preferencesJson = await FileIO.ReadTextAsync(_preferencesFile);
+
+                    // A save that stopped partway leaves a damaged file and its save copy (#1684).
+                    var copyText = await SaveCopy.ReadCopyAsync(PreferencesFilePath, CopyFolder);
+                    if (copyText != null && SaveCopy.IsDamaged(_preferencesJson) && !SaveCopy.IsDamaged(copyText))
+                    {
+                        _log.Log(LogLevel.Warn, $"{PreferencesFilePath} is damaged; reading the save copy of the last save.");
+                        _preferencesJson = copyText;
+                    }
                     _log.Log(LogLevel.Debug, $"Preferences Contents: {MaskUserGuidForLog(_preferencesJson)}");
 
                     //Update _model, with new values.
@@ -149,7 +160,18 @@ public class PreferencesIo
 
                 //Log and write.
                 _log.Log(LogLevel.Debug, $"Serialised preferences as {MaskUserGuidForLog(_newPreferences)}");
-                await File.WriteAllTextAsync(_preferencesFile.Path, _newPreferences); // System.IO: WinRT FileIO.WriteTextAsync fails when another process holds the file (#1422)
+                // System.IO: WinRT FileIO.WriteTextAsync fails when another process holds the file (#1422).
+                // Copy the file as it is now, then write into the same file (#1684).
+                await SaveCopy.KeepAsync(_preferencesFile.Path, CopyFolder);
+                await SaveCopy.WriteInPlaceAsync(_preferencesFile.Path, _newPreferences);
+                try
+                {
+                    SaveCopy.Remove(_preferencesFile.Path, CopyFolder);
+                }
+                catch (IOException ex)
+                {
+                    _log.Log(LogLevel.Warn, $"Could not remove the save copy of Preferences.json: {ex.Message}");
+                }
                 _log.Log(LogLevel.Info, "Preferences write complete.");
             }, CancellationToken.None, _log);
         }

@@ -222,6 +222,37 @@ public class FileOpenServiceTests
         // Test passes if no exception thrown
     }
 
+    [TestMethod]
+    public async Task OpenFile_DamagedOutlineWithCopy_SendsIsChangedMessage()
+    {
+        // #1684: an outline opened from its save copy must show as changed, so the next save
+        // writes it back to its file.
+        var folder = Path.Combine(App.ResultsDir, "SaveCopy1684_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var filePath = Path.Combine(folder, "Damaged.stbx");
+        var copyFolder = Path.Combine(_appState.RootDirectory, SaveCopy.FolderName);
+        var received = new List<bool>();
+        WeakReferenceMessenger.Default.Register<IsChangedMessage>(this, (_, m) => received.Add(m.Value));
+        try
+        {
+            var model = await _outlineService.CreateModel("Damaged", "StoryBuilder", 0);
+            await _storyIO.WriteStory(filePath, model);
+            await SaveCopy.KeepAsync(filePath, copyFolder);
+            var json = model.Serialize();
+            await File.WriteAllTextAsync(filePath, json[..(json.Length / 2)]);
+
+            await _fileOpenService.OpenFile(filePath);
+
+            CollectionAssert.Contains(received, true);
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(this);
+            SaveCopy.Remove(filePath, copyFolder);
+            Directory.Delete(folder, true);
+        }
+    }
+
     #region Save changes? (issue #1636)
 
     [TestCleanup]
