@@ -1314,6 +1314,57 @@
 
 ---
 
+## Section 11: Stars and Source Links
+
+The tests of this part are for issue #1730. Do each test on Windows and on macOS. Before the tests, make sure that no beat sheet has a star.
+
+### BS-1101: Put a star on a beat sheet
+
+1. Open the Structure tab of the Problem `Main Conflict`.
+2. Select `Save The Cat` in the Beat Sheet box.
+3. Select the star button.
+4. Open the Beat Sheet box.
+
+**Correct result:** After step 2, the star button shows an empty star, and you can select the star button. After step 3, the star button shows a filled star. In step 4, `Save The Cat` is the first name in the Beat Sheet box.
+
+### BS-1102: Stars and new beat sheets in the Beat Tree window
+
+1. Select `Tools` > `Beat Tree`.
+2. Open the Beat Sheet box of each column.
+
+**Correct result:** In each column, `Save The Cat` is the first name in the Beat Sheet box. Each Beat Sheet box has `Story Circle`, `Freytag's Pyramid` and `Fichtean Curve`.
+
+### BS-1103: The star stays after a new start
+
+1. Save the outline.
+2. Stop StoryCAD. Start StoryCAD. Open the outline.
+3. Open the Beat Sheet box of the Problem `Main Conflict`.
+4. Select the star button.
+5. Open the Beat Sheet box.
+
+**Correct result:** In step 3, `Save The Cat` is the first name in the Beat Sheet box. After step 4, the star button shows an empty star. In step 5, `Save The Cat` is not the first name in the Beat Sheet box.
+
+### BS-1104: The source link of each beat sheet
+
+1. Make a new Problem. Open its Structure tab.
+2. Select a beat sheet in the Beat Sheet box.
+3. Select `About this beat sheet`.
+4. Do steps 2 and 3 again for each beat sheet.
+5. Select `Custom Beat Sheet` in the Beat Sheet box.
+
+**Correct result:** In step 3, the browser opens the page that the table of the manual page `Structure_Tab.md` gives for that beat sheet. After step 5, the Structure tab does not show `About this beat sheet`, and you cannot select the star button.
+
+### BS-1105: Put each new beat sheet on a Problem
+
+1. Make a new Problem for each new beat sheet.
+2. On the Structure tab of each new Problem, select one new beat sheet in the Beat Sheet box.
+3. Make one more new Problem.
+4. Select `Tools` > `Beat Tree`. In the column of the last new Problem, select a new beat sheet in the Beat Sheet box.
+
+**Correct result:** After step 2, each new Problem shows the beats of its beat sheet. After step 4, the column shows the beats of that beat sheet.
+
+---
+
 ## Test Results Summary
 
 | Section | Tests | Passed | Failed | Skipped |
@@ -1328,7 +1379,8 @@
 | 8. Reports | RP-001 to RP-008 | | | |
 | 9. Edge Cases | EC-001 to EC-006 | | | |
 | 10. Cross-Feature Integration | CF-001 to CF-004 | | | |
-| **TOTAL** | **62** | | | |
+| 11. Stars and Source Links | BS-1101 to BS-1105 | | | |
+| **TOTAL** | **67** | | | |
 
 ---
 

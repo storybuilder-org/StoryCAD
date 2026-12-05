@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Messaging;
 using StoryCADLib.Services.Messages;
 using StoryCADLib.Models;
+using StoryCADLib.Models.Tools;
 using StoryCADLib.Services;
 using StoryCADLib.Services.Outline;
 using StoryCADLib.ViewModels;
@@ -1108,6 +1109,140 @@ public class BeatSheetsViewModelTests
         _beatEditor.StructureDescription = "Typed on this screen";
 
         Assert.AreEqual("Typed on this screen", _problemModel.StructureDescription);
+    }
+
+    #endregion
+
+
+    #region Issue #1730: stars and source links
+
+    private static List<string> Starred() =>
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StarredBeatSheets;
+
+    private static List<string> NamesBySortToday()
+    {
+        var names = Ioc.Default.GetRequiredService<ToolsData>().BeatSheetSource.Select(b => b.PlotPatternName).ToList();
+        names.Sort();
+        return names;
+    }
+
+    [TestMethod]
+    public void PlotPatternNames_NoStars_AlphabeticalAsToday()
+    {
+        Starred().Clear();
+        var vm = new BeatSheetsViewModel(() => { });
+        CollectionAssert.AreEqual(NamesBySortToday(), vm.PlotPatternNames.ToList());
+    }
+
+    [TestMethod]
+    public void PlotPatternNames_TwoStars_StarredFirstThenRest()
+    {
+        Starred().Clear();
+        Starred().AddRange(["Story Circle", "Save The Cat"]);
+        try
+        {
+            var vm = new BeatSheetsViewModel(() => { });
+            var expected = new List<string> { "Save The Cat", "Story Circle" };
+            expected.AddRange(NamesBySortToday().Where(n => n != "Save The Cat" && n != "Story Circle"));
+            CollectionAssert.AreEqual(expected, vm.PlotPatternNames.ToList());
+        }
+        finally
+        {
+            Starred().Clear();
+        }
+    }
+
+    [TestMethod]
+    public void PlotPatternNames_StarForUnknownName_NoEffect()
+    {
+        Starred().Clear();
+        Starred().Add("No Such Sheet");
+        try
+        {
+            var vm = new BeatSheetsViewModel(() => { });
+            CollectionAssert.AreEqual(NamesBySortToday(), vm.PlotPatternNames.ToList());
+        }
+        finally
+        {
+            Starred().Clear();
+        }
+    }
+
+    [TestMethod]
+    public async Task ToggleStar_SheetOnProblem_KeepsTitleAndBeats()
+    {
+        Starred().Clear();
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Save The Cat";
+        var scene = _storyModel.StoryElements.Scenes.First();
+        _problemModel.StructureBeats[0].Guid = scene.Uuid;
+        var beatTitles = _problemModel.StructureBeats.Select(b => b.Title).ToList();
+        _dirtyNotified = false;
+        try
+        {
+            await _beatEditor.ToggleStarCommand.ExecuteAsync(null);
+
+            Assert.IsTrue(_beatEditor.IsStarred);
+            Assert.AreEqual("Save The Cat", _beatEditor.StructureModelTitle);
+            Assert.AreEqual("Save The Cat", _problemModel.StructureTitle);
+            CollectionAssert.AreEqual(beatTitles, _problemModel.StructureBeats.Select(b => b.Title).ToList());
+            Assert.AreEqual(scene.Uuid, _problemModel.StructureBeats[0].Guid);
+            Assert.IsFalse(_dirtyNotified, "A star must not mark the outline as changed");
+            Assert.AreEqual("Save The Cat", _beatEditor.PlotPatternNames[0]);
+        }
+        finally
+        {
+            Starred().Clear();
+        }
+    }
+
+    [TestMethod]
+    public async Task ToggleStar_CustomItem_DoesNothing()
+    {
+        Starred().Clear();
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Custom Beat Sheet";
+
+        Assert.IsFalse(_beatEditor.CanStar);
+        await _beatEditor.ToggleStarCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(0, Starred().Count);
+    }
+
+    [TestMethod]
+    public void SourceLink_BeatSheet_GivesLink()
+    {
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Save The Cat";
+
+        Assert.IsNotNull(_beatEditor.SourceLink);
+        Assert.AreEqual("https", _beatEditor.SourceLink.Scheme);
+    }
+
+    [TestMethod]
+    public void SourceLink_CustomItem_IsNull()
+    {
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Custom Beat Sheet";
+
+        Assert.IsNull(_beatEditor.SourceLink);
+    }
+
+    [TestMethod]
+    public void Refresh_AfterStarChange_ReordersNames()
+    {
+        Starred().Clear();
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        Starred().Add("W-Diagram");
+        try
+        {
+            _beatEditor.Refresh();
+            Assert.AreEqual("W-Diagram", _beatEditor.PlotPatternNames[0]);
+        }
+        finally
+        {
+            Starred().Clear();
+        }
     }
 
     #endregion
