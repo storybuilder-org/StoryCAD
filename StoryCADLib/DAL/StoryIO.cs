@@ -24,6 +24,9 @@ public class StoryIO
         _appState = appState;
     }
 
+    /// <summary>The folder that holds the save copy of an outline during a save (#1684).</summary>
+    private string CopyFolder => Path.Combine(_appState.RootDirectory, SaveCopy.FolderName);
+
     /// <summary>
     ///     Writes the current Story to the disk
     /// </summary>
@@ -66,7 +69,10 @@ public class StoryIO
         {
             try
             {
-                await File.WriteAllTextAsync(path, json);
+                // Copy the outline as it is now, then write into the same file (#1684).
+                await SaveCopy.KeepAsync(path, CopyFolder);
+                await SaveCopy.WriteInPlaceAsync(path, json);
+                RemoveSaveCopy(path);
                 return;
             }
             catch (IOException ex) when (attempt < maxAttempts)
@@ -85,6 +91,22 @@ public class StoryIO
     }
 
 
+    /// <summary>
+    ///     Removes the save copy after a save is complete. The outline is saved, so a failure
+    ///     here is only logged: the next save replaces the copy.
+    /// </summary>
+    private void RemoveSaveCopy(string path)
+    {
+        try
+        {
+            SaveCopy.Remove(path, CopyFolder);
+        }
+        catch (IOException ex)
+        {
+            _logService.Log(LogLevel.Warn, $"Could not remove the save copy of {path}: {ex.Message}");
+        }
+    }
+
     public async Task<StoryModel> ReadStory(StorageFile StoryFile)
     {
         try
@@ -92,6 +114,17 @@ public class StoryIO
             //Read file
             _logService.Log(LogLevel.Info, $"Reading Model from disk ({StoryFile.Path})");
             var JSON = await FileIO.ReadTextAsync(StoryFile);
+
+            // A save that stopped partway leaves a damaged file and its save copy (#1684).
+            var fromCopy = false;
+            var copyText = await SaveCopy.ReadCopyAsync(StoryFile.Path, CopyFolder);
+            if (copyText != null && SaveCopy.IsDamaged(JSON) && !SaveCopy.IsDamaged(copyText))
+            {
+                _logService.Log(LogLevel.Warn,
+                    $"Outline file is damaged; reading the save copy of the last save ({StoryFile.Path})");
+                JSON = copyText;
+                fromCopy = true;
+            }
 
             // StoryCAD writes an outline when it creates it, so an empty file means something went wrong:
             // report it to elmah.io in plain words instead of as a JSON parser failure (#1682).
@@ -201,6 +234,13 @@ public class StoryIO
             if (_appState.CurrentDocument != null)
             {
                 _appState.CurrentDocument.FilePath = StoryFile.Path;
+            }
+
+            if (fromCopy)
+            {
+                // The file still holds the damaged text: the next save writes this version back.
+                _model.Changed = true;
+                _model.OpenedFromSaveCopy = true;
             }
 
             return _model;

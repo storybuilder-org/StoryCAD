@@ -388,6 +388,182 @@ public partial class StoryIOTests
 
     #endregion
 
+    #region Save Copy Tests (#1684)
+
+    private string CopyFolder => Path.Combine(_appState.RootDirectory, SaveCopy.FolderName);
+
+    /// <summary>A new outline whose Overview has <paramref name="author" />, so two versions can be told apart.</summary>
+    private static async Task<StoryModel> OutlineWithAuthor(string author)
+    {
+        var model = await Ioc.Default.GetRequiredService<OutlineService>().CreateModel("SaveCopy1684", "StoryBuilder", 0);
+        model.StoryElements.OfType<OverviewModel>().First().Author = author;
+        return model;
+    }
+
+    private static string AuthorOf(StoryModel model) =>
+        model.StoryElements.OfType<OverviewModel>().First().Author;
+
+    private static string NewTestFolder()
+    {
+        var folder = Path.Combine(App.ResultsDir, "SaveCopy1684_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    /// <summary>
+    ///     Saves outline A, keeps its save copy, then puts <paramref name="damagedText" /> in the
+    ///     file: the condition after a save that stops before the end of its text.
+    /// </summary>
+    private async Task ArrangeDamagedOutlineWithCopy(string filePath, Func<string, string> damagedText)
+    {
+        await _storyIO.WriteStory(filePath, await OutlineWithAuthor("Author A"));
+        await SaveCopy.KeepAsync(filePath, CopyFolder);
+        var jsonB = (await OutlineWithAuthor("Author B")).Serialize();
+        await File.WriteAllTextAsync(filePath, damagedText(jsonB));
+    }
+
+    [TestMethod]
+    public async Task ReadStory_CutOffOutlineWithCopy_OpensPreviousOutline()
+    {
+        var folder = NewTestFolder();
+        var filePath = Path.Combine(folder, "CutOff.stbx");
+        try
+        {
+            await ArrangeDamagedOutlineWithCopy(filePath, json => json[..(json.Length / 2)]);
+
+            var model = await _storyIO.ReadStory(await StorageFile.GetFileFromPathAsync(filePath));
+
+            Assert.AreEqual("Author A", AuthorOf(model));
+            Assert.IsTrue(model.Changed);
+            Assert.IsTrue(model.OpenedFromSaveCopy);
+        }
+        finally
+        {
+            SaveCopy.Remove(filePath, CopyFolder);
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task ReadStory_EmptyOutlineWithCopy_OpensPreviousOutline()
+    {
+        var folder = NewTestFolder();
+        var filePath = Path.Combine(folder, "Empty.stbx");
+        try
+        {
+            await ArrangeDamagedOutlineWithCopy(filePath, _ => string.Empty);
+
+            var model = await _storyIO.ReadStory(await StorageFile.GetFileFromPathAsync(filePath));
+
+            Assert.AreEqual("Author A", AuthorOf(model));
+            Assert.IsTrue(model.Changed);
+            Assert.IsTrue(model.OpenedFromSaveCopy);
+        }
+        finally
+        {
+            SaveCopy.Remove(filePath, CopyFolder);
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task WriteStory_WriteFails_KeepsCopyOfPreviousOutline()
+    {
+        var folder = NewTestFolder();
+        var filePath = Path.Combine(folder, "WriteFails.stbx");
+        try
+        {
+            await _storyIO.WriteStory(filePath, await OutlineWithAuthor("Author A"));
+            File.SetAttributes(filePath, System.IO.FileAttributes.ReadOnly);
+            var outlineB = await OutlineWithAuthor("Author B");
+
+            await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => _storyIO.WriteStory(filePath, outlineB));
+
+            var copyPath = SaveCopy.CopyPath(filePath, CopyFolder);
+            Assert.IsTrue(File.Exists(copyPath), "The failed save left no save copy.");
+            StringAssert.Contains(await File.ReadAllTextAsync(copyPath), "Author A");
+            StringAssert.Contains(await File.ReadAllTextAsync(filePath), "Author A");
+        }
+        finally
+        {
+            File.SetAttributes(filePath, System.IO.FileAttributes.Normal);
+            SaveCopy.Remove(filePath, CopyFolder);
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task WriteStory_Succeeds_LeavesNoCopyAndNoNewFileInFolder()
+    {
+        var folder = NewTestFolder();
+        var filePath = Path.Combine(folder, "Succeeds.stbx");
+        try
+        {
+            var model = await OutlineWithAuthor("Author A");
+
+            await _storyIO.WriteStory(filePath, model);
+            await _storyIO.WriteStory(filePath, model);
+
+            Assert.IsFalse(File.Exists(SaveCopy.CopyPath(filePath, CopyFolder)));
+            CollectionAssert.AreEqual(new[] { filePath }, Directory.GetFileSystemEntries(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(FileShare.ReadWrite)]
+    [DataRow(FileShare.ReadWrite | FileShare.Delete)]
+    public async Task WriteStory_OtherAppHasOutlineOpen_Succeeds(FileShare share)
+    {
+        var folder = NewTestFolder();
+        var filePath = Path.Combine(folder, "OtherApp.stbx");
+        try
+        {
+            var model = await OutlineWithAuthor("Author A");
+            await _storyIO.WriteStory(filePath, model);
+
+            using (new FileStream(filePath, FileMode.Open, FileAccess.Read, share))
+            {
+                await _storyIO.WriteStory(filePath, model);
+                await _storyIO.WriteStory(filePath, model);
+            }
+
+            StringAssert.Contains(await File.ReadAllTextAsync(filePath), "Author A");
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(230, 'x')]
+    [DataRow(73, '文')]
+    public async Task WriteStory_LongOutlineName_Succeeds(int length, char letter)
+    {
+        var folder = NewTestFolder();
+        var filePath = Path.Combine(folder, new string(letter, length) + ".stbx");
+        try
+        {
+            var model = await OutlineWithAuthor("Author A");
+
+            await _storyIO.WriteStory(filePath, model);
+            await _storyIO.WriteStory(filePath, model);
+
+            StringAssert.Contains(await File.ReadAllTextAsync(filePath), "Author A");
+            Assert.IsFalse(File.Exists(SaveCopy.CopyPath(filePath, CopyFolder)));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    #endregion
+
     #region Migration Tests
 
     [TestMethod]

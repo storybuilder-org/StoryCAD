@@ -400,7 +400,39 @@
 
 ---
 
-## macOS SPECIFIC RESULT: _____ / 14 Passed
+### MAC-015: Save Keeps the Outline File
+**Priority:** High
+**Time:** ~8 minutes
+
+**Precondition:** StoryCAD writes a save into the outline file itself, after it keeps a copy of the file in its own folder (#1684). These steps check that a save keeps the outline's Finder tags, permissions, links and access.
+
+**Steps:**
+1. In Finder, give an outline a tag and a comment (File > Get Info). In Terminal, run `chmod 644` on the outline, so it has the permissions `-rw-r--r--`.
+   **Expected:** Get Info shows the tag and the comment. `ls -l` shows `-rw-r--r--`.
+
+2. Open the outline in StoryCAD. Change a field. Save the outline (Cmd+S).
+   **Expected:** The tag, the comment, the permissions and the Created date in Get Info are the same as before the save.
+
+3. In Terminal, make a symbolic link to the outline: `ln -s <outline> <link>`. Open the link in StoryCAD. Change a field. Save the outline.
+   **Expected:** `ls -l` shows that the link is still a link. The outline has the change.
+
+4. Quit StoryCAD. Start StoryCAD. Open the outline from **Recently opened**.
+   **Expected:** The outline opens.
+
+5. Use the app installed from the `.pkg` file for steps 5 to 7. In Finder, make a new folder in Documents and move an outline into it. Do not open the new folder, or a file in it, in StoryCAD before step 6. The new folder must not be the project folder in Preferences.
+   **Expected:** The outline is in a folder that StoryCAD has never opened.
+
+6. Use **Open from file** to open the outline in the new folder.
+   **Expected:** The outline opens. StoryCAD has access to the outline only, not to the new folder.
+
+7. Change a field. Save the outline.
+   **Expected:** The save completes with no error message.
+
+**Pass/Fail:** ______
+
+---
+
+## macOS SPECIFIC RESULT: _____ / 15 Passed
 
 **Critical Issues**: ________________
 

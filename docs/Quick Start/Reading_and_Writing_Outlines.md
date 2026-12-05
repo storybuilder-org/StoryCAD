@@ -38,3 +38,5 @@ Create new outline displays this page:
  
 Only one story outline can be open at a time. If you open or create another outline while the current one has unsaved changes, StoryCAD asks whether to save them. Click Yes to save, No to go on without saving, or Cancel to stay in the current outline.
 
+While StoryCAD saves an outline, it keeps a copy of the outline as it was before the save, and it removes the copy when the save is complete. If a save doesn't finish, for example because the computer loses power, the outline file can be left empty or damaged. The next time you open that outline, StoryCAD opens the copy instead and tells you that the last save did not finish. Save the outline to keep that version.
+
