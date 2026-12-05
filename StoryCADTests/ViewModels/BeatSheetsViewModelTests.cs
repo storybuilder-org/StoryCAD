@@ -194,6 +194,53 @@ public class BeatSheetsViewModelTests
         Assert.AreEqual("Beat 1", _beatEditor.StructureBeats[1].Title);
     }
 
+    /// <summary>
+    ///     Issue #1720: the moved beat stays selected, so the next move acts on the same beat.
+    /// </summary>
+    [TestMethod]
+    public void MoveDownCommand_ThreeTimes_MovesSameBeatToFourthPlace()
+    {
+        for (var i = 1; i <= 8; i++)
+        {
+            _beatEditor.StructureBeats.Add(CreateTestBeat($"Beat {i}"));
+        }
+
+        var beat = _beatEditor.StructureBeats[0];
+        _beatEditor.SelectedBeat = beat;
+        _beatEditor.SelectedBeatIndex = 0;
+
+        for (var i = 0; i < 3; i++)
+        {
+            _beatEditor.MoveDownCommand.Execute(null);
+        }
+
+        Assert.AreSame(beat, _beatEditor.StructureBeats[3]);
+        Assert.AreSame(beat, _beatEditor.SelectedBeat);
+        Assert.AreEqual(3, _beatEditor.SelectedBeatIndex);
+
+        for (var i = 0; i < 3; i++)
+        {
+            _beatEditor.MoveUpCommand.Execute(null);
+        }
+
+        Assert.AreSame(beat, _beatEditor.StructureBeats[0]);
+        Assert.AreEqual(0, _beatEditor.SelectedBeatIndex);
+    }
+
+    [TestMethod]
+    public void MoveDownCommand_SelectsMovedBeat()
+    {
+        _beatEditor.StructureBeats.Add(CreateTestBeat("Beat 1"));
+        _beatEditor.StructureBeats.Add(CreateTestBeat("Beat 2"));
+        _beatEditor.SelectedBeat = _beatEditor.StructureBeats[0];
+        _beatEditor.SelectedBeatIndex = 0;
+
+        _beatEditor.MoveDownCommand.Execute(null);
+
+        Assert.AreEqual(1, _beatEditor.SelectedBeatIndex);
+        Assert.AreEqual("Beat 1", _beatEditor.SelectedBeat.Title);
+    }
+
     #endregion
 
     #region Step 5: PropertyChanged Cascade Tests
@@ -795,6 +842,51 @@ public class BeatSheetsViewModelTests
         Assert.AreEqual("From a file", _problemModel.StructureDescription);
         Assert.AreEqual(2, _problemModel.StructureBeats.Count);
         CollectionAssert.AreEqual(new[] { scene }, _beatEditor.ElementsOnNoBeat);
+    }
+
+    /// <summary>
+    ///     Issue #1720: a second file load keeps the name "Custom Beat Sheet", but the Beat Sheet
+    ///     box still needs PropertyChanged to leave the load item.
+    /// </summary>
+    [TestMethod]
+    public void ApplyLoadedBeatSheet_SecondLoad_RaisesSheetName()
+    {
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Save The Cat";
+        var saved = new SavedBeatsheet
+        {
+            Description = "From a file",
+            Beats = new List<StructureBeat> { new("File beat", "D") }
+        };
+        _beatEditor.ApplyLoadedBeatSheet(saved);
+
+        var raised = new List<string>();
+        _beatEditor.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        _beatEditor.ApplyLoadedBeatSheet(saved);
+
+        Assert.AreEqual("Custom Beat Sheet", _beatEditor.StructureModelTitle);
+        CollectionAssert.Contains(raised, nameof(BeatSheetsViewModel.StructureModelTitle));
+    }
+
+    /// <summary>
+    ///     Issue #1720: a cancelled file picker, or a file that cannot be read, changes nothing,
+    ///     and the Beat Sheet box is told to show the old name again.
+    /// </summary>
+    [TestMethod]
+    public void ApplyLoadedBeatSheet_NoFile_KeepsSheet()
+    {
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Save The Cat";
+        var beats = _problemModel.StructureBeats.ToList();
+
+        var raised = new List<string>();
+        _beatEditor.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        _beatEditor.ApplyLoadedBeatSheet(null);
+
+        Assert.AreEqual("Save The Cat", _beatEditor.StructureModelTitle);
+        Assert.AreEqual("Save The Cat", _problemModel.StructureTitle);
+        CollectionAssert.AreEqual(beats, _problemModel.StructureBeats.ToList());
+        CollectionAssert.Contains(raised, nameof(BeatSheetsViewModel.StructureModelTitle));
     }
 
     [TestMethod]

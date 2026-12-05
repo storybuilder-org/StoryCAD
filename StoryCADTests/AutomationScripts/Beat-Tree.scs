@@ -140,6 +140,7 @@ save-file-dialog "{scratch}/BeatTreeTest.stbeat"
 screenshot "Beat-Tree-BT-019-Saved.png" window "Beat Tree"
 select BeatColumnSheetCombo "Load Custom Beat Sheet from file..."
 open-file-dialog "{scratch}/BeatTreeTest.stbeat"
+expect BeatColumnSheetCombo text "Custom Beat Sheet"   # #1720: not the load item
 screenshot "Beat-Tree-BT-019.png" window "Beat Tree"
 
 step "BT-020: A loop is not possible"
@@ -152,6 +153,19 @@ dialog "Already assigned!" click PrimaryButton        # "Assign here"
 expect StatusMessageText text "Cannot put a Problem in its own descendant."
 screenshot "Beat-Tree-BT-020.png" window "Beat Tree"
 window "Beat Tree" size 880x1000
+
+step "BT-021: Move a beat in the beat tree window"
+click name:"Opening Image"                # a click gives the list the focus, so the commands act on this column
+click BeatMoveDownButton
+click BeatMoveDownButton
+click BeatMoveDownButton
+expect BeatsList text "Opening Image"     # #1720: the moved beat stays selected
+screenshot "Beat-Tree-BT-021-Down.png" window "Beat Tree"
+click BeatMoveUpButton
+click BeatMoveUpButton
+click BeatMoveUpButton
+expect BeatsList text "Opening Image"
+screenshot "Beat-Tree-BT-021.png" window "Beat Tree"
 
 step "BT-002: The connectors after the beat columns move"
 drag name:"The first shark is attracted to the kill" to name:"On no beat: Sharks are attracted to the fish"
@@ -214,14 +228,16 @@ select BeatsList "Opening Image"
 click AddBeatButton
 screenshot "Beat-Tree-BT-036-Added.png"
 click BeatMoveDownButton
+expect BeatsList text "New Beat"          # #1720: the moved beat stays selected
+expect BeatDescriptionTextBox text "Describe your beat here"
 screenshot "Beat-Tree-BT-036-Moved.png"
-select BeatsList "New Beat"               # a beat that moves is no longer selected, as before #1546
 click DeleteBeatButton
 dialog "Delete Beat" click PrimaryButton              # "Delete"
 screenshot "Beat-Tree-BT-036.png"
 
 step "BT-037: The Structure tab at the dimensions of the manual"
 screenshot "Beat-Tree-BT-037.png"
+# BT-038 is a manual test: the runner cannot cancel a file dialog.
 
 step "Close"
 menu CloseStoryMenuItem
