@@ -277,8 +277,8 @@ public class AppStateTests
         // Arrange
         var appState = new AppState();
 
-        // Act & Assert - only Win, Mac and the Unknown fallback are shipped codes.
-        CollectionAssert.Contains(new[] { "Win", "Mac", "Unknown" }, appState.Platform,
+        // Act & Assert - only Win, Mac, Linux, iOS and the Unknown fallback are shipped codes.
+        CollectionAssert.Contains(new[] { "Win", "Mac", "Linux", "iOS", "Unknown" }, appState.Platform,
             $"Platform returned an unexpected code: '{appState.Platform}'");
     }
 
@@ -302,6 +302,17 @@ public class AppStateTests
         }
 
         Assert.AreEqual("Win", new AppState().Platform);
+    }
+
+    [TestMethod]
+    public void Platform_OnLinux_ReturnsLinux()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            Assert.Inconclusive("Linux-only assertion; this run is on another OS.");
+        }
+
+        Assert.AreEqual("Linux", new AppState().Platform);
     }
 
     [TestMethod]

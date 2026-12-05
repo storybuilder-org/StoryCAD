@@ -74,6 +74,14 @@ public partial class App : Application
             }
         }
 #endif
+        // No activation event carried a file: look for one on the command line. This is how
+        // Linux hands over a double-clicked outline (the .desktop file runs `StoryCAD %f`),
+        // and it makes `StoryCAD story.stbx` work from a terminal on every OS.
+        if (launchPath == string.Empty)
+        {
+            launchPath = CommandLineLaunch.GetOutlinePath(Environment.GetCommandLineArgs().Skip(1)) ?? string.Empty;
+        }
+
         try
         {
             // Determine if running as packaged or unpackaged
@@ -180,6 +188,13 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         _log.Log(LogLevel.Info, "StoryCAD.App launched");
+
+        // iPadOS: the window must exist before the first await. The system connects the scene
+        // while the awaits below run, and a window made after that is never shown (black screen).
+        if (OperatingSystem.IsIOS())
+        {
+            MainWindow = new Window();
+        }
         // Note: Shell_Loaded in Shell.xaml.cs will display a
         // connection status message as soon as it's displayable.
 
@@ -241,7 +256,7 @@ public partial class App : Application
         _ = Task.Run(() => Ioc.Default.GetRequiredService<StoryCADLib.Services.Store.IStoreActivationService>()
             .InitializeAsync());
 
-        MainWindow = new Window();
+        MainWindow ??= new Window();
 #if DEBUG && !NO_HOTDESIGN
         MainWindow.UseStudio();
 #endif

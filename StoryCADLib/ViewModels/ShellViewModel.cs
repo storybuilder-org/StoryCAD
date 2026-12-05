@@ -359,11 +359,7 @@ public class ShellViewModel : ObservableRecipient
         Messenger.Send(
             new StatusChangedMessage(new StatusMessage("Launching GitHub Pages User Manual", LogLevel.Info, true)));
 
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = appState.ManualBaseUrl,
-            UseShellExecute = true
-        });
+        _ = global::Windows.System.Launcher.LaunchUriAsync(new Uri(appState.ManualBaseUrl));
 
         Messenger.Send(
             new StatusChangedMessage(new StatusMessage("Launch default browser completed", LogLevel.Info, true)));

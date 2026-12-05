@@ -82,7 +82,12 @@ public class TopicsViewModel : ObservableRecipient
                     File.WriteAllText(_topic.Filename, await reader.ReadToEndAsync());
                 }
 
-                Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = _topic.Filename });
+                // A local text file, not a URL, so this stays with the shell. iPadOS has no shell
+                // that opens a file in another app. Later work: show the text inside StoryCAD.
+                if (!OperatingSystem.IsIOS())
+                {
+                    Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = _topic.Filename });
+                }
                 break;
             case TopicTypeEnum.Inline:
                 SubTopicNames.Clear();

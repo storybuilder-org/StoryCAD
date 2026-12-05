@@ -5,8 +5,8 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIDeviceFamily</key>
+		<!-- iPad only (2): the layout is not a phone layout. -->
 		<array>
-			<integer>1</integer>
 			<integer>2</integer>
 		</array>
 		<key>UIRequiredDeviceCapabilities</key>
@@ -33,6 +33,24 @@
 		<string>Assets.xcassets/icon.appiconset</string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
+		<!-- Uno 7 template: the app starts through a UIScene (SceneDelegate.iOS.cs). -->
+		<key>UIApplicationSceneManifest</key>
+		<dict>
+			<key>UIApplicationSupportsMultipleScenes</key>
+			<false/>
+			<key>UISceneConfigurations</key>
+			<dict>
+				<key>UIWindowSceneSessionRoleApplication</key>
+				<array>
+					<dict>
+						<key>UISceneConfigurationName</key>
+						<string>__UNO_DEFAULT_SCENE_CONFIGURATION__</string>
+						<key>UISceneDelegateClassName</key>
+						<string>SceneDelegate</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
 
 		<!--
 		Adjust this to your application's encryption usage.
