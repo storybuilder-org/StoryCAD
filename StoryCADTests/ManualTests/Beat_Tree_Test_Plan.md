@@ -26,6 +26,7 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 | `Remove from problem` | `Remove element from problem` |
 | `Add Beat` | `Add a new beat` |
 | `Delete Beat` | `Delete selected beat` |
+| `Move Beat Up` | `Move beat up` |
 | `Move Beat Down` | `Move beat down` |
 | `Save Beat Sheet` | `Save beat sheet to file` |
 
@@ -177,7 +178,7 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 3. In the header of the first beat column, select `Load Custom Beat Sheet from file...` in the box `Beat Sheet`.
 4. Open the file `BeatTreeTest.stbeat`.
 
-**Correct result:** The box `Beat Sheet` shows `Load Custom Beat Sheet from file...`. Each card shows `Unassigned`. The list `On no beat` shows `Santiago prays`.
+**Correct result:** The box `Beat Sheet` shows `Custom Beat Sheet`. Each card shows `Unassigned`. The list `On no beat` shows `Santiago prays`.
 
 ### BT-020: A loop is not possible
 
@@ -187,6 +188,14 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 4. Select `Assign here` in the dialog.
 
 **Correct result:** The Problem does not move. The main window shows the status message `Cannot put a Problem in its own descendant.`
+
+### BT-021: Move a beat in the beat tree window
+
+1. Select the card `Opening Image` in the first beat column.
+2. Select the button `Move Beat Down` 3 times.
+3. Select the button `Move Beat Up` 3 times.
+
+**Correct result:** After each button, the card `Opening Image` is selected. After step 2, `Opening Image` is in position 4. After step 3, `Opening Image` is in position 1.
 
 ### BT-015: The window closes with the outline
 
@@ -247,9 +256,9 @@ Before these tests, open `The Old Man and the Sea` from the sample outlines agai
 
 1. Select the first beat. Select the button `Add Beat`.
 2. Select the button `Move Beat Down`.
-3. Select the beat `New Beat`. Select the button `Delete Beat`. Select `Delete` in the dialog.
+3. Select the button `Delete Beat`. Select `Delete` in the dialog.
 
-**Correct result:** After step 1, a beat with the name `New Beat` is below the first beat. After step 2, `New Beat` is one position lower. After step 3, `New Beat` is not in the list.
+**Correct result:** After step 1, a beat with the name `New Beat` is below the first beat. After step 2, `New Beat` is one position lower. `New Beat` is selected, and the field `Beat Description` shows `Describe your beat here`. After step 3, `New Beat` is not in the list.
 
 ### BT-037: The Structure tab at the dimensions of the manual
 
@@ -257,6 +266,26 @@ Before these tests, open `The Old Man and the Sea` from the sample outlines agai
 2. Examine the Structure tab.
 
 **Correct result:** The Structure tab shows the box `Beat Sheet`, the beats, the list `On no beat` and the nine buttons. The Structure tab also shows the element list and the two fields below the lists. Each control shows fully.
+
+### BT-038: The example of issue 1720
+
+The script does not do this test, because the script cannot cancel a file dialog. Before this test, close the outline. Do not save the outline. Open `The Old Man and the Sea` from the sample outlines again. Select the Problem `The old man hasn't cought a fish in 84 days`. Select the tab `Structure`.
+
+1. Select the beat `Ice Monster (8)`. Select the button `Move Beat Down` 3 times.
+2. Select the button `Move Beat Up` 3 times.
+3. Select the button `Delete Beat`. Select `Cancel` in the dialog.
+4. In the box `Beat Sheet`, select `Load Custom Beat Sheet from file...`. Cancel the file dialog.
+5. Select a different element in the navigation tree. Then select the Problem `The old man hasn't cought a fish in 84 days` and the tab `Structure` again.
+6. Make a text file with the name `NotABeatSheet.stbeat` and the text `This is not a beat sheet`. In the box `Beat Sheet`, select `Load Custom Beat Sheet from file...`. Open `NotABeatSheet.stbeat`.
+7. Close the outline. Do not save the outline.
+
+**Correct result:**
+
+- After step 1, `Ice Monster (8)` is in position 4 and is selected. The field `Beat Description` shows the description of `Ice Monster (8)`.
+- After step 2, `Ice Monster (8)` is in position 1 and is selected.
+- After step 3, the dialog `Delete Beat` opens for `Ice Monster (8)`.
+- After steps 4, 5 and 6, the box `Beat Sheet` shows `Seven Point Story Structure`. The beats do not change.
+- After step 6, the status bar shows `Failed to Load Beatsheet`.
 
 ## Results
 
@@ -280,13 +309,15 @@ Before these tests, open `The Old Man and the Sea` from the sample outlines agai
 | BT-016 | Pass, 2026-11-29 | |
 | BT-017 | Pass, 2026-11-29 | |
 | BT-018 | Pass, 2026-11-29 | |
-| BT-019 | Pass, 2026-11-29 | |
+| BT-019 | Pass, 2026-12-05 | |
 | BT-020 | Pass, 2026-11-29 | |
+| BT-021 | Pass, 2026-12-05 | |
 | BT-030 | Pass, 2026-11-29 | |
 | BT-031 | Pass, 2026-11-29 | |
 | BT-032 | Pass, 2026-11-29 | |
 | BT-033 | Pass, 2026-11-29 | |
 | BT-034 | Pass, 2026-11-29 | |
 | BT-035 | Pass, 2026-11-29 | |
-| BT-036 | Pass, 2026-11-29 | |
+| BT-036 | Pass, 2026-12-05 | |
 | BT-037 | Pass, 2026-11-29 | |
+| BT-038 | Pass, 2026-12-05 | |

@@ -261,7 +261,7 @@ public class BeatSheetsViewModel : ObservableObject
 
             if (value == "Load Custom Beat Sheet from file...")
             {
-                SetProperty(ref _structureModelTitle, "Custom Beat Sheet");
+                // The name changes only when a file loads (#1720).
                 LoadBeatSheet();
                 return;
             }
@@ -795,28 +795,29 @@ public class BeatSheetsViewModel : ObservableObject
         }
     }
 
-    private void MoveUp()
+    private void MoveUp() => MoveSelectedBeat(-1);
+
+    private void MoveDown() => MoveSelectedBeat(1);
+
+    /// <summary>
+    ///     Moves the selected beat one place and selects it again at its new place (#1720).
+    ///     The beat list drops its selection when its item moves.
+    /// </summary>
+    private void MoveSelectedBeat(int step)
     {
-        if (SelectedBeat == null)
+        var beat = SelectedBeat;
+        if (beat == null)
             return;
 
-        if (SelectedBeatIndex > 0)
-        {
-            StructureBeats.Move(SelectedBeatIndex, SelectedBeatIndex - 1);
-            AfterChange();
-        }
-    }
-
-    private void MoveDown()
-    {
-        if (SelectedBeat == null)
+        var index = IndexOfSelectedBeat();
+        var target = index + step;
+        if (index < 0 || target < 0 || target >= StructureBeats.Count)
             return;
 
-        if (SelectedBeatIndex < StructureBeats.Count - 1)
-        {
-            StructureBeats.Move(SelectedBeatIndex, SelectedBeatIndex + 1);
-            AfterChange();
-        }
+        StructureBeats.Move(index, target);
+        SelectedBeatIndex = target;
+        SelectedBeat = beat;
+        AfterChange();
     }
 
     private async Task SaveBeatSheetAsync()
@@ -840,28 +841,47 @@ public class BeatSheetsViewModel : ObservableObject
 
     public async void LoadBeatSheet()
     {
+        // Let the Beat Sheet box finish its change of selection first: a PropertyChanged raised
+        // inside that change does not reach the box (#1720).
+        await Task.Yield();
         try
         {
             var filePath = await _windowing.ShowFilePicker("Load", ".stbeat");
-            if (filePath == null)
-                return;
-
-            ApplyLoadedBeatSheet(_outlineService.LoadBeatsheet(filePath.Path));
+            ApplyLoadedBeatSheet(filePath == null ? null : _outlineService.LoadBeatsheet(filePath.Path));
         }
         catch (Exception)
         {
             WeakReferenceMessenger.Default.Send(
                 new StatusChangedMessage(new StatusMessage("Failed to Load Beatsheet", LogLevel.Error)));
+            ShowSheetNameAgain();
         }
     }
 
     /// <summary>
     ///     Replaces the beats with the beats of a beat sheet file. The elements that were on
-    ///     the beats stay in the Problem, on no beat.
+    ///     the beats stay in the Problem, on no beat. With no file (the picker was cancelled),
+    ///     nothing changes. Either way the Beat Sheet box is told again which name to show.
     /// </summary>
     internal void ApplyLoadedBeatSheet(SavedBeatsheet saved)
     {
-        ReplaceBeats("Custom Beat Sheet", saved.Description, saved.Beats);
+        if (saved != null)
+        {
+            ReplaceBeats("Custom Beat Sheet", saved.Description, saved.Beats);
+        }
+
+        ShowSheetNameAgain();
+    }
+
+    /// <summary>
+    ///     Raises PropertyChanged for the sheet name, so the Beat Sheet box shows it again after
+    ///     the load item or a cancelled change. _isLoading keeps the box's write-back out (#1720).
+    /// </summary>
+    private void ShowSheetNameAgain()
+    {
+        var wasLoading = _isLoading;
+        _isLoading = true;
+        OnPropertyChanged(nameof(StructureModelTitle));
+        _isLoading = wasLoading;
     }
 
     private async Task ConfirmAndApplyBeatSheet(string value)
@@ -879,10 +899,8 @@ public class BeatSheetsViewModel : ObservableObject
 
             if (result != ContentDialogResult.Primary)
             {
-                // Revert ComboBox without re-triggering setter logic
-                _isLoading = true;
-                SetProperty(ref _structureModelTitle, _structureModelTitle);
-                _isLoading = false;
+                // Put the ComboBox back to the current name without re-triggering setter logic
+                ShowSheetNameAgain();
                 return;
             }
         }

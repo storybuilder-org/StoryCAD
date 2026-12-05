@@ -113,10 +113,16 @@
    **Expected:** A file picker dialog opens.
 
 2. Navigate to the `.stbeat` file and select it.
-   **Expected:** Dialog closes. The beat sheet dropdown reflects the loaded file name or "Custom". The beats list populates with the beats from the file.
+   **Expected:** Dialog closes. The beat sheet dropdown shows "Custom Beat Sheet" (issue #1720). The beats list populates with the beats from the file.
 
 3. Verify beat count and titles match what was saved.
    **Expected:** Beats are identical to what was in the file. Any element that was on a beat before the load is in the "On no beat" list (issue #1546).
+
+4. Select "Load Custom Beat Sheet from file..." in the dropdown again. Open the same file.
+   **Expected:** The file picker opens. After the file opens, the beat sheet dropdown shows "Custom Beat Sheet" (issue #1720).
+
+5. Select "Save The Cat" in the dropdown. Select Confirm in the dialog "Change the beat sheet?".
+   **Expected:** The dialog opens. After Confirm, the beats list shows the beats of Save The Cat, and the dropdown shows "Save The Cat" (issue #1720).
 
 **Pass/Fail:** ______
 
