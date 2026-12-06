@@ -41,6 +41,7 @@ Open the Structure tab on any Problem element and select a beat sheet from the d
 | [Story Circle](https://channel101.fandom.com/wiki/Story_Structure_101:_Super_Basic_Shit) | Full |
 | [Freytag's Pyramid](https://archive.org/details/freytagstechniqu00freyuoft) | Full |
 | [Fichtean Curve](https://reedsy.com/blog/guide/story-structure/fichtean-curve/) | Full |
+| [Romancing the Beat](https://gwenhayes.com/book/romancing-the-beat/) | Full |
 | [Subplot/Complication Beat Sheet (Mini)](https://writers.com/subplots-in-fiction) | Mini |
 | [Save The Cat (Mini)](https://savethecat.com/get-started) | Mini |
 | [Character Arc (Mini)](https://www.helpingwritersbecomeauthors.com/write-character-arcs/) | Mini |

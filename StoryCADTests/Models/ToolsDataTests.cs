@@ -56,6 +56,7 @@ public class ToolsDataTests
         ("Story Circle", "https://channel101.fandom.com/wiki/Story_Structure_101:_Super_Basic_Shit", [], "Both", "Full"),
         ("Freytag's Pyramid", "https://archive.org/details/freytagstechniqu00freyuoft", [], "Plot", "Full"),
         ("Fichtean Curve", "https://reedsy.com/blog/guide/story-structure/fichtean-curve/", [], "Plot", "Full"),
+        ("Romancing the Beat", "https://gwenhayes.com/book/romancing-the-beat/", ["Romance", "Historical Romance"], "Both", "Full"),
     };
 
     private static readonly string[] TodayNames =
@@ -65,8 +66,8 @@ public class ToolsDataTests
         "Romantic Subplot Beat Sheet (Mini)"
     };
 
-    // Pull request 1 adds three sheets; pull request 2 adds Romancing the Beat and Mystery Beat Sheet.
-    private static readonly string[] NewNames = { "Story Circle", "Freytag's Pyramid", "Fichtean Curve" };
+    // Pull request 1 adds four sheets; pull request 2 adds Mystery Beat Sheet.
+    private static readonly string[] NewNames = { "Story Circle", "Freytag's Pyramid", "Fichtean Curve", "Romancing the Beat" };
 
     private static List<BeatSheetModel> BeatSheets() =>
         Ioc.Default.GetRequiredService<ToolsData>().BeatSheetSource
@@ -76,8 +77,8 @@ public class ToolsDataTests
     [TestMethod]
     public void BeatSheets_Count_Is14()
     {
-        // Pull request 1: 9 sheets of today and 3 new ones. Pull request 2 makes it 14.
-        Assert.AreEqual(12, BeatSheets().Count);
+        // Pull request 1: 9 sheets of today and 4 new ones. Pull request 2 makes it 14.
+        Assert.AreEqual(13, BeatSheets().Count);
     }
 
     [TestMethod]

@@ -1267,6 +1267,96 @@
     {
       "scenes": [
         {
+          "name": "Introduce Lead 1",
+          "notes": "Phase 1, the setup. Show the first lead in their ordinary life, with the wound or need that the romance will touch."
+        },
+        {
+          "name": "Introduce Lead 2",
+          "notes": "Show the second lead in their own life, so the reader sees why each lead matters before they meet."
+        },
+        {
+          "name": "Meet Cute",
+          "notes": "The leads meet for the first time. The meeting should stick in the reader's mind, though it need not be sweet."
+        },
+        {
+          "name": "No Way #1",
+          "notes": "At least one lead has a reason this can never work, and says or thinks so."
+        },
+        {
+          "name": "Adhesion",
+          "notes": "Something ties the leads together, so they keep running into each other whatever they want."
+        },
+        {
+          "name": "No Way #2",
+          "notes": "Phase 2, falling in love. The objections come back, but they are weaker than before."
+        },
+        {
+          "name": "The Inkling",
+          "notes": "A lead glimpses what the other could mean to them."
+        },
+        {
+          "name": "Deepening Desire",
+          "notes": "Attraction and understanding grow as the leads spend time together."
+        },
+        {
+          "name": "Maybe This Could Work",
+          "notes": "A lead starts to hope that the relationship might last."
+        },
+        {
+          "name": "Midpoint of Love",
+          "notes": "A first big step toward each other, such as a confession, a kiss or a night together."
+        },
+        {
+          "name": "Inkling of Doubt",
+          "notes": "Phase 3, retreating from love. A small fear or old wound surfaces."
+        },
+        {
+          "name": "Deepening Doubt",
+          "notes": "The fear grows, and the leads start to pull back."
+        },
+        {
+          "name": "Retreat",
+          "notes": "A lead backs away from the relationship to protect themselves."
+        },
+        {
+          "name": "Shields Up",
+          "notes": "The defences that the romance had lowered go back up."
+        },
+        {
+          "name": "Break Up",
+          "notes": "The relationship falls apart, and the leads seem lost to each other."
+        },
+        {
+          "name": "Dark Night of the Soul",
+          "notes": "Phase 4, fighting for love. Each lead faces what being apart costs them."
+        },
+        {
+          "name": "Wake Up",
+          "notes": "A lead understands what they must change to deserve the other."
+        },
+        {
+          "name": "Grand Gesture",
+          "notes": "A lead acts boldly to show the change and win the other back."
+        },
+        {
+          "name": "Whole-Hearted",
+          "notes": "The leads come together with nothing held back."
+        },
+        {
+          "name": "Epilogue",
+          "notes": "A look at the life the leads now share, the happily ever after."
+        }
+      ],
+      "name": "Romancing the Beat",
+      "notes": "Gwen Hayes sets out this structure in her book Romancing the Beat: Story Structure for Romance Novels. It follows the romance itself through four phases of five beats each: the setup, falling in love, retreating from love, and fighting for love. Use it for a story where the relationship is the main plot; layer an outer plot over it as a second Problem.",
+      "link": "https://gwenhayes.com/book/romancing-the-beat/",
+      "genres": ["Romance", "Historical Romance"],
+      "focus": "Both",
+      "size": "Full"
+    },
+    {
+      "scenes": [
+        {
           "name": "Custom Beat",
           "notes": "This is a placeholder for your custom beat. You can define the specific action, event, or moment that is crucial to your story. Describe what happens in this beat and how it contributes to the overall narrative."
         }

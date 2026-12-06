@@ -1332,7 +1332,7 @@ The tests of this part are for issue #1730. Do each test on Windows and on macOS
 1. Select `Tools` > `Beat Tree`.
 2. Open the Beat Sheet box of each column.
 
-**Correct result:** In each column, `Save The Cat` is the first name in the Beat Sheet box. Each Beat Sheet box has `Story Circle`, `Freytag's Pyramid` and `Fichtean Curve`.
+**Correct result:** In each column, `Save The Cat` is the first name in the Beat Sheet box. Each Beat Sheet box has `Story Circle`, `Freytag's Pyramid`, `Fichtean Curve` and `Romancing the Beat`.
 
 ### BS-1103: The star stays after a new start
 
