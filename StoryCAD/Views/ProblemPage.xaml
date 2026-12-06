@@ -267,7 +267,7 @@
                                 Margin="8,0,0,0">
                                         <Button Command="{x:Bind BeatSheetsVm.ToggleStarCommand}"
                                 IsEnabled="{x:Bind BeatSheetsVm.CanStar, Mode=OneWay}"
-                                ToolTipService.ToolTip="Star this beat sheet to show it first in the list"
+                                ToolTipService.ToolTip="Show this beat sheet first in the list"
                                 AutomationProperties.AutomationId="BeatSheetStarButton"
                                 AutomationProperties.Name="Star this beat sheet">
                                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}"

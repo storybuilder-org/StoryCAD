@@ -1197,6 +1197,42 @@ public class BeatSheetsViewModelTests
     }
 
     [TestMethod]
+    public async Task ToggleStar_BoxWritesBackDuringReorder_KeepsTitleAndBeats()
+    {
+        Starred().Clear();
+        _beatEditor.LoadBeats(_problemModel, _storyModel);
+        _beatEditor.StructureModelTitle = "Save The Cat";
+        var beatTitles = _problemModel.StructureBeats.Select(b => b.Title).ToList();
+        _dirtyNotified = false;
+        var changes = 0;
+
+        // Does what the Beat Sheet box can do when its list changes: write another name back.
+        void BoxWritesBack(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            changes++;
+            _beatEditor.StructureModelTitle = _beatEditor.PlotPatternNames
+                .First(n => n != "Save The Cat" && _beatEditor.BeatSheets.ContainsKey(n));
+        }
+
+        _beatEditor.PlotPatternNames.CollectionChanged += BoxWritesBack;
+        try
+        {
+            await _beatEditor.ToggleStarCommand.ExecuteAsync(null);
+
+            Assert.IsTrue(changes > 0, "The star must reorder the list");
+            Assert.AreEqual("Save The Cat", _beatEditor.StructureModelTitle);
+            Assert.AreEqual("Save The Cat", _problemModel.StructureTitle);
+            CollectionAssert.AreEqual(beatTitles, _problemModel.StructureBeats.Select(b => b.Title).ToList());
+            Assert.IsFalse(_dirtyNotified, "A star must not mark the outline as changed");
+        }
+        finally
+        {
+            _beatEditor.PlotPatternNames.CollectionChanged -= BoxWritesBack;
+            Starred().Clear();
+        }
+    }
+
+    [TestMethod]
     public async Task ToggleStar_CustomItem_DoesNothing()
     {
         Starred().Clear();
