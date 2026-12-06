@@ -224,12 +224,29 @@ public sealed partial class WorkflowShell : Page
             Margin = new Thickness(0, 12, 0, 0)
         };
 
+        // Collaborator #327: the two switches of Plot the Beat Tree. They persist like the cost line.
+        var fillEveryBeatToggle = new CheckBox
+        {
+            Content = "Fill every beat (propose a new Scene or Problem where nothing fits)",
+            IsChecked = settings.FillEveryBeat,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+
+        var createProblemsToggle = new CheckBox
+        {
+            Content = "Create Problems (a proposal can be a new Problem)",
+            IsChecked = settings.CreateProblems,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+
         AutomationProperties.SetAutomationId(tersenessCombo, CollaboratorAutomationIds.SettingsTersenessCombo);
         AutomationProperties.SetAutomationId(genreTextBox, CollaboratorAutomationIds.SettingsGenreTextBox);
         AutomationProperties.SetAutomationId(likesTextBox, CollaboratorAutomationIds.SettingsLikesTextBox);
         AutomationProperties.SetAutomationId(dislikesTextBox, CollaboratorAutomationIds.SettingsDislikesTextBox);
         AutomationProperties.SetAutomationId(loggingCombo, CollaboratorAutomationIds.SettingsLoggingCombo);
         AutomationProperties.SetAutomationId(showCostToggle, CollaboratorAutomationIds.SettingsShowCostCheck);
+        AutomationProperties.SetAutomationId(fillEveryBeatToggle, CollaboratorAutomationIds.SettingsFillEveryBeatCheck);
+        AutomationProperties.SetAutomationId(createProblemsToggle, CollaboratorAutomationIds.SettingsCreateProblemsCheck);
 
         var panel = new StackPanel
         {
@@ -240,7 +257,9 @@ public sealed partial class WorkflowShell : Page
                 likesTextBox,
                 dislikesTextBox,
                 loggingCombo,
-                showCostToggle
+                showCostToggle,
+                fillEveryBeatToggle,
+                createProblemsToggle
             }
         };
 
@@ -265,7 +284,9 @@ public sealed partial class WorkflowShell : Page
                 StoryFormLikes = likesTextBox.Text,
                 StoryFormDislikes = dislikesTextBox.Text,
                 LoggingLevel = (LoggingVisibility)loggingCombo.SelectedIndex,
-                ShowCostDetails = showCostToggle.IsChecked == true
+                ShowCostDetails = showCostToggle.IsChecked == true,
+                FillEveryBeat = fillEveryBeatToggle.IsChecked == true,
+                CreateProblems = createProblemsToggle.IsChecked == true
             };
 
             // Assigning CurrentSettings applies ShowCostDetails to the cost line immediately,
@@ -287,6 +308,16 @@ public sealed partial class WorkflowShell : Page
                 if (preferences.Model.CollaboratorTerseness != newSettings.Terseness)
                 {
                     preferences.Model.CollaboratorTerseness = newSettings.Terseness;
+                    changed = true;
+                }
+                if (preferences.Model.CollaboratorFillEveryBeat != newSettings.FillEveryBeat)
+                {
+                    preferences.Model.CollaboratorFillEveryBeat = newSettings.FillEveryBeat;
+                    changed = true;
+                }
+                if (preferences.Model.CollaboratorCreateProblems != newSettings.CreateProblems)
+                {
+                    preferences.Model.CollaboratorCreateProblems = newSettings.CreateProblems;
                     changed = true;
                 }
                 if (changed)

@@ -277,4 +277,70 @@ public class BeatSheetPlanTests
         Assert.AreEqual(Guid.Empty, target.StructureBeats[1].Guid);
         Assert.IsTrue(result.StatusMessages.Any(m => m.Contains("already used on this sheet")));
     }
+
+    /// <summary>
+    ///     Collaborator #327 part 7.2: the first overload reads the Problem, its candidates and the
+    ///     workflow's two values, and gives what the new overload gives for those same inputs.
+    /// </summary>
+    [TestMethod]
+    public void PlanBeatSheetMerge_FirstOverload_SameResultAsBefore()
+    {
+        var (model, runner) = Arrange();
+        var (target, _, _, _, proposal) = EveryOutcome(model);
+
+        var first = runner.PlanBeatSheetMerge(target.Uuid, proposal);
+        var second = runner.PlanBeatSheetMerge(target.Uuid, proposal, target.StructureBeats.ToList(),
+            runner.GetCandidates(target.Uuid), allowSceneStub: true, allowProblemStub: false);
+
+        CollectionAssert.AreEqual(first, second);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                BeatRowOutcome.Keep, BeatRowOutcome.Bind, BeatRowOutcome.Create,
+                BeatRowOutcome.Refuse, BeatRowOutcome.Empty, BeatRowOutcome.Drop
+            },
+            first.Select(r => r.Outcome).ToArray());
+    }
+
+    /// <summary>
+    ///     Collaborator #327 part 7.2: a stub Problem of a tree run has no beats yet, so each row
+    ///     installs its beat.
+    /// </summary>
+    [TestMethod]
+    public void PlanBeatSheetMerge_EmptyExisting_InstallsEachRow()
+    {
+        var (model, runner) = Arrange();
+        var (target, _, _, _, proposal) = EveryOutcome(model);
+
+        var plan = runner.PlanBeatSheetMerge(target.Uuid, proposal, new List<StructureBeat>(),
+            runner.GetCandidates(target.Uuid), allowSceneStub: true, allowProblemStub: true);
+
+        Assert.AreEqual(proposal.Count, plan.Count);
+        Assert.IsTrue(plan.All(r => r.InstallsBeat), "each row installs its beat");
+        Assert.IsFalse(plan.Any(r => r.Outcome is BeatRowOutcome.Keep or BeatRowOutcome.Drop),
+            "with no beats there is nothing to keep and no row count to drop past");
+    }
+
+    /// <summary>
+    ///     Collaborator #327 part 7.2 item 4: a Problem stub that the stub mode does not let in is
+    ///     an empty beat, not a row.
+    /// </summary>
+    [TestMethod]
+    public void PlanBeatSheetMerge_ProblemStubNotAllowed_Empty()
+    {
+        var (model, runner) = Arrange();
+        var target = new ProblemModel("Target", model, null);
+        var proposal = new List<BeatInfo>
+        {
+            new("Pinch", "", ProblemName: "The rival's scheme", ProblemCategory: "Complication")
+        };
+
+        var refused = runner.PlanBeatSheetMerge(target.Uuid, proposal, new List<StructureBeat>(),
+            runner.GetCandidates(target.Uuid), allowSceneStub: true, allowProblemStub: false);
+        var allowed = runner.PlanBeatSheetMerge(target.Uuid, proposal, new List<StructureBeat>(),
+            runner.GetCandidates(target.Uuid), allowSceneStub: true, allowProblemStub: true);
+
+        Assert.AreEqual(BeatRowOutcome.Empty, refused.Single().Outcome);
+        Assert.AreEqual(BeatRowOutcome.CreateProblem, allowed.Single().Outcome);
+    }
 }

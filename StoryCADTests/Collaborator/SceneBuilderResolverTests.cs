@@ -679,4 +679,67 @@ public class SceneBuilderResolverTests
         SceneModel First,
         SceneModel Middle,
         SceneModel Last);
+
+    /// <summary>
+    ///     Collaborator #327 part 10.1: a Scene that a Problem holds on no beat, and that no beat
+    ///     holds, has that Problem as its owner. A Scene on no beat has no neighbors.
+    /// </summary>
+    [TestMethod]
+    public async Task Resolve_SceneOnNoBeatOnly_OwnerIsThatProblem()
+    {
+        var api = CreateApi();
+        var create = await api.CreateEmptyOutline("No Beat", "Author", "0");
+        Assert.IsTrue(create.IsSuccess, create.ErrorMessage);
+        var overview = api.CurrentModel.StoryElements.OfType<OverviewModel>().First();
+        var problem = AddProblem(api, overview, "The rival's scheme", "Complication");
+        var scene = AddScene(api, overview, "Late night at the lab");
+        var add = api.AddElementToProblem(problem.Uuid, scene.Uuid);
+        Assert.IsTrue(add.IsSuccess, add.ErrorMessage);
+
+        var resolved = new SceneStructureNeighborResolver(api).ResolveForSceneBuilder(scene);
+
+        Assert.AreEqual(problem.Uuid, resolved.OwnerProblem?.Uuid);
+        Assert.IsNull(resolved.PrecedingScene);
+        Assert.IsNull(resolved.NextScene);
+        Assert.IsNull(resolved.BailReason);
+    }
+
+    /// <summary>
+    ///     Collaborator #327 part 10.1 item 3: a Problem that holds the Scene on a beat comes before
+    ///     a Problem that holds it on no beat.
+    /// </summary>
+    [TestMethod]
+    public async Task Resolve_SceneOnBeatAndOnNoBeat_BeatOwnerFirst()
+    {
+        var api = CreateApi();
+        var create = await api.CreateEmptyOutline("Beat And No Beat", "Author", "0");
+        Assert.IsTrue(create.IsSuccess, create.ErrorMessage);
+        var overview = api.CurrentModel.StoryElements.OfType<OverviewModel>().First();
+        var onBeat = AddProblem(api, overview, "The heist", "Complication");
+        var onNoBeat = AddProblem(api, overview, "The rival's scheme", "Subplot");
+        var scene = AddScene(api, overview, "The vault");
+        Assert.IsTrue(api.CreateBeat(onBeat.Uuid, "Break-in", "").IsSuccess);
+        Assert.IsTrue(api.AssignElementToBeat(onBeat.Uuid, 0, scene.Uuid).IsSuccess);
+        Assert.IsTrue(api.AddElementToProblem(onNoBeat.Uuid, scene.Uuid).IsSuccess);
+
+        var resolved = new SceneStructureNeighborResolver(api).ResolveForSceneBuilder(scene);
+
+        Assert.AreEqual(onBeat.Uuid, resolved.OwnerProblem?.Uuid);
+    }
+
+    private static ProblemModel AddProblem(StoryCADApi api, OverviewModel overview, string name, string category)
+    {
+        var add = api.AddElement(StoryItemType.Problem, overview.Uuid.ToString(), name);
+        Assert.IsTrue(add.IsSuccess, add.ErrorMessage);
+        var problem = (ProblemModel)api.GetStoryElement(add.Payload).Payload!;
+        problem.ProblemCategory = category;
+        return problem;
+    }
+
+    private static SceneModel AddScene(StoryCADApi api, OverviewModel overview, string name)
+    {
+        var add = api.AddElement(StoryItemType.Scene, overview.Uuid.ToString(), name);
+        Assert.IsTrue(add.IsSuccess, add.ErrorMessage);
+        return (SceneModel)api.GetStoryElement(add.Payload).Payload!;
+    }
 }
