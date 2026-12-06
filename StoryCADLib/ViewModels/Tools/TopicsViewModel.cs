@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using StoryCADLib.Models.Tools;
 
@@ -60,7 +59,7 @@ public class TopicsViewModel : ObservableRecipient
 
     #region Public Methods
 
-    public async void LoadTopic(string topicName)
+    public void LoadTopic(string topicName)
     {
         if (topicName == null || topicName.Equals(string.Empty))
         {
@@ -73,13 +72,8 @@ public class TopicsViewModel : ObservableRecipient
             case TopicTypeEnum.Notepad:
                 if (_topic.Filename.Contains("Symbols.txt") || _topic.Filename.Contains("Bibliog.txt"))
                 {
-                    //Gets content of Symbols.txt or Bibliog.txt 
-                    await using var internalResourceStream = Assembly.GetExecutingAssembly()
-                        .GetManifestResourceStream("StoryCAD.Assets.Install." + Path.GetFileName(_topic.Filename));
-                    using StreamReader reader = new(internalResourceStream);
-
-                    //Writes file to temp.
-                    File.WriteAllText(_topic.Filename, await reader.ReadToEndAsync());
+                    //Writes the content of Symbols.txt or Bibliog.txt to temp.
+                    File.WriteAllText(_topic.Filename, ReadTopicResource(Path.GetFileName(_topic.Filename)));
                 }
 
                 Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = _topic.Filename });
@@ -98,6 +92,17 @@ public class TopicsViewModel : ObservableRecipient
                 SubTopicNote = SubTopicNotes[0];
                 break;
         }
+    }
+
+    /// <summary>
+    ///     The text of a topic file that is built into StoryCADLib, such as Bibliog.txt or Symbols.txt.
+    /// </summary>
+    internal static string ReadTopicResource(string fileName)
+    {
+        using var stream = typeof(TopicsViewModel).Assembly
+            .GetManifestResourceStream("StoryCADLib.Assets.Install." + fileName);
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd();
     }
 
     public void NextSubTopic()
