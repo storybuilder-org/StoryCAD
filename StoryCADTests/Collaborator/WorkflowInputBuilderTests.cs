@@ -989,6 +989,39 @@ public class WorkflowInputBuilderTests
             WorkflowInputBuilder.AllBeatSheetsOfferedStatus);
     }
 
+    /// <summary>
+    ///     Part 8.2 item 7 through the request body: when no beat sheet agrees, every sheet is
+    ///     offered and the body carries the status line for the run. Today's Tools.json always has
+    ///     a sheet that agrees, so the test gives each sheet a size that no Problem asks for, and
+    ///     puts the sizes back after.
+    /// </summary>
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_FilterRemovesAll_StatusLineReachesTheBody()
+    {
+        var api = await NewOutline();
+        var overview = Overview(api);
+        var story = AddProblem(api, "The murder");
+        overview.StoryProblem = story.Uuid;
+        var sheets = Ioc.Default.GetRequiredService<ToolsData>().BeatSheetSource;
+        var sizes = sheets.Select(s => s.Size).ToList();
+        try
+        {
+            foreach (var sheet in sheets)
+                sheet.Size = "None";
+
+            var body = Runner(api, "ProblemBeats").BuildWorkflowRequestBody(
+                new Dictionary<string, StoryElement> { ["Problem"] = story, ["Overview"] = overview });
+
+            CollectionAssert.Contains(body.StatusLines, WorkflowInputBuilder.AllBeatSheetsOfferedStatus);
+            Assert.IsTrue(SheetNames(body.Input).Count > 0, "every sheet is offered");
+        }
+        finally
+        {
+            for (var i = 0; i < sheets.Count; i++)
+                sheets[i].Size = sizes[i];
+        }
+    }
+
     [TestMethod]
     public async Task BuildProblemBeatsInput_Run_LevelSheetsAboveAndCounts()
     {
