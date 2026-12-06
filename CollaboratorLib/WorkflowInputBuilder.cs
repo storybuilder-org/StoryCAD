@@ -30,7 +30,8 @@ internal static class WorkflowInputBuilder
         Workflow workflow,
         Dictionary<string, StoryElement> gatheredElements,
         IStoryCADAPI api,
-        StoryModel model)
+        StoryModel model,
+        List<string>? statusLines = null)
     {
         if (workflow.JsonInput == null)
             return null;
@@ -47,7 +48,7 @@ internal static class WorkflowInputBuilder
             "DefineStoryWorld" => BuildDefineStoryWorldInput(workflow, gatheredElements, api, model),
             "SceneBuilder" => BuildSceneBuilderInput(workflow, gatheredElements, api, model),
             "ProblemBuilder" => BuildProblemBuilderInput(workflow, gatheredElements, api, model),
-            "ProblemBeats" => BuildProblemBeatsInput(workflow, gatheredElements, api, model),
+            "ProblemBeats" => BuildProblemBeatsInput(workflow, gatheredElements, api, model, statusLines),
             _ => null
         };
 
@@ -577,11 +578,13 @@ internal static class WorkflowInputBuilder
         Workflow workflow,
         Dictionary<string, StoryElement> gatheredElements,
         IStoryCADAPI api,
-        StoryModel model)
+        StoryModel model,
+        List<string>? statusLines = null)
     {
         var result = BuildProblemBuilderInput(workflow, gatheredElements, api, model);
         if (result == null)
             return null;
+        var target = (ProblemModel)gatheredElements["Problem"];
 
         var spec = workflow.JsonInput!;
 
@@ -605,20 +608,29 @@ internal static class WorkflowInputBuilder
             CollectNarrativeScenes(model.NarratorView[0], liveScenes, inNarrative, ordered);
         ordered.AddRange(sceneOrder.Where(g => !inNarrative.Contains(g)));
 
-        // Live Problems whose beats hold each Scene.
+        // Live Problems whose beats hold each Scene, and (#327) live Problems that hold it on no beat.
         var placedOn = new Dictionary<Guid, List<string>>();
+        var onNoBeatOf = new Dictionary<Guid, List<string>>();
+        var liveProblems = new List<ProblemModel>();
         var problemsResult = api.GetElementsByType(StoryItemType.Problem);
         if (problemsResult.IsSuccess && problemsResult.Payload != null)
+            liveProblems = problemsResult.Payload.OfType<ProblemModel>().Where(p => !IsInTrash(p)).ToList();
+        foreach (var problem in liveProblems)
         {
-            foreach (var problem in problemsResult.Payload.OfType<ProblemModel>().Where(p => !IsInTrash(p)))
+            var onBeats = (problem.StructureBeats ?? new()).Select(b => b.Guid)
+                .Where(g => g != Guid.Empty).Distinct().ToList();
+            foreach (var guid in onBeats)
             {
-                foreach (var guid in (problem.StructureBeats ?? new()).Select(b => b.Guid)
-                             .Where(g => g != Guid.Empty).Distinct())
-                {
-                    if (!placedOn.TryGetValue(guid, out var names))
-                        placedOn[guid] = names = new List<string>();
-                    names.Add(problem.Name);
-                }
+                if (!placedOn.TryGetValue(guid, out var names))
+                    placedOn[guid] = names = new List<string>();
+                names.Add(problem.Name);
+            }
+
+            foreach (var guid in (problem.StructureElements ?? new()).Where(g => g != Guid.Empty && !onBeats.Contains(g)).Distinct())
+            {
+                if (!onNoBeatOf.TryGetValue(guid, out var names))
+                    onNoBeatOf[guid] = names = new List<string>();
+                names.Add(problem.Name);
             }
         }
 
@@ -631,12 +643,213 @@ internal static class WorkflowInputBuilder
                 foreach (var name in held)
                     names.Add(name);
             obj["placedOn"] = names;
+            var noBeatNames = new JsonArray();
+            if (onNoBeatOf.TryGetValue(guid, out var holders))
+                foreach (var name in holders)
+                    noBeatNames.Add(name);
+            obj["onNoBeatOf"] = noBeatNames;
             obj["inNarrativeView"] = inNarrative.Contains(guid);
             sceneChoices.Add(obj);
         }
 
         result["sceneChoices"] = sceneChoices;
+
+        // Collaborator #327 part 8.3 item 5: the elements that belong to the Problem.
+        var elements = new JsonArray();
+        foreach (var guid in target.StructureElements ?? new())
+        {
+            var found = api.GetStoryElement(guid);
+            if (found.IsSuccess && found.Payload != null && !IsInTrash(found.Payload))
+                elements.Add(ProjectElement(found.Payload, new[] { "GUID", "Description" }));
+        }
+        result["problem"]!.AsObject()["elements"] = elements;
+
+        // Collaborator #327 parts 8.1 and 8.2: the beat sheets that agree with the Problem, and the run facts.
+        var overview = GetOverview(api);
+        var storyProblem = overview?.StoryProblem ?? Guid.Empty;
+        var offered = FilterBeatSheets(ReadBeatSheets(api), overview?.StoryGenre ?? string.Empty,
+            target.Uuid == storyProblem && storyProblem != Guid.Empty, ProblemFocus(target), out var offeredAll);
+        if (offeredAll)
+            statusLines?.Add(AllBeatSheetsOfferedStatus);
+        result["beatSheets"] = ToJson(offered);
+        result["run"] = BuildRunFacts(target, storyProblem, liveProblems, liveScenes.Count, api);
         return result;
+    }
+
+    internal const string AllBeatSheetsOfferedStatus =
+        "No beat sheet agrees with this Problem; all beat sheets were offered.";
+
+    /// <summary>Collaborator #327 part 8.2: one beat sheet of Tools.json with its facts and its star.</summary>
+    internal sealed record BeatSheetOffer(
+        string Name,
+        string Description,
+        IReadOnlyList<(string Name, string Notes)> Beats,
+        string Focus,
+        string Size,
+        IReadOnlyList<string> Genres,
+        bool Starred);
+
+    private static readonly HashSet<string> CustomItems = new(StringComparer.Ordinal)
+    {
+        "Custom Beat Sheet", "Load Custom Beat Sheet from file..."
+    };
+
+    /// <summary>Collaborator #327 part 8.2 items 1 and 6: every beat sheet, not the custom items, with its star.</summary>
+    internal static List<BeatSheetOffer> ReadBeatSheets(IStoryCADAPI api)
+    {
+        var offers = new List<BeatSheetOffer>();
+        var names = api.GetBeatSheetNames();
+        if (!names.IsSuccess || names.Payload == null)
+            return offers;
+
+        var starredResult = api.GetStarredBeatSheets();
+        var starred = new HashSet<string>(
+            starredResult.IsSuccess && starredResult.Payload != null ? starredResult.Payload : Enumerable.Empty<string>(),
+            StringComparer.Ordinal);
+
+        foreach (var name in names.Payload)
+        {
+            if (CustomItems.Contains(name))
+                continue;
+            var sheet = api.GetBeatSheet(name);
+            var facts = api.GetBeatSheetFacts(name);
+            if (!sheet.IsSuccess || !facts.IsSuccess)
+                continue;
+            offers.Add(new BeatSheetOffer(
+                name,
+                sheet.Payload.Description ?? string.Empty,
+                (sheet.Payload.Beats ?? Enumerable.Empty<(string BeatName, string BeatNotes)>())
+                    .Select(b => (b.BeatName ?? string.Empty, b.BeatNotes ?? string.Empty)).ToList(),
+                facts.Payload.Focus ?? string.Empty,
+                facts.Payload.Size ?? string.Empty,
+                (facts.Payload.Genres ?? Enumerable.Empty<string>()).ToList(),
+                starred.Contains(name)));
+        }
+
+        return offers;
+    }
+
+    /// <summary>
+    /// Collaborator #327 part 8.2 items 2 to 5 and 7: remove each beat sheet whose genres, size or
+    /// focus does not agree with the Problem. When nothing is left, offer every beat sheet.
+    /// </summary>
+    internal static List<BeatSheetOffer> FilterBeatSheets(
+        IReadOnlyList<BeatSheetOffer> all,
+        string storyGenre,
+        bool isStoryProblem,
+        string problemFocus,
+        out bool offeredAll)
+    {
+        var kept = all.Where(s =>
+                (string.IsNullOrWhiteSpace(storyGenre) || s.Genres.Count == 0 || s.Genres.Contains(storyGenre)) &&
+                s.Size == (isStoryProblem ? "Full" : "Mini") &&
+                (s.Focus == "Both" || s.Focus == problemFocus))
+            .ToList();
+
+        offeredAll = kept.Count == 0 && all.Count > 0;
+        return offeredAll ? all.ToList() : kept;
+    }
+
+    /// <summary>Collaborator #327 part 8.2 item 4: a Problem in one person is about that character's change.</summary>
+    internal static string ProblemFocus(ProblemModel problem) =>
+        problem.Protagonist != Guid.Empty && problem.Protagonist == problem.Antagonist ? "Character" : "Plot";
+
+    private static JsonArray ToJson(IEnumerable<BeatSheetOffer> offers)
+    {
+        var array = new JsonArray();
+        foreach (var offer in offers)
+        {
+            var beats = new JsonArray();
+            foreach (var (name, notes) in offer.Beats)
+                beats.Add(new JsonObject { ["name"] = name, ["notes"] = notes });
+            var genres = new JsonArray();
+            foreach (var genre in offer.Genres)
+                genres.Add(genre);
+            array.Add(new JsonObject
+            {
+                ["name"] = offer.Name,
+                ["description"] = offer.Description,
+                ["beats"] = beats,
+                ["focus"] = offer.Focus,
+                ["size"] = offer.Size,
+                ["genres"] = genres,
+                ["starred"] = offer.Starred
+            });
+        }
+
+        return array;
+    }
+
+    /// <summary>
+    /// Collaborator #327 part 8.1 item 3: the run facts of a Problem Beats run. The level and the
+    /// beat sheets above come from the chain of BoundStructure up to the Story Problem.
+    /// </summary>
+    private static JsonObject BuildRunFacts(
+        ProblemModel problem,
+        Guid storyProblem,
+        IReadOnlyList<ProblemModel> liveProblems,
+        int sceneCount,
+        IStoryCADAPI api)
+    {
+        var level = 1;
+        var above = new List<ProblemModel>();
+        if (problem.Uuid != storyProblem)
+        {
+            var seen = new HashSet<Guid> { problem.Uuid };
+            var cursor = problem.BoundStructure;
+            var reached = false;
+            while (cursor != Guid.Empty && seen.Add(cursor))
+            {
+                var found = api.GetStoryElement(cursor);
+                if (!found.IsSuccess || found.Payload is not ProblemModel parent)
+                    break;
+                above.Add(parent);
+                if (parent.Uuid == storyProblem)
+                {
+                    reached = true;
+                    break;
+                }
+                cursor = parent.BoundStructure;
+            }
+
+            if (reached)
+            {
+                level = above.Count + 1;
+            }
+            else
+            {
+                level = 2;
+                above.Clear();
+            }
+        }
+
+        var sheetsAbove = new JsonArray();
+        for (var i = above.Count - 1; i >= 0; i--)
+        {
+            if (string.IsNullOrWhiteSpace(above[i].StructureTitle))
+                continue;
+            sheetsAbove.Add(new JsonObject
+            {
+                ["name"] = above[i].StructureTitle,
+                ["beatCount"] = above[i].StructureBeats?.Count ?? 0
+            });
+        }
+
+        return new JsonObject
+        {
+            ["level"] = level,
+            ["sheetsAbove"] = sheetsAbove,
+            ["sceneCount"] = sceneCount,
+            ["problemCount"] = liveProblems.Count,
+            ["stubs"] = "all",
+            ["problemsAllowed"] = true
+        };
+    }
+
+    private static OverviewModel? GetOverview(IStoryCADAPI api)
+    {
+        var result = api.GetElementsByType(StoryItemType.StoryOverview);
+        return result.IsSuccess ? result.Payload?.OfType<OverviewModel>().FirstOrDefault() : null;
     }
 
     private static void CollectNarrativeScenes(

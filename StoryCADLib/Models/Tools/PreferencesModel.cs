@@ -61,6 +61,8 @@ public class PreferencesModel : ObservableObject
         StarredBeatSheets = new List<string>();
         CollaboratorStarDefaultsApplied = false;
         CollaboratorTerseness = TersenessLevel.Balanced;
+        CollaboratorFillEveryBeat = true;
+        CollaboratorCreateProblems = true;
     }
 
     #endregion
@@ -278,6 +280,22 @@ public class PreferencesModel : ObservableObject
     [JsonInclude]
     [JsonPropertyName("CollaboratorTerseness")]
     public TersenessLevel CollaboratorTerseness { get; set; }
+
+    /// <summary>
+    ///     Collaborator #327: the switch "Fill every beat" of Collaborator's settings dialog.
+    ///     On by default; a file from before the change has no key and keeps it on.
+    /// </summary>
+    [JsonInclude]
+    [JsonPropertyName("CollaboratorFillEveryBeat")]
+    public bool CollaboratorFillEveryBeat { get; set; }
+
+    /// <summary>
+    ///     Collaborator #327: the switch "Create Problems" of Collaborator's settings dialog.
+    ///     On by default; a file from before the change has no key and keeps it on.
+    /// </summary>
+    [JsonInclude]
+    [JsonPropertyName("CollaboratorCreateProblems")]
+    public bool CollaboratorCreateProblems { get; set; }
 
     /// <summary>
     ///     Total amount of time StoryCAD has been used/open on the system

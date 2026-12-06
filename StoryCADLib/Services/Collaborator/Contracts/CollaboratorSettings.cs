@@ -47,6 +47,19 @@ public sealed class CollaboratorSettings
     public bool ShowCostDetails { get; set; }
 
     /// <summary>
+    /// Collaborator #327: Plot the Beat Tree may propose a new Scene or Problem for a beat that
+    /// nothing fits. Persists like <see cref="ShowCostDetails"/>, through
+    /// <c>PreferencesModel.CollaboratorFillEveryBeat</c>. Problem Beats keeps its own fixed rules.
+    /// </summary>
+    public bool FillEveryBeat { get; set; } = true;
+
+    /// <summary>
+    /// Collaborator #327: Plot the Beat Tree may propose a new Problem. Persists through
+    /// <c>PreferencesModel.CollaboratorCreateProblems</c>.
+    /// </summary>
+    public bool CreateProblems { get; set; } = true;
+
+    /// <summary>
     /// Creates default settings.
     /// </summary>
     public static CollaboratorSettings Default => new();

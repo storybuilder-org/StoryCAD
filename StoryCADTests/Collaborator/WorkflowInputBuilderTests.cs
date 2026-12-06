@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using StoryCADLib.Models;
 using StoryCADLib.Models.StoryWorld;
 using StoryCADLib.Models.Tools;
+using StoryCADLib.Services;
 using StoryCADLib.Services.API;
 using StoryCADLib.Services.Outline;
 using StoryCADLib.ViewModels;
@@ -693,7 +694,7 @@ public class WorkflowInputBuilderTests
 
         Assert.IsNotNull(body.Input, "ProblemBeats declares a JsonInput property list; input must be built");
         CollectionAssert.AreEquivalent(
-            new[] { "problem", "sceneChoices", "problemChoices", "characterChoices", "lists", "storyContext" },
+            new[] { "problem", "sceneChoices", "problemChoices", "characterChoices", "lists", "storyContext", "beatSheets", "run" },
             body.Input.Select(p => p.Key).ToList());
 
         var problemObj = body.Input["problem"].AsObject();
@@ -761,7 +762,7 @@ public class WorkflowInputBuilderTests
             });
 
         CollectionAssert.AreEquivalent(
-            new[] { "problem", "sceneChoices", "problemChoices", "characterChoices", "lists", "storyContext" },
+            new[] { "problem", "sceneChoices", "problemChoices", "characterChoices", "lists", "storyContext", "beatSheets", "run" },
             body.Input.Select(p => p.Key).ToList());
 
         var choices = body.Input["sceneChoices"].AsArray().Select(n => n.AsObject()).ToList();
@@ -881,5 +882,232 @@ public class WorkflowInputBuilderTests
                               .FirstOrDefault() as System.Text.Json.Serialization.JsonPropertyNameAttribute)?.Name == name);
             Assert.IsTrue(found, $"{label}.{list}: \"{name}\" matches no property of {type.Name}");
         }
+    }
+
+    // Collaborator #327 part 8: the beat sheets, the run facts, problem.elements and onNoBeatOf.
+
+    private static JsonObject ProblemBeatsInput(StoryCADApi api, ProblemModel problem) =>
+        Runner(api, "ProblemBeats").BuildWorkflowRequestBody(
+            new Dictionary<string, StoryElement> { ["Problem"] = problem, ["Overview"] = Overview(api) }).Input;
+
+    private static List<string> SheetNames(JsonObject input) =>
+        input["beatSheets"].AsArray().Select(n => n["name"].GetValue<string>()).ToList();
+
+    private static List<string> Strings(JsonNode node) =>
+        node.AsArray().Select(n => n.GetValue<string>()).ToList();
+
+    private static List<string> StarredBeatSheets() =>
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StarredBeatSheets;
+
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_BeatSheets_FilteredByGenreFocusAndSize()
+    {
+        var api = await NewOutline();
+        var overview = Overview(api);
+        overview.StoryGenre = "Mystery Thriller";
+        var hero = AddCharacter(api, "Hero");
+        var villain = AddCharacter(api, "Villain");
+        var story = AddProblem(api, "The murder");
+        story.Protagonist = hero.Uuid;
+        story.Antagonist = villain.Uuid;
+        overview.StoryProblem = story.Uuid;
+        var doubt = AddProblem(api, "The hero's doubt");
+        doubt.Protagonist = hero.Uuid;
+        doubt.Antagonist = hero.Uuid;
+
+        var storySheets = ProblemBeatsInput(api, story)["beatSheets"].AsArray().Select(n => n.AsObject()).ToList();
+
+        Assert.IsTrue(storySheets.Count > 0);
+        foreach (var sheet in storySheets)
+        {
+            var name = sheet["name"].GetValue<string>();
+            CollectionAssert.AreEquivalent(
+                new[] { "name", "description", "beats", "focus", "size", "genres", "starred" },
+                sheet.Select(p => p.Key).ToList(), name);
+            Assert.AreEqual("Full", sheet["size"].GetValue<string>(), $"{name}: the Story Problem gets a full sheet");
+            Assert.AreNotEqual("Character", sheet["focus"].GetValue<string>(), $"{name}: a plot Problem gets no character sheet");
+            var genres = Strings(sheet["genres"]);
+            Assert.IsTrue(genres.Count == 0 || genres.Contains("Mystery Thriller"), $"{name}: genre");
+            var beats = sheet["beats"].AsArray().Select(n => n.AsObject()).ToList();
+            Assert.IsTrue(beats.Count > 0, $"{name}: beats");
+            Assert.IsTrue(beats.All(b => b.ContainsKey("name") && b.ContainsKey("notes")), $"{name}: each beat has name and notes");
+        }
+        var storyNames = storySheets.Select(s => s["name"].GetValue<string>()).ToList();
+        CollectionAssert.Contains(storyNames, "Save The Cat");
+        CollectionAssert.DoesNotContain(storyNames, "Romancing the Beat", "a Romance sheet is not offered for a mystery");
+        CollectionAssert.DoesNotContain(storyNames, "Custom Beat Sheet");
+
+        CollectionAssert.AreEquivalent(
+            new[] { "Save The Cat (Mini)", "Character Arc (Mini)" },
+            SheetNames(ProblemBeatsInput(api, doubt)),
+            "a Problem in one person, below the Story Problem: Mini sheets with the focus Character or Both");
+    }
+
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_BeatSheets_StarredMarked()
+    {
+        var api = await NewOutline();
+        var overview = Overview(api);
+        var story = AddProblem(api, "The murder");
+        story.Protagonist = AddCharacter(api, "Hero").Uuid;
+        story.Antagonist = AddCharacter(api, "Villain").Uuid;
+        overview.StoryProblem = story.Uuid;
+        StarredBeatSheets().Clear();
+        StarredBeatSheets().Add("Save The Cat");
+        try
+        {
+            var sheets = ProblemBeatsInput(api, story)["beatSheets"].AsArray().Select(n => n.AsObject()).ToList();
+
+            CollectionAssert.AreEqual(
+                new[] { "Save The Cat" },
+                sheets.Where(s => s["starred"].GetValue<bool>()).Select(s => s["name"].GetValue<string>()).ToList());
+            Assert.IsTrue(sheets.Count > 1);
+        }
+        finally
+        {
+            StarredBeatSheets().Clear();
+        }
+    }
+
+    [TestMethod]
+    public void BuildProblemBeatsInput_FilterRemovesAll_OffersAll()
+    {
+        var all = new List<WorkflowInputBuilder.BeatSheetOffer>
+        {
+            new("Plot Sheet", "A full sheet for the plot.", new List<(string, string)> { ("Start", "") },
+                "Plot", "Full", new List<string>(), false),
+            new("Romance Sheet", "A full sheet for a romance.", new List<(string, string)> { ("Meet", "") },
+                "Both", "Full", new List<string> { "Romance" }, false)
+        };
+
+        var offered = WorkflowInputBuilder.FilterBeatSheets(all, "Western", isStoryProblem: false,
+            problemFocus: "Character", out var offeredAll);
+
+        Assert.IsTrue(offeredAll);
+        CollectionAssert.AreEqual(all, offered);
+        Assert.AreEqual("No beat sheet agrees with this Problem; all beat sheets were offered.",
+            WorkflowInputBuilder.AllBeatSheetsOfferedStatus);
+    }
+
+    /// <summary>
+    ///     Part 8.2 item 7 through the request body: when no beat sheet agrees, every sheet is
+    ///     offered and the body carries the status line for the run. Today's Tools.json always has
+    ///     a sheet that agrees, so the test gives each sheet a size that no Problem asks for, and
+    ///     puts the sizes back after.
+    /// </summary>
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_FilterRemovesAll_StatusLineReachesTheBody()
+    {
+        var api = await NewOutline();
+        var overview = Overview(api);
+        var story = AddProblem(api, "The murder");
+        overview.StoryProblem = story.Uuid;
+        var sheets = Ioc.Default.GetRequiredService<ToolsData>().BeatSheetSource;
+        var sizes = sheets.Select(s => s.Size).ToList();
+        try
+        {
+            foreach (var sheet in sheets)
+                sheet.Size = "None";
+
+            var body = Runner(api, "ProblemBeats").BuildWorkflowRequestBody(
+                new Dictionary<string, StoryElement> { ["Problem"] = story, ["Overview"] = overview });
+
+            CollectionAssert.Contains(body.StatusLines, WorkflowInputBuilder.AllBeatSheetsOfferedStatus);
+            Assert.IsTrue(SheetNames(body.Input).Count > 0, "every sheet is offered");
+        }
+        finally
+        {
+            for (var i = 0; i < sheets.Count; i++)
+                sheets[i].Size = sizes[i];
+        }
+    }
+
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_Run_LevelSheetsAboveAndCounts()
+    {
+        var api = await NewOutline();
+        var overview = Overview(api);
+        var story = AddProblem(api, "Story");
+        overview.StoryProblem = story.Uuid;
+        story.StructureTitle = "Save The Cat";
+        Assert.IsTrue(api.CreateBeat(story.Uuid, "Opening Image", "").IsSuccess);
+        Assert.IsTrue(api.CreateBeat(story.Uuid, "Catalyst", "").IsSuccess);
+        var child = AddProblem(api, "Child");
+        Assert.IsTrue(api.AssignElementToBeat(story.Uuid, 1, child.Uuid).IsSuccess);
+        child.StructureTitle = "Character Arc (Mini)";
+        Assert.IsTrue(api.CreateBeat(child.Uuid, "Want", "").IsSuccess);
+        var grandchild = AddProblem(api, "Grandchild");
+        Assert.IsTrue(api.AssignElementToBeat(child.Uuid, 0, grandchild.Uuid).IsSuccess);
+        Assert.AreEqual(child.Uuid, grandchild.BoundStructure);
+        var loose = AddProblem(api, "Loose");
+        AddScene(api, "One");
+        AddScene(api, "Two");
+        var problemCount = api.CurrentModel.StoryElements.OfType<ProblemModel>().Count();
+        var sceneCount = api.CurrentModel.StoryElements.OfType<SceneModel>().Count();
+
+        var run = ProblemBeatsInput(api, grandchild)["run"].AsObject();
+
+        Assert.AreEqual(3, run["level"].GetValue<int>());
+        var above = run["sheetsAbove"].AsArray().Select(n => n.AsObject()).ToList();
+        CollectionAssert.AreEqual(new[] { "Save The Cat", "Character Arc (Mini)" },
+            above.Select(s => s["name"].GetValue<string>()).ToList(), "from the Story Problem down");
+        CollectionAssert.AreEqual(new[] { 2, 1 }, above.Select(s => s["beatCount"].GetValue<int>()).ToList());
+        Assert.AreEqual(sceneCount, run["sceneCount"].GetValue<int>());
+        Assert.AreEqual(problemCount, run["problemCount"].GetValue<int>());
+        Assert.AreEqual("all", run["stubs"].GetValue<string>());
+        Assert.IsTrue(run["problemsAllowed"].GetValue<bool>());
+
+        var storyRun = ProblemBeatsInput(api, story)["run"].AsObject();
+        Assert.AreEqual(1, storyRun["level"].GetValue<int>());
+        Assert.AreEqual(0, storyRun["sheetsAbove"].AsArray().Count);
+
+        var looseRun = ProblemBeatsInput(api, loose)["run"].AsObject();
+        Assert.AreEqual(2, looseRun["level"].GetValue<int>(), "a Problem outside the tree is on level 2");
+        Assert.AreEqual(0, looseRun["sheetsAbove"].AsArray().Count);
+    }
+
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_SceneOnNoBeat_HasOnNoBeatOf()
+    {
+        var api = await NewOutline();
+        var rival = AddProblem(api, "The rival");
+        var target = AddProblem(api, "The heist");
+        var onNoBeat = AddScene(api, "Late night at the lab");
+        var onBeat = AddScene(api, "The vault");
+        var free = AddScene(api, "A quiet morning");
+        Assert.IsTrue(api.AddElementToProblem(rival.Uuid, onNoBeat.Uuid).IsSuccess);
+        Assert.IsTrue(api.CreateBeat(rival.Uuid, "Pinch", "").IsSuccess);
+        Assert.IsTrue(api.AssignElementToBeat(rival.Uuid, 0, onBeat.Uuid).IsSuccess);
+
+        var choices = ProblemBeatsInput(api, target)["sceneChoices"].AsArray()
+            .Select(n => n.AsObject()).ToDictionary(c => c["Name"].GetValue<string>());
+
+        CollectionAssert.AreEqual(new[] { "The rival" }, Strings(choices["Late night at the lab"]["onNoBeatOf"]));
+        Assert.AreEqual(0, Strings(choices["Late night at the lab"]["placedOn"]).Count);
+        Assert.AreEqual(0, Strings(choices["The vault"]["onNoBeatOf"]).Count, "a Scene on a beat is not on no beat");
+        CollectionAssert.AreEqual(new[] { "The rival" }, Strings(choices["The vault"]["placedOn"]));
+        Assert.AreEqual(0, Strings(choices["A quiet morning"]["onNoBeatOf"]).Count);
+    }
+
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_Problem_HasElements()
+    {
+        var api = await NewOutline();
+        var problem = AddProblem(api, "The heist");
+        var onBeat = AddScene(api, "The vault");
+        var onNoBeat = AddScene(api, "Late night at the lab");
+        var child = AddProblem(api, "The rival's scheme");
+        Assert.IsTrue(api.CreateBeat(problem.Uuid, "Break-in", "").IsSuccess);
+        Assert.IsTrue(api.AssignElementToBeat(problem.Uuid, 0, onBeat.Uuid).IsSuccess);
+        Assert.IsTrue(api.AddElementToProblem(problem.Uuid, onNoBeat.Uuid).IsSuccess);
+        Assert.IsTrue(api.AddElementToProblem(problem.Uuid, child.Uuid).IsSuccess);
+        AddScene(api, "Not this Problem's");
+
+        var elements = ProblemBeatsInput(api, problem)["problem"]["elements"].AsArray().Select(n => n.AsObject()).ToList();
+
+        CollectionAssert.AreEquivalent(
+            new[] { onBeat.Uuid.ToString(), onNoBeat.Uuid.ToString(), child.Uuid.ToString() },
+            elements.Select(e => e["GUID"].GetValue<string>()).ToList());
+        Assert.IsTrue(elements.All(e => e.ContainsKey("Description")));
     }
 }

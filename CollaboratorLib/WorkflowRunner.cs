@@ -18,6 +18,7 @@ using StoryCADLib.Services.API;
 using StoryCADLib.Services.Collaborator.Contracts;
 using StoryCADLib.Services.Reports;
 using StoryCADLib.ViewModels;
+using StoryCADLib.ViewModels.Tools;
 using StoryCollaborator.Models;
 using StoryCollaborator.Services;
 using StoryCollaborator.Workflows;
@@ -40,6 +41,9 @@ namespace StoryCollaborator
         /// workflow that has not migrated yet (its registry entry's Workflow.JsonInput is null).
         /// </summary>
         public JsonObject? Input { get; set; }
+
+        /// <summary>Collaborator #327: status lines that building the input wrote, for the run's result.</summary>
+        public List<string> StatusLines { get; } = new();
     }
 
     /// <summary>
@@ -208,6 +212,7 @@ namespace StoryCollaborator
 
                 var body = BuildWorkflowRequestBody(gatheredElements);
                 result.StatusMessages.Add($"Built request body from {gatheredElements.Count} elements");
+                result.StatusMessages.AddRange(body.StatusLines);
 
                 EnrichWithStoryContext(body.Args, gatheredElements, workflowIO);
                 ApplySettings(body.Args);
@@ -405,7 +410,7 @@ namespace StoryCollaborator
 
             // Issue #260: the migrated-workflow "input" object, built alongside the Elements
             // and Args above. Null for a workflow whose registry entry has no JsonInput.
-            body.Input = WorkflowInputBuilder.Build(workflowModel, gatheredElements, _storyApi, storyModel);
+            body.Input = WorkflowInputBuilder.Build(workflowModel, gatheredElements, _storyApi, storyModel, body.StatusLines);
 
             return body;
         }
@@ -2366,25 +2371,50 @@ namespace StoryCollaborator
         /// </summary>
         internal List<BeatRowPlan> PlanBeatSheetMerge(Guid problemUuid, List<BeatInfo> proposed)
         {
+            if (proposed == null || proposed.Count == 0)
+                return new List<BeatRowPlan>();
+
+            var existingResult = _storyApi.GetProblemStructure(problemUuid);
+            if (!existingResult.IsSuccess)
+                return new List<BeatRowPlan>();
+
+            var existing = (existingResult.Payload.Beats ?? Enumerable.Empty<(string BeatTitle, string BeatDescription, Guid? LinkedElement)>())
+                .Select(b => new StructureBeat(b.BeatTitle, b.BeatDescription) { Guid = b.LinkedElement ?? Guid.Empty })
+                .ToList();
+
+            // Collaborator #217 rule 5: the same set the request offered. A GUID outside it is
+            // refused here whatever the model wrote.
+            // Collaborator #77: capability, not label. A new workflow that sets SceneName used
+            // to create nothing because this line tested for the literal label "BeatScenes".
+            return PlanBeatSheetMerge(problemUuid, proposed, existing, GetCandidates(problemUuid),
+                workflowModel.CreatesScenesForBeats, workflowModel.CreatesProblemsForBeats);
+        }
+
+        /// <summary>
+        /// Collaborator #327 part 7.2: the plan from the beats, the candidates and the two stub
+        /// rules given by the caller. A tree run gives a stub Problem's empty beats and its own
+        /// stub mode; the first overload gives the Problem's beats and the workflow's values.
+        /// </summary>
+        internal List<BeatRowPlan> PlanBeatSheetMerge(
+            Guid problemKey,
+            List<BeatInfo> proposed,
+            IReadOnlyList<StructureBeat> existing,
+            CandidateSet candidates,
+            bool allowSceneStub,
+            bool allowProblemStub)
+        {
             var plan = new List<BeatRowPlan>();
             if (proposed == null || proposed.Count == 0)
                 return plan;
 
-            var existingResult = _storyApi.GetProblemStructure(problemUuid);
-            if (!existingResult.IsSuccess)
-                return plan;
+            var existingBeats = (existing ?? Array.Empty<StructureBeat>())
+                .Select(b => (BeatTitle: b.Title, BeatDescription: b.Description,
+                    LinkedElement: b.Guid == Guid.Empty ? (Guid?)null : b.Guid))
+                .ToList();
 
-            var existingBeats = existingResult.Payload.Beats?.ToList()
-                ?? new List<(string BeatTitle, string BeatDescription, Guid? LinkedElement)>();
-
-            // Collaborator #217 rule 5: the same set the request offered. A GUID outside it is
-            // refused here whatever the model wrote.
-            var candidates = GetCandidates(problemUuid);
             bool installs = existingBeats.Count == 0;
-            // Collaborator #77: capability, not label. A new workflow that sets SceneName used
-            // to create nothing because this line tested for the literal label "BeatScenes".
-            bool allowSceneCreate = workflowModel.CreatesScenesForBeats;
-            bool allowProblemCreate = workflowModel.CreatesProblemsForBeats;
+            bool allowSceneCreate = allowSceneStub;
+            bool allowProblemCreate = allowProblemStub;
 
             // GUIDs on this sheet already, plus each Bind this plan makes: one placement per sheet.
             var usedOnSheet = new HashSet<Guid>(
