@@ -7,7 +7,6 @@ parent: Tools
 has_toc: false
 ---
 ## Topic Information
-Topic Information
 
 The Topic Information sub-menu on the Tools menu contains a list containing information specific to certain topic categories:
 
@@ -28,3 +27,6 @@ Each genre contains certain elements which tend to recur as environment, backdro
 Subgenres
 
 Contains brief descriptions of some of  the finer classifications of a particular genre.
+Bibliography
+
+A list of books on the craft of fiction, by author. StoryCAD opens the list as a text file, in the app your computer uses for text files.

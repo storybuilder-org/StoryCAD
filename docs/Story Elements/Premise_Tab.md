@@ -7,7 +7,6 @@ parent: Story Overview Form
 has_toc: false
 ---
 ### Premise Tab
-Premise Tab
 
 ![](../media/Overview-Premise.png)
 
@@ -18,6 +17,6 @@ Your story can (and usually will) have more than one Problem. Every Problem has 
 
 Premise
 
-The Premise field on the Story Overview form is a read-only copy of the Premise field on the selected Story Problem’s Resolution tab.  Every Problem can contain a Premise, and you would do well to create one for each problem.
+You can edit the Premise field on the Story Overview form. When a Story Problem is selected, this field and the Premise field on that Problem’s Resolution tab hold the same text: a change in either one shows in the other. When no Story Problem is selected, the Overview’s Premise is its own text.  Every Problem can contain a Premise, and you would do well to create one for each problem.
 
 
