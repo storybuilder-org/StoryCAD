@@ -27,12 +27,14 @@ public class BeatTreeAcceptTests
         public WorkflowResult Result;
     }
 
-    private static async Task<Rig> ArrangeAsync(Action<BeatTreeFixture> arrange)
+    private static async Task<Rig> ArrangeAsync(Action<BeatTreeFixture> arrange, bool reverseRows = false)
     {
         var fx = await BeatTreeFixture.CreateAsync();
         arrange(fx);
         var result = await fx.RunAsync();
         Assert.IsTrue(result.Success, result.ErrorMessage);
+        if (reverseRows)
+            result.PendingUpdates.Reverse();
         var rig = new Rig
         {
             Fx = fx,
@@ -122,7 +124,8 @@ public class BeatTreeAcceptTests
     [TestMethod]
     public async Task AcceptAll_AppliesParentBeforeChildProblems()
     {
-        var rig = await ArrangeAsync(StubWithScene);
+        // The child's rows come first in the list, so only the key order puts the parent first.
+        var rig = await ArrangeAsync(StubWithScene, reverseRows: true);
 
         await rig.Service.AcceptAllAsync(rig.Session, overwrite: false);
 
