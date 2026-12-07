@@ -585,7 +585,57 @@ internal static class WorkflowInputBuilder
         if (result == null)
             return null;
         var target = (ProblemModel)gatheredElements["Problem"];
+        return AddProblemBeatsParts(workflow, result, target, api, model, statusLines, visit: null);
+    }
 
+    /// <summary>
+    /// Collaborator #327 part 8.3 item 1: the input of one visit of a tree run. The Problem can be
+    /// a stub that is not in the outline. <c>sceneChoices</c> and <c>problemChoices</c> come from
+    /// the visit's <see cref="CandidateSet"/> (no Problem when <c>problemsAllowed</c> is false), and
+    /// <c>run</c> from the visit's facts. Nothing reads <c>GetCandidates</c> here.
+    /// </summary>
+    internal static JsonObject BuildProblemBeatsInput(
+        ProblemModel problem,
+        BeatTreeVisit visit,
+        IStoryCADAPI api,
+        StoryModel model,
+        List<string>? statusLines = null)
+    {
+        var workflow = WorkflowRegistry.Get("ProblemBeats")!;
+        var spec = workflow.JsonInput!;
+        var result = BuildProblemBuilderInput(workflow,
+            new Dictionary<string, StoryElement> { ["Problem"] = problem }, api, model)!;
+
+        var problemChoices = new JsonArray();
+        if (visit.Facts.ProblemsAllowed)
+        {
+            foreach (var guid in visit.Candidates.Problems)
+            {
+                var found = api.GetStoryElement(guid);
+                if (found.IsSuccess && found.Payload != null)
+                    problemChoices.Add(ProjectElement(found.Payload, spec["ProblemChoice"]));
+            }
+        }
+        result["problemChoices"] = problemChoices;
+
+        AddProblemBeatsParts(workflow, result, problem, api, model, statusLines, visit);
+        StripRtfRecursive(result);
+        return result;
+    }
+
+    /// <summary>
+    /// The parts of the Problem Beats input after ProblemBuilder's: every live Scene (or, for a
+    /// visit, the visit's Scenes) with placedOn and onNoBeatOf, problem.elements, beatSheets and run.
+    /// </summary>
+    private static JsonObject AddProblemBeatsParts(
+        Workflow workflow,
+        JsonObject result,
+        ProblemModel target,
+        IStoryCADAPI api,
+        StoryModel model,
+        List<string>? statusLines,
+        BeatTreeVisit? visit)
+    {
         var spec = workflow.JsonInput!;
 
         var liveScenes = new Dictionary<Guid, StoryElement>();
@@ -637,6 +687,8 @@ internal static class WorkflowInputBuilder
         var sceneChoices = new JsonArray();
         foreach (var guid in ordered)
         {
+            if (visit != null && !visit.Candidates.Scenes.Contains(guid))
+                continue;
             var obj = ProjectElement(liveScenes[guid], spec["SceneChoice"]);
             var names = new JsonArray();
             if (placedOn.TryGetValue(guid, out var held))
@@ -672,8 +724,26 @@ internal static class WorkflowInputBuilder
         if (offeredAll)
             statusLines?.Add(AllBeatSheetsOfferedStatus);
         result["beatSheets"] = ToJson(offered);
-        result["run"] = BuildRunFacts(target, storyProblem, liveProblems, liveScenes.Count, api);
+        result["run"] = visit == null
+            ? BuildRunFacts(target, storyProblem, liveProblems, liveScenes.Count, api)
+            : RunFactsOf(visit.Facts, liveScenes.Count, liveProblems.Count);
         return result;
+    }
+
+    private static JsonObject RunFactsOf(BeatTreeRunFacts facts, int sceneCount, int problemCount)
+    {
+        var sheetsAbove = new JsonArray();
+        foreach (var sheet in facts.SheetsAbove)
+            sheetsAbove.Add(new JsonObject { ["name"] = sheet.Name, ["beatCount"] = sheet.BeatCount });
+        return new JsonObject
+        {
+            ["level"] = facts.Level,
+            ["sheetsAbove"] = sheetsAbove,
+            ["sceneCount"] = sceneCount,
+            ["problemCount"] = problemCount,
+            ["stubs"] = facts.Stubs,
+            ["problemsAllowed"] = facts.ProblemsAllowed
+        };
     }
 
     internal const string AllBeatSheetsOfferedStatus =

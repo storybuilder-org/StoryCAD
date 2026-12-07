@@ -100,6 +100,34 @@ namespace StoryCollaborator.Models
         /// (a beat row reads "Beat 3: Set-Up"). Null means show the property name.
         /// </summary>
         public string? DisplayNameOverride { get; init; }
+
+        /// <summary>
+        /// Collaborator #327: set on each row of a tree run (Plot the Beat Tree). The row applies
+        /// with its own rules, not with the flags of the session's workflow. Null for every other row.
+        /// </summary>
+        public TreeRowRule? TreeRule { get; init; }
+    }
+
+    /// <summary>
+    /// Collaborator #327 design part 7.3: the rules of one row of a tree run.
+    /// <paramref name="ProblemKey"/> is the GUID of the row's Problem, or the run key of a stub
+    /// Problem (<paramref name="IsRunKey"/>). <paramref name="ParentRowKey"/> is the key of the row
+    /// that proposes the Problem; null for a Problem of the outline that the run did not propose.
+    /// </summary>
+    public sealed record TreeRowRule(
+        Guid ProblemKey,
+        bool IsRunKey,
+        bool AllowSceneStub,
+        bool AllowProblemStub,
+        string? ParentRowKey);
+
+    /// <summary>
+    /// Collaborator #327 design part 7.3 item 5: the value of a row that puts a free Scene on a
+    /// Problem, on no beat. <paramref name="Reason"/> is what the review shows.
+    /// </summary>
+    public sealed record NoBeatValue(Guid SceneGuid, string Reason)
+    {
+        public override string ToString() => Reason;
     }
 
     /// <summary>
@@ -136,7 +164,14 @@ namespace StoryCollaborator.Models
         IReadOnlyList<BeatInfo> Sheet,
         Guid? BindGuid,
         string? ElementName,
-        string? ElementType);
+        string? ElementType)
+    {
+        /// <summary>
+        /// Collaborator #327: on a tree run's row that makes a stub Problem, the run key the rows
+        /// of that stub's own sheet carry. Accept records the new Problem's GUID under it.
+        /// </summary>
+        public Guid? StubRunKey { get; init; }
+    }
 
     /// <summary>
     /// One relationship entry in a Relationships output.

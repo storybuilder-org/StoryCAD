@@ -8,6 +8,8 @@ using NLog.Extensions.Logging;
 using System.Net;
 using StoryCADLib.Models;
 using StoryCADLib.Services.Store;
+using CommunityToolkit.Mvvm.Messaging;
+using StoryCADLib.Services.Messages;
 using StoryCADLib.Services.Collaborator.Contracts;
 using StoryCollaborator.Models;
 using StoryCollaborator.Workflows;
@@ -742,7 +744,9 @@ public class WorkflowSessionService
             Settings, _auditLogger)
         {
             // Collaborator #237 item 11: a Try Again carries what the writer rejected.
-            RejectedProposals = session.RejectedProposals
+            RejectedProposals = session.RejectedProposals,
+            // Collaborator #327: the rows of a stub Problem find the Problem its accepted row made.
+            RunKeys = session.RunKeys
         };
 
     private WorkflowRunner EnsureRunner(WorkflowSession session) =>
@@ -786,7 +790,24 @@ public class WorkflowSessionService
             session.Runner = NewRunner(session);
             _auditLogger?.Log(StoryCADLib.Services.Logging.LogLevel.Info,
                 $"Workflow started: {session.Workflow.Title} with {session.Elements.Count} elements");
-            var result = await session.Runner.RunAsync(session.Elements, session.ExtraArgs);
+            WorkflowResult result;
+            if (session.Workflow.RunsBeatTree)
+            {
+                // Collaborator #327: one Problem Beats request for each Problem of the beat tree.
+                // The status line names each Problem while the run goes on.
+                var visitRunner = new WorkflowRunner(session.Model, WorkflowRegistry.Get("ProblemBeats")!, _api,
+                    _loggerFactory?.CreateLogger<WorkflowRunner>(), Settings, _auditLogger);
+                var tree = new BeatTreeRun(_api, session.Model, Settings, visitRunner.RunVisitAsync, text =>
+                {
+                    Status(session, text);
+                    Changed(session);
+                });
+                result = await tree.RunAsync();
+            }
+            else
+            {
+                result = await session.Runner.RunAsync(session.Elements, session.ExtraArgs);
+            }
 
             SetResult(session, result);
         }
@@ -1012,6 +1033,14 @@ public class WorkflowSessionService
                 return Task.FromResult(false);
             }
 
+            // Collaborator #327 part 7.5 item 6: a row of a proposed Problem needs that Problem,
+            // so the row that proposes it is accepted first, and its own parent before it.
+            if (pending.TreeRule?.ParentRowKey is string parentKey
+                && session.Result!.PendingUpdates.Any(u => string.Equals(u.Key, parentKey, StringComparison.OrdinalIgnoreCase)))
+            {
+                AcceptAsync(session, parentKey).GetAwaiter().GetResult();
+            }
+
             if (pending.Kind == UpdateKind.Protect)
             {
                 // Stage overwrite; confirm once when the queue is fully decided (#140).
@@ -1067,6 +1096,16 @@ public class WorkflowSessionService
 
         try
         {
+            // Collaborator #327 part 7.5 item 7: skipping a row that proposes a Problem skips that
+            // Problem's rows, and the rows of each Problem below it.
+            var below = TreeRowsBelow(session, propertyKey);
+            foreach (var key in below)
+            {
+                session.Result?.PendingUpdates.RemoveAll(u => string.Equals(u.Key, key, StringComparison.OrdinalIgnoreCase));
+                session.Result?.UpdatedProperties.Remove(key);
+                session.Proposals?.MarkSkipped(key);
+            }
+
             var removed = session.Result?.PendingUpdates.RemoveAll(u =>
                 string.Equals(u.Key, propertyKey, StringComparison.OrdinalIgnoreCase)) ?? 0;
             session.Result?.UpdatedProperties.Remove(propertyKey);
@@ -1088,6 +1127,31 @@ public class WorkflowSessionService
             _logger?.LogError(ex, "Error in SkipProperty handler for {Key}", propertyKey);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Collaborator #327: the open rows whose Problem the row <paramref name="key"/> proposes,
+    /// and the rows below them, to any depth.
+    /// </summary>
+    private static List<string> TreeRowsBelow(WorkflowSession session, string key)
+    {
+        var rows = session.Result?.PendingUpdates;
+        if (rows == null || !rows.Any(u => u.TreeRule != null))
+            return new List<string>();
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { key };
+        var added = true;
+        while (added)
+        {
+            added = false;
+            foreach (var u in rows)
+            {
+                if (u.TreeRule?.ParentRowKey is string parent && found.Contains(parent) && found.Add(u.Key))
+                    added = true;
+            }
+        }
+
+        found.Remove(key);
+        return found.ToList();
     }
 
     /// <summary>
@@ -1153,6 +1217,10 @@ public class WorkflowSessionService
             session.Stage.ClearStage();
 
             var applyList = new List<PendingUpdate>(free);
+            // Collaborator #327 part 7.5 item 8: in key order, a Problem's rows come before the
+            // rows of the Problems it proposes.
+            if (applyList.Any(u => u.TreeRule != null))
+                applyList = applyList.OrderBy(u => u.Key, StringComparer.OrdinalIgnoreCase).ToList();
             if (protect.Count > 0)
             {
                 if (!overwrite)
@@ -1300,6 +1368,11 @@ public class WorkflowSessionService
         }
         if (applied > 0)
             session.WriteCount++;
+
+        // Collaborator #327 part 7.6: an open Beat Tree window reads each changed Problem again.
+        foreach (var problemGuid in runner.ChangedTreeProblems)
+            WeakReferenceMessenger.Default.Send(new StructureChangedMessage(problemGuid, runner));
+        runner.ChangedTreeProblems.Clear();
         return applied;
     }
 

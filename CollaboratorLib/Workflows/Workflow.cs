@@ -88,6 +88,12 @@ namespace StoryCollaborator.Workflows
         public bool OffersPlacedScenes { get; init; }
 
         /// <summary>
+        /// Collaborator #327: the workflow runs Problem Beats on the Story Problem and each
+        /// Problem below it (<see cref="StoryCollaborator.BeatTreeRun"/>), not one request.
+        /// </summary>
+        public bool RunsBeatTree { get; set; }
+
+        /// <summary>
         /// Conversational workflows return prose rather than a property JSON object, so
         /// WorkflowRunner must not run ExtractOutputs against the reply (#119).
         /// </summary>

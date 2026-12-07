@@ -1110,4 +1110,34 @@ public class WorkflowInputBuilderTests
             elements.Select(e => e["GUID"].GetValue<string>()).ToList());
         Assert.IsTrue(elements.All(e => e.ContainsKey("Description")));
     }
+
+    // Collaborator #327 part 8.3 item 1: a visit of the tree run sends the candidates and the
+    // run facts of the visit, not the ones the outline would give.
+    [TestMethod]
+    public async Task BuildProblemBeatsInput_Visit_UsesCandidatesOfVisit()
+    {
+        var api = await NewOutline();
+        var problem = AddProblem(api, "The heist");
+        var offered = AddScene(api, "Offered");
+        AddScene(api, "Not offered");
+        var freeProblem = AddProblem(api, "Free problem");
+        var visit = new BeatTreeVisit(
+            problem,
+            3,
+            new BeatTreeRunFacts(3, new List<SheetAbove> { new("Save The Cat", 15), new("Save The Cat (Mini)", 8) }, "scenes", false),
+            new CandidateSet(new HashSet<Guid> { offered.Uuid }, new HashSet<Guid> { freeProblem.Uuid }));
+
+        var input = WorkflowInputBuilder.BuildProblemBeatsInput(problem, visit, api, api.CurrentModel);
+
+        CollectionAssert.AreEqual(new[] { "Offered" },
+            input["sceneChoices"].AsArray().Select(n => n["Name"].GetValue<string>()).ToList());
+        Assert.AreEqual(0, input["problemChoices"].AsArray().Count, "problemsAllowed is false, so no Problem is offered");
+        var run = input["run"].AsObject();
+        Assert.AreEqual(3, run["level"].GetValue<int>());
+        Assert.AreEqual("scenes", run["stubs"].GetValue<string>());
+        Assert.IsFalse(run["problemsAllowed"].GetValue<bool>());
+        CollectionAssert.AreEqual(new[] { "Save The Cat", "Save The Cat (Mini)" },
+            run["sheetsAbove"].AsArray().Select(n => n["name"].GetValue<string>()).ToList());
+        Assert.IsTrue(input.ContainsKey("beatSheets"));
+    }
 }
