@@ -71,8 +71,10 @@ Click **Settings** on the top bar to open a short dialog of preferences. The thr
 | Story Forms to Avoid | Story shapes to keep away from. |
 | Logging Visibility | Off, Basic, or Detailed. Detailed can expose prompts, so leave it off unless you are chasing a problem. |
 | Show cost per run on the status bar | Turns on the cost line described below. |
+| Fill every beat | For Plot the Beat Tree: a beat that nothing in your outline fits may get a new Scene or Problem. On at first. |
+| Create Problems | For Plot the Beat Tree: a proposal may be a new Problem. On at first. |
 
-Choose Save to apply your choices, or Cancel to leave them as they were. Response Terseness and the cost checkbox are remembered between sessions; the other four return to their defaults each time you open Collaborator.
+Choose Save to apply your choices, or Cancel to leave them as they were. Response Terseness, the cost checkbox and the two Plot the Beat Tree switches are remembered between sessions; the other four return to their defaults each time you open Collaborator.
 
 ## Cost on the status bar
 

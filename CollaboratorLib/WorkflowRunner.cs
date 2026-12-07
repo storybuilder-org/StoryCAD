@@ -1150,7 +1150,7 @@ namespace StoryCollaborator
             new(@"\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         // Instance since #217: the BeatSheet arm plans the merge against the live structure.
-        private string FormatDisplayValue(PendingUpdate update)
+        internal string FormatDisplayValue(PendingUpdate update)
         {
             if (update.Value == null)
                 return string.Empty;
@@ -1482,6 +1482,14 @@ namespace StoryCollaborator
 
             foreach (var update in result.PendingUpdates)
             {
+                // Collaborator #327 part 7.5: a row of a tree run applies with its own rules.
+                if (update.TreeRule != null)
+                {
+                    if (ApplyTreeRow(update, result))
+                        appliedCount++;
+                    continue;
+                }
+
                 var spec = update.Spec;
                 var uuid = update.ElementUuid;
 
@@ -2161,7 +2169,7 @@ namespace StoryCollaborator
 
         private static string Plural(int count, string noun) => count == 1 ? noun : noun + "s";
 
-        private string ElementTypeNameOf(Guid element)
+        internal string ElementTypeNameOf(Guid element)
         {
             var result = _storyApi.GetStoryElement(element);
             return result?.IsSuccess == true && result.Payload != null
@@ -2633,7 +2641,15 @@ namespace StoryCollaborator
         /// made, so the row is planned again against the live sheet before it runs. Returns true
         /// when the row bound or created.
         /// </summary>
-        internal bool ApplyBeatRow(Guid problemUuid, BeatRowValue row, WorkflowResult result)
+        internal bool ApplyBeatRow(Guid problemUuid, BeatRowValue row, WorkflowResult result) =>
+            ApplyBeatRow(problemUuid, row, result, null, null);
+
+        /// <summary>
+        /// Collaborator #327 part 7.5 item 2: as <see cref="ApplyBeatRow(Guid, BeatRowValue, WorkflowResult)"/>,
+        /// but a tree run's row plans with its own two stub rules. Null rules use the workflow's flags.
+        /// </summary>
+        internal bool ApplyBeatRow(Guid problemUuid, BeatRowValue row, WorkflowResult result,
+            bool? allowSceneStub, bool? allowProblemStub)
         {
             // Copy first: row.Sheet is the shared proposal list. A chat rename patched row.Row
             // only, so this row's own slot must carry the patched BeatInfo.
@@ -2659,7 +2675,12 @@ namespace StoryCollaborator
                     return false;
             }
 
-            var planned = PlanBeatSheetMerge(problemUuid, sheet).FirstOrDefault(r => r.Index == row.Index);
+            var planned = (allowSceneStub == null
+                    ? PlanBeatSheetMerge(problemUuid, sheet)
+                    : PlanBeatSheetMerge(problemUuid, sheet,
+                        existingBeats.Select(b => new StructureBeat(b.BeatTitle, b.BeatDescription) { Guid = b.LinkedElement ?? Guid.Empty }).ToList(),
+                        GetCandidates(problemUuid), allowSceneStub.Value, allowProblemStub ?? false))
+                .FirstOrDefault(r => r.Index == row.Index);
             if (planned == null)
             {
                 result.StatusMessages.Add($"Beat {row.Index}: no plan row; not applied");
@@ -2680,6 +2701,138 @@ namespace StoryCollaborator
             }
 
             return ExecuteBeatRow(problemUuid, planned, sheet[row.Index], existingBeats, result);
+        }
+
+        /// <summary>
+        /// Collaborator #327: from the run key of a stub Problem to the GUID of the Problem its
+        /// accepted row made. The session owns the dictionary; the runner reads and adds to it.
+        /// </summary>
+        internal Dictionary<Guid, Guid>? RunKeys { get; set; }
+
+        /// <summary>Collaborator #327 part 7.6: the Problems that applied tree rows changed.</summary>
+        internal HashSet<Guid> ChangedTreeProblems { get; } = new();
+
+        /// <summary>
+        /// Collaborator #327 part 7.5: applies one row of a tree run. The row's Problem is its
+        /// GUID, or for a stub the Problem that the stub's accepted row made; a stub that is not
+        /// accepted refuses the row. A beat row plans with the row's own stub rules.
+        /// </summary>
+        internal bool ApplyTreeRow(PendingUpdate update, WorkflowResult result)
+        {
+            var rule = update.TreeRule!;
+            var problemGuid = rule.ProblemKey;
+            if (rule.IsRunKey && (RunKeys == null || !RunKeys.TryGetValue(rule.ProblemKey, out problemGuid)))
+            {
+                result.StatusMessages.Add($"{update.Key}: not applied; the Problem of this row is not accepted");
+                return false;
+            }
+
+            bool applied;
+            switch (update.Value)
+            {
+                case BeatRowValue row:
+                    applied = ApplyBeatRow(problemGuid, row, result, rule.AllowSceneStub, rule.AllowProblemStub);
+                    if (applied && row.StubRunKey is Guid runKey && RunKeys != null)
+                    {
+                        var beats = ReadBeats(problemGuid, result);
+                        if (beats != null && row.Index < beats.Count && beats[row.Index].LinkedElement is Guid made)
+                            RunKeys[runKey] = made;
+                    }
+                    break;
+                case NoBeatValue noBeat:
+                {
+                    var add = _storyApi.AddElementToProblem(problemGuid, noBeat.SceneGuid);
+                    if (!add.IsSuccess)
+                        result.StatusMessages.Add($"{update.Key}: not applied; {add.ErrorMessage}");
+                    applied = add.IsSuccess;
+                    break;
+                }
+                default:
+                {
+                    var write = _storyApi.UpdateElementProperty(problemGuid, update.Spec.Property, update.Value ?? string.Empty);
+                    if (!write.IsSuccess)
+                        result.StatusMessages.Add($"{update.Key}: not applied; {write.ErrorMessage}");
+                    applied = write.IsSuccess;
+                    break;
+                }
+            }
+
+            if (applied)
+                ChangedTreeProblems.Add(problemGuid);
+            return applied;
+        }
+
+        /// <summary>
+        /// Collaborator #327 part 5.7: sends the request of one visit of a tree run, as Problem
+        /// Beats sends its request, with the visit's candidates and run facts, and gives the beats
+        /// without a plan. A failure is in <see cref="VisitResult.Error"/>; no credits throws.
+        /// </summary>
+        internal async Task<VisitResult> RunVisitAsync(BeatTreeVisit visit)
+        {
+            var none = new List<BeatInfo>();
+            try
+            {
+                var problem = visit.Problem;
+                var gathered = new Dictionary<string, StoryElement> { ["Problem"] = problem };
+                var overviews = _storyApi.GetElementsByType(StoryItemType.StoryOverview);
+                if (overviews.IsSuccess && overviews.Payload?.FirstOrDefault() is OverviewModel overview)
+                    gathered["Overview"] = overview;
+                if (_storyApi.GetStoryElement(problem.Protagonist) is { IsSuccess: true, Payload: CharacterModel protagonist })
+                    gathered["Protagonist"] = protagonist;
+                if (_storyApi.GetStoryElement(problem.Antagonist) is { IsSuccess: true, Payload: CharacterModel antagonist })
+                    gathered["Antagonist"] = antagonist;
+
+                var workflowIO = workflowModel.GetIO();
+                var body = BuildWorkflowRequestBody(gathered);
+                body.Input = WorkflowInputBuilder.BuildProblemBeatsInput(problem, visit, _storyApi, storyModel, body.StatusLines);
+                EnrichWithStoryContext(body.Args, gathered, workflowIO);
+                ApplySettings(body.Args);
+                if (workflowIO.ExampleLists.Count > 0)
+                    EnrichWithExamples(body.Args);
+                ApplyDeclaredInjections(body.Args, gathered);
+
+                var (content, _, cost, complete) = await PostToProxyAsync(body);
+                if (!complete)
+                    return new VisitResult(none, null, null, new List<ExtraScene>(), cost, "The answer was cut off.");
+
+                var start = content?.IndexOf('{') ?? -1;
+                var end = content?.LastIndexOf('}') ?? -1;
+                if (start < 0 || end <= start)
+                    return new VisitResult(none, null, null, new List<ExtraScene>(), cost, "The answer had no JSON object.");
+
+                using var doc = JsonDocument.Parse(content!.Substring(start, end - start + 1));
+                var root = doc.RootElement;
+                var beats = root.TryGetProperty("beats", out var beatsEl) ? ExtractBeatList(beatsEl) : none;
+                string? Text(string key) =>
+                    root.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                var extras = new List<ExtraScene>();
+                if (root.TryGetProperty("extra_scenes", out var extraEl) && extraEl.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in extraEl.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.Object
+                            && item.TryGetProperty("assigned_element", out var g) && g.ValueKind == JsonValueKind.String
+                            && Guid.TryParse(g.GetString(), out var sceneGuid))
+                        {
+                            var reason = item.TryGetProperty("reason", out var r) && r.ValueKind == JsonValueKind.String
+                                ? r.GetString() ?? string.Empty
+                                : string.Empty;
+                            extras.Add(new ExtraScene(sceneGuid, reason));
+                        }
+                    }
+                }
+
+                return new VisitResult(beats, Text("StructureTitle"), Text("StructureDescription"), extras, cost, null);
+            }
+            catch (StoryCADLib.Services.Store.OutOfCreditsException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Tree run visit of {Problem} failed", visit.Problem.Name);
+                return new VisitResult(none, null, null, new List<ExtraScene>(), null, ex.Message);
+            }
         }
 
         private List<(string BeatTitle, string BeatDescription, Guid? LinkedElement)>? ReadBeats(

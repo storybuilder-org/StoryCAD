@@ -197,4 +197,22 @@ public class ProblemBuilderRegistryTests
                 $"#211 deleted '{label}'; ProblemBuilder is the Problem surface");
         }
     }
+
+    // Collaborator #327 design part 5.1: Plot the Beat Tree is in the Problem group, after
+    // Problem Beats, and asks for the Overview only.
+    [TestMethod]
+    public void BeatTreePlot_IsInProblemGroup_AfterProblemBeats()
+    {
+        var all = WorkflowRegistry.All;
+        var beats = all.FindIndex(w => w.Label == "ProblemBeats");
+        var tree = all.FindIndex(w => w.Label == "BeatTreePlot");
+
+        Assert.AreEqual(beats + 1, tree);
+        var workflow = all[tree];
+        Assert.AreEqual("Plot the Beat Tree", workflow.Title);
+        Assert.AreEqual(StoryItemType.Problem, workflow.PrimaryElementType);
+        Assert.IsTrue(workflow.RunsBeatTree);
+        CollectionAssert.AreEqual(new[] { "Overview" },
+            workflow.GetIO().RequiredInputs.Select(r => r.ElementLabel).ToList());
+    }
 }

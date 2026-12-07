@@ -62,6 +62,12 @@ public class WorkflowSession
     /// <summary>The runner of the run. It classifies, applies and reads the touch fingerprint.</summary>
     internal WorkflowRunner? Runner { get; set; }
 
+    /// <summary>
+    /// Collaborator #327: from the run key of a stub Problem that a tree run proposed to the GUID
+    /// of the Problem that its accepted row made. A row of that stub's own sheet finds its Problem here.
+    /// </summary>
+    public Dictionary<Guid, Guid> RunKeys { get; } = new();
+
     /// <summary>The result of the last run. Its pending list holds the open proposals.</summary>
     public WorkflowResult? Result { get; set; }
 

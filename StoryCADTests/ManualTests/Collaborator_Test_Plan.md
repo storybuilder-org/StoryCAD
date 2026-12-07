@@ -67,6 +67,28 @@ Not scripted: `Collaborator-Join-Dialog.png` (needs a machine without activation
 
 Script line numbers: each `step "TC-nnn"` line in the script.
 
+## Plot the Beat Tree
+
+Collaborator #327. Not scripted. Do the steps on Windows and on macOS. Use an outline with a Story Problem on level 1, two Problems on level 2 and one Problem on level 3. Each Problem has a Problem Category, a protagonist and an antagonist.
+
+| Step | Manual page | Actions | Expected |
+|------|-------------|---------|----------|
+| CO-327-1 | Problem Workflows | Open the outline. Open the Beat Tree window. Open Collaborator. Select Plot the Beat Tree. | The status line shows each Problem while the workflow runs. The review shows the rows of each Problem together. |
+| CO-327-2 | Problem Workflows | Select Accept All. Do not select the Beat Tree window. Look at the Beat Tree window. | The Beat Tree window shows the new beats. |
+| CO-327-3 | Opening Collaborator | Select Settings. Clear Fill every beat. Select Save. Stop StoryCAD. Start StoryCAD. Open the outline. Open Collaborator and Settings. Select Cancel. Select Plot the Beat Tree. | Fill every beat is clear after the start. No row proposes a new Scene or a new Problem. |
+| CO-327-4 | Problem Workflows | Open an outline with no Story Problem on the Story Overview. Open Collaborator. Select Plot the Beat Tree. | The window shows "Set the Story Problem on the Story Overview before Plot the Beat Tree." The outline does not change. |
+| CO-327-5 | Problem Workflows | Open the manual page Problem Workflows. | The page has the part Plot the Beat Tree: the start at the Story Problem, no new Problem below level 3, a new Problem gets its beat sheet in the same run, the rows of each Problem together, one request with a cost for each Problem. |
+
+Results:
+
+| Step | Windows | macOS |
+|------|---------|-------|
+| CO-327-1 | | |
+| CO-327-2 | | |
+| CO-327-3 | | |
+| CO-327-4 | | |
+| CO-327-5 | | |
+
 ## Notes
 
 - Proxy responses can take up to 3 minutes. Do not treat a slow response as a hang before that. The script waits up to 5 minutes.
