@@ -1329,7 +1329,7 @@ The tests of this part are for issue #1730. Do each test on Windows and on macOS
 
 ### BS-1102: Stars and new beat sheets in the Beat Tree window
 
-1. Select `Tools` > `Beat Tree`.
+1. Select `Tools` > `Plotting Aids` > `Beat Tree`.
 2. Open the Beat Sheet box of each column.
 
 **Correct result:** In each column, `Save The Cat` is the first name in the Beat Sheet box. Each Beat Sheet box has `Story Circle`, `Freytag's Pyramid`, `Fichtean Curve` and `Romancing the Beat`.
@@ -1359,7 +1359,7 @@ The tests of this part are for issue #1730. Do each test on Windows and on macOS
 1. Make a new Problem for each new beat sheet.
 2. On the Structure tab of each new Problem, select one new beat sheet in the Beat Sheet box.
 3. Make one more new Problem.
-4. Select `Tools` > `Beat Tree`. In the column of the last new Problem, select a new beat sheet in the Beat Sheet box.
+4. Select `Tools` > `Plotting Aids` > `Beat Tree`. In the column of the last new Problem, select a new beat sheet in the Beat Sheet box.
 
 **Correct result:** After step 2, each new Problem shows the beats of its beat sheet. After step 4, the column shows the beats of that beat sheet.
 

@@ -3,7 +3,7 @@
 # --window is the visible frame at 100% scale (the runner scales it for the display).
 # Hands off the mouse and keyboard while it runs. The display must be 1920 x 1080 or more at 100%:
 # the beat tree window goes beside the main window.
-# Manual page: docs/Story Elements/Structure_Tab.md. Problem-Structure-Tab.png and Beat-Tree-Window.png
+# Manual pages: docs/Tools/Beat_Tree.md and docs/Story Elements/Structure_Tab.md. Problem-Structure-Tab.png and Beat-Tree-Window.png
 # replace the docs/media images of the same names.
 # The script cannot read which element a card shows: a card exposes the name of its beat. Each test
 # takes a picture, and a person compares the picture with the correct result in the plan.

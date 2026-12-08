@@ -24,5 +24,12 @@ public class XamlUiFactsTests
         CollectionAssert.AreEqual(new[] { "ToolsMenuButton", "PlottingAidsMenuItem" },
             Facts.MenuOpeners["MasterPlotsMenuItem"].ToArray());
     }
+
+    [TestMethod]
+    public void MenuOpeners_ForBeatTree_IsToolsThenPlottingAids()
+    {
+        CollectionAssert.AreEqual(new[] { "ToolsMenuButton", "PlottingAidsMenuItem" },
+            Facts.MenuOpeners["BeatTreeMenuItem"].ToArray());
+    }
 }
 #endif

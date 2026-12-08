@@ -42,7 +42,7 @@ A button of the Structure tab and of the beat tree window has a symbol and no te
 
 ### BT-001: The window opens
 
-1. Select `Tools` > `Beat Tree`.
+1. Select `Tools` > `Plotting Aids` > `Beat Tree`.
 
 **Correct result:** A window with the name `Beat Tree` opens. The window shows five beat columns. The first beat column is for the Problem `The old man hasn't cought a fish in 84 days`.
 
