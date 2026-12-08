@@ -12,7 +12,7 @@ has_toc: false
 
 The Beat Tree window shows your whole plot at once: the Story Problem's beats, the beats of each Problem on them, and so on down. It is the Structure tab of every Problem side by side.
 
-To open it, select Tools > Plotting Aids > Beat Tree. You need an open outline. If the window is already open, the menu brings it to the front. You can close it at any time; it also closes when you close the outline or open a different one.
+To open it, select **Tools > Plotting Aids > Beat Tree**. You need an open outline. If the window is already open, the menu brings it to the front. You can close it at any time; it also closes when you close the outline or open a different one.
 
 The window needs a Story Problem. If your outline has none, the window shows only a line asking you to set one. Choose the Story Problem on the [Premise tab](../Story%20Elements/Premise_Tab.html) of the Story Overview form.
 
@@ -26,9 +26,9 @@ Each beat is a card. A card shows the beat's title and the Scene or Problem on i
 
 A line joins each card or **On no beat** list that holds a Problem to the top of that Problem's column, so you can follow the plot from the Story Problem down to its smallest complication.
 
-#### Elements list
+#### The Elements list
 
-The list on the right shows all the Scenes or all the Problems in your outline. Choose Scene or Problem above it. Beside each element the list says "on a beat" or "on no beat". An element with neither is not used by any Problem yet.
+The **Elements** list on the right shows all the Scenes or all the Problems in your outline. Choose Scene or Problem above it. Beside each element the list says "on a beat" or "on no beat". An element with neither is not used by any Problem yet.
 
 #### Descriptions
 
