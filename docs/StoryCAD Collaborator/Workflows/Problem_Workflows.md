@@ -44,7 +44,7 @@ Two rules protect your work. Problem Beats never changes a beat you have already
 
 ## Plot the Beat Tree
 
-Plot the Beat Tree runs Problem Beats on your whole beat tree at once. It starts at the Story Problem, the one you chose on the Story Overview, and works down through each Problem on its beats, then each Problem below those, in the same order as the Beat Tree window. Set the Story Problem on the Story Overview before you run it.
+Plot the Beat Tree runs Problem Beats on your whole beat tree at once. It starts at the Story Problem, the one you chose on the Story Overview, and works down through each Problem on its beats, then each Problem below those, in the same order as the [Beat Tree window](../../Tools/Beat_Tree.html). Set the Story Problem on the Story Overview before you run it.
 
 When a Problem gets a new Problem on one of its beats, either a stub or a free Problem from your outline, that new Problem gets its own beat sheet and beats in the same run. No new Problem is proposed on the beats of a Problem three levels down (the Story Problem is level one); deeper Problems you made yourself are still visited, and the status line says so. A Problem with no Problem Category, or with no protagonist or antagonist, is passed over with a note in the status line, and the run goes on to the Problems below it.
 

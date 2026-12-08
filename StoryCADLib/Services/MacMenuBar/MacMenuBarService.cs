@@ -340,10 +340,6 @@ public class MacMenuBarService
         AddActionItem(toolsMenu, "Key Questions", "keyQuestions:", "k",
             NSEventModifierFlagCommand, () => _shellVm.KeyQuestionsCommand.Execute(null));
 
-        // Beat Tree
-        AddActionItem(toolsMenu, "Beat Tree", "beatTree:", "",
-            0, () => _shellVm.BeatTreeCommand.Execute(null));
-
         // Topic Information
         AddActionItem(toolsMenu, "Topic Information", "topicInfo:", "",
             0, () => _shellVm.TopicsCommand.Execute(null));
@@ -367,6 +363,9 @@ public class MacMenuBarService
             NSEventModifierFlagCommand, () => _shellVm.DramaticSituationsCommand.Execute(null));
         AddActionItem(plottingMenu, "Stock Scenes", "stockScenes:", "l",
             NSEventModifierFlagCommand, () => _shellVm.StockScenesCommand.Execute(null));
+        // Beat Tree
+        AddActionItem(plottingMenu, "Beat Tree", "beatTree:", "",
+            0, () => _shellVm.BeatTreeCommand.Execute(null));
     }
 
     private void AddReportsMenu(IntPtr mainMenu)

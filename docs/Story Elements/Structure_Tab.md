@@ -123,11 +123,7 @@ Keep these guidelines in mind as you work:
 
 - **A beat sheet is a pattern, not a cage.** Once you choose a beat sheet, you are shaping an aspect of your story's structure. Edit the beats freely to make the template serve your story rather than the other way around.
 
-### The Beat Tree
-
-![](../media/Beat-Tree-Window.png)
-
-**Tools > Beat Tree** opens a window that shows your whole plot at once. Each problem is a column. The Story Problem is first. Each beat is a card, and a line joins a card that holds a sub-problem to that sub-problem's column. Everything you can do on the Structure tab you can do here, in any column, and the two stay in step.
+To see the Structure tab of every Problem side by side, open the [Beat Tree](../Tools/Beat_Tree.html) window.
 
 ### Reports
 
