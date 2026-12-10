@@ -112,6 +112,48 @@ public class ScriptInterpreterTests
             $"CaptureWindow({Path.Combine(Path.GetFullPath(output), "Collaborator-Window.png")}, Story Collaborator)",
         }, calls);
     }
+    // --from: the steps before the named one run, but take no screenshots.
+    private const string FromScript =
+        "script \"From\"\nlaunch\nstep \"TC-001: First\"\nscreenshot \"First.png\"\n" +
+        "step \"TC-002: Second\"\nscreenshot \"Second.png\"\n";
+
+    [TestMethod]
+    public void Execute_WithFromStep_SkipsScreenshotsBeforeThatStepOnly()
+    {
+        var parsed = ScriptParser.Parse(FromScript);
+        Assert.IsTrue(parsed.Success, string.Join("; ", parsed.Errors));
+        var driver = DriverCalls.Create(out var calls);
+        var output = Path.Combine(Path.GetTempPath(), "StoryCADAutomation", "from-step-test");
+        var interpreter = new ScriptInterpreter(
+            () => driver,
+            new InterpreterOptions { FromStep = "TC-002: Second", OutputDirectory = output, Log = static _ => { } });
+
+        var outcomes = interpreter.Execute(parsed).Outcomes;
+
+        CollectionAssert.AreEqual(
+            new[] { $"CaptureMainWindow({Path.Combine(Path.GetFullPath(output), "Second.png")}, )" },
+            calls.Where(c => c.StartsWith("Capture", StringComparison.Ordinal)).ToArray());
+        Assert.AreEqual(StatementStatus.Skipped, outcomes.Single(o => o.Statement.Text == "First.png").Status);
+        Assert.AreEqual(StatementStatus.Passed, outcomes.Single(o => o.Statement.Text == "Second.png").Status);
+    }
+
+    [TestMethod]
+    [DataRow("TC-002: Second")]
+    [DataRow("TC-002")]
+    public void FindFromStep_WithFullTextOrId_ReturnsStepText(string from)
+    {
+        Assert.AreEqual("TC-002: Second", ScriptInterpreter.FindFromStep(ScriptParser.Parse(FromScript), from));
+    }
+
+    [TestMethod]
+    [DataRow("TC-003")]
+    [DataRow("TC-00")]
+    [DataRow("Second")]
+    public void FindFromStep_WithNoMatchingStep_ReturnsNull(string from)
+    {
+        Assert.IsNull(ScriptInterpreter.FindFromStep(ScriptParser.Parse(FromScript), from));
+    }
+
     // #1422: pick answers each picker by its title, whatever the order.
     private static (ScriptRunResult Result, List<string> Calls, List<string> Log) RunPick(
         string pickLine, params OpenDialog?[] dialogs)
