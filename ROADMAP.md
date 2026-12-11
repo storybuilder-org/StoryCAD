@@ -187,7 +187,8 @@ StoryCAD has an optional AI assistant called **Collaborator**. It is part of Sto
 | All planned releases | <https://github.com/storybuilder-org/StoryCAD/milestones> |
 | What's in 4.3 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/6> |
 | What's in 4.4 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/7> |
-| What's in 4.5 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/8> |
+| What's in 4.5 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/9> |
+| What's in 4.6 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/8> |
 | File a bug or feature request | <https://github.com/storybuilder-org/StoryCAD/issues/new> |
 | Suggest an idea informally | `#feature-requests` on Discord |
 | Read the current user manual | <https://manual.storybuilder.org/> |
