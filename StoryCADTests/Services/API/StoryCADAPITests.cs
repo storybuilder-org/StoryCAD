@@ -1990,6 +1990,7 @@ public class StoryCADApiTests
     [DataRow("Freytag's Pyramid")]
     [DataRow("Fichtean Curve")]
     [DataRow("Romancing the Beat")]
+    [DataRow("Mystery Beat Sheet")]
     public async Task ApplyBeatSheetToProblem_NewSheet_PutsItsBeats(string beatSheetName)
     {
         await _api.CreateEmptyOutline("Test Story", "Test Author", "0");
