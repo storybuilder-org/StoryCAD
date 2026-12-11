@@ -1357,6 +1357,80 @@
     {
       "scenes": [
         {
+          "name": "Introduce Sleuth and the World",
+          "notes": "Act 1, setup. Show the sleuth in everyday life, doing something only they would do, in a time and place that will shape the case. Plant their strengths, flaws and mistaken beliefs, and the skill that will later help solve the crime."
+        },
+        {
+          "name": "Expose the Crime",
+          "notes": "The crime comes to light. Show what happened, the questions it raises, and why it matters if no one solves it."
+        },
+        {
+          "name": "Reactions and Complications",
+          "notes": "The sleuth and the people around them react to the crime. Early obstacles keep it from being solved quickly and raise what the sleuth stands to lose."
+        },
+        {
+          "name": "Undertaking the Investigation",
+          "notes": "The sleuth chooses to investigate, pushed by others or by their own sense of fairness, and makes a first plan."
+        },
+        {
+          "name": "Investigations and Interrogations",
+          "notes": "Act 2, fumbling. The sleuth questions people and looks for clues. Attempts fail, the clues are small at first, and the sleuth keeps going."
+        },
+        {
+          "name": "Develop the Sleuth",
+          "notes": "As the investigation goes on, the sleuth's life outside the case deepens: their relationships and their flaw."
+        },
+        {
+          "name": "Motives and Lies",
+          "notes": "The suspects' motives come out, and so do their lies."
+        },
+        {
+          "name": "Dire Disruption",
+          "notes": "Someone attacks the sleuth or the sleuth's reputation."
+        },
+        {
+          "name": "Stonewalled",
+          "notes": "Act 3, connecting. The villain blocks or misdirects the investigation. The sleuth keeps pressing for inconsistencies, and the two confront each other more directly."
+        },
+        {
+          "name": "Missteps",
+          "notes": "The sleuth goes back to clues they overlooked, and the hidden motives of the secondary suspects come out."
+        },
+        {
+          "name": "Whittle Suspects",
+          "notes": "The sleuth rules out suspects one by one, narrowing the field."
+        },
+        {
+          "name": "Fast Fail",
+          "notes": "The sleuth accuses the wrong person. The mistake costs them, and all seems lost."
+        },
+        {
+          "name": "Reevaluate",
+          "notes": "Act 4, solution. The sleuth goes back over the evidence and sees it differently."
+        },
+        {
+          "name": "Revelation",
+          "notes": "The sleuth works out who did it and how."
+        },
+        {
+          "name": "Final Battle",
+          "notes": "The sleuth confronts the culprit."
+        },
+        {
+          "name": "Resolution",
+          "notes": "The culprit is dealt with, and the sleuth's life settles into a new normal."
+        }
+      ],
+      "name": "Mystery Beat Sheet",
+      "notes": "Jordyn Kross and Carol Potenza set out this structure in their book Demystifying the Beats. It follows the sleuth and the case through four acts of four beats each: setup, fumbling, connecting and solution. The notes here are short reminders; the book gives the full treatment of each beat.",
+      "link": "https://jordynkross.com/demystifying-the-beats/",
+      "genres": ["Mystery Thriller"],
+      "focus": "Plot",
+      "size": "Full"
+    },
+    {
+      "scenes": [
+        {
           "name": "Custom Beat",
           "notes": "This is a placeholder for your custom beat. You can define the specific action, event, or moment that is crucial to your story. Describe what happens in this beat and how it contributes to the overall narrative."
         }
