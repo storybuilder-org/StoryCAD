@@ -80,11 +80,16 @@ internal static class Program
         var pacing = 1.0;
         (int Width, int Height)? window = null;
         string? assetsDirectory = null;
+        string? from = null;
         for (var i = 2; i < args.Length; i++)
         {
             if (args[i] == "--app" && i + 1 < args.Length)
             {
                 appPath = args[++i];
+            }
+            else if (args[i] == "--from" && i + 1 < args.Length)
+            {
+                from = args[++i];
             }
             else if (args[i] == "--assets" && i + 1 < args.Length)
             {
@@ -149,6 +154,24 @@ internal static class Program
             return ScriptError;
         }
 
+        // --from is for a test rerun: a recording must have every step, paced.
+        string? fromStep = null;
+        if (from is not null)
+        {
+            if (presentation)
+            {
+                Console.Error.WriteLine("--from cannot be used with --profile presentation.");
+                return UsageError;
+            }
+
+            fromStep = ScriptInterpreter.FindFromStep(parsed, from);
+            if (fromStep is null)
+            {
+                Console.Error.WriteLine($"--from: no step in the script is named '{from}' or has the id '{from}'.");
+                return UsageError;
+            }
+        }
+
         // The design's display check (1920x1080 or larger at 100% scale) runs only with --ci.
         // Local machines differ: Brigid is 3840x2160 at 150%.
         // CI keeps the scratch folder (the app's logs) so the workflow can upload it after a
@@ -186,6 +209,7 @@ internal static class Program
             {
                 OnStatement = PrintOutcome,
                 KeepGoing = keepGoing,
+                FromStep = fromStep,
                 OutputDirectory = outputDirectory,
                 MenuOpeners = facts.MenuOpeners,
                 Profile = (IExecutionProfile?)presentationProfile ?? new TestProfile(),
@@ -426,6 +450,7 @@ internal static class Program
         Console.Error.WriteLine("                        [--profile test|presentation] [--pacing <factor>] [--window <WxH>]");
         Console.Error.WriteLine("                        [--keep-going]   (--window: visible frame in 100%-scale pixels; --keep-going: after a failure, run the next step)");
         Console.Error.WriteLine("                        [--assets <dir>]   (copies the folder's .stbx files into {scratch}/outlines, as video does)");
+        Console.Error.WriteLine("                        [--from <step>]   (step text or id such as TC-026: the steps before it run without screenshots)");
         Console.Error.WriteLine("  StoryCADAutomation check <script.scs | folder>");
         Console.Error.WriteLine("  StoryCADAutomation labels <page.md | folder> [...]   (exit 1 lists bold text matching no XAML label)");
         Console.Error.WriteLine("  StoryCADAutomation voice <script.scs> --out <dir>");

@@ -81,6 +81,7 @@ public sealed class ScriptInterpreter
         string? currentStep = null;
         var aborted = false;
         var skipToNextStep = false;
+        var replaying = _options.FromStep is not null;
         foreach (var statement in script.Statements)
         {
             // --keep-going resumes at the next step, not the next statement: the rest of a failed
@@ -90,7 +91,15 @@ public sealed class ScriptInterpreter
                 skipToNextStep = false;
             }
 
-            if (aborted || skipToNextStep || cancellation.IsCancellationRequested)
+            if (replaying && statement.Verb == ScriptVerb.Step && statement.Text == _options.FromStep)
+            {
+                replaying = false;
+            }
+
+            // A screenshot costs about 1.8 s (Tutorial-Creating-a-Story.scs, 2026-11-29 VM runs:
+            // 235 s with its 53 screenshots, 140 s for the same steps in Tutorial-Video.scs).
+            if (aborted || skipToNextStep || cancellation.IsCancellationRequested ||
+                (replaying && statement.Verb is ScriptVerb.Screenshot or ScriptVerb.ScreenshotDialog))
             {
                 Emit(outcomes, new StatementOutcome(
                     statement, StatementStatus.Skipped, currentStep, DateTimeOffset.UtcNow, TimeSpan.Zero, null));
@@ -131,6 +140,16 @@ public sealed class ScriptInterpreter
 
         return new ScriptRunResult { ScriptName = script.ScriptName, Outcomes = outcomes };
     }
+
+    /// <summary>
+    ///     The text of the step that --from names: its whole text, or its id before the colon
+    ///     ("TC-026" for "TC-026: Save the outline"). Null when no step matches.
+    /// </summary>
+    public static string? FindFromStep(ScriptParseResult script, string from)
+        => script.Statements
+            .Where(s => s.Verb == ScriptVerb.Step && s.Text is not null)
+            .Select(s => s.Text!)
+            .FirstOrDefault(text => text == from || text.StartsWith(from + ":", StringComparison.Ordinal));
 
     private void Emit(List<StatementOutcome> outcomes, StatementOutcome outcome)
     {
