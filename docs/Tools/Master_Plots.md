@@ -15,8 +15,10 @@ The same story forms also repeat themselves in fiction: stories of adventure, di
 
 StoryCAD's Master Plots tool helps you shape your story's plot based on suggestions from these two sources.
 
-The Master Plots tool is invoked from the Plotting Aids sub-menu of the Tools menu.  It provides a list of plot skeletons, or master plots.  Selecting one of the master plots from the list at the top of the form will display  notes relevant to that master plot. 
+The Master Plots tool is invoked from the Plotting Aids sub-menu of the Tools menu. Before you open it, select the story element in the outline where the new element should go. Choose a master plot in the **Master Plot** list at the top of the dialog to display notes relevant to that master plot.
 
-The first few master plots (Three Act Play, W-Diagram,  and Hero's Journey) are story outlines.  Selecting Copy when one of these master plots is selected will copy a skeleton plot into your plot outline, which can then be edited from the Plot form. The remaining master plots concern story forms or patterns.  Selecting Copy when one of these master plots is selected will add a plot point to your  plot outline.  This plot point contains notes and suggestions for stock scenes which are relevant to this story form.  You can copy more than one master plot into an outline.
+Click **Copy** to add a Problem named after the master plot, as the last child of the element you selected. Its Description is "See Notes." and its Notes hold the master plot's notes, including suggestions for stock scenes relevant to this story form. Ascent/Descent instead adds its three scenes under the new Problem. You can copy more than one master plot into an outline. **Cancel** closes the dialog without adding anything.
+
+Story outlines such as Three Act Play, W-Diagram and Hero's Journey are beat sheets, not master plots. Choose them on the Problem form's [Structure tab](../Story%20Elements/Structure_Tab.html).
 
 Ronald Tobias' excellent book 20 Master Plots (And How to Build Them) is a detailed look at the fundamental plots which recur through all fiction.

@@ -10,10 +10,8 @@ has_toc: false
 
 ![](../media/Tools-Stock-Scenes.png)
 
-This tool, invoked from the Plotting Aids sub-menu of the Tools menu, provides a list of several categories of stock scenes. These are scenic situations which recur frequently in fiction. 
+This tool, invoked from the Plotting Aids sub-menu of the Tools menu, provides a list of several categories of stock scenes. These are scenic situations which recur frequently in fiction.
 
 While your plot and story should be as distinct and original as you can make it, stock scenes can be found throughout literature, and are a valuable part of any writer's tool kit.
 
-Selecting one of the categories will result in the display of a form listing some stock scenes in that category.  Selecting one or more of these scenes, and clicking on the Copy control, will cause a scene to be added to the plot, immediately after the current scene, with the stock scene's title as the scene summary.
-
-Stock Scenes can be tailored to display any sub-menus of stock scenes you wish. You can modify the contents of the existing sub-menus, or add or replace sub-menus.
+Before you open the tool, select the story element in the outline where the new scene should go. Choose a category in the **Scene Categories** list; the **Scenes** list then shows the stock scenes in that category. Select one scene and click **Add Scene**. StoryCAD adds a new Scene as the last child of the element you selected, named after the stock scene. **Cancel** closes the dialog without adding anything.

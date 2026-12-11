@@ -8,25 +8,28 @@ has_toc: false
 ---
 ## Topic Information
 
-The Topic Information sub-menu on the Tools menu contains a list containing information specific to certain topic categories:
+Select **Tools > Topic Information** to open the Topic Information dialog. Choose a topic in the **Topics** list:
 
 ![](../media/Topic-Information.png)
 
-A topic, once selected, may contain sub-topics:
+A topic contains sub-topics. The **Subtopic** box shows the name of one, and the **Notes** box shows its text. Use **Next Subtopic** and **Previous Subtopic** to move through them, and **Done** to close the dialog:
 
-![](../media/TopicDialog.png)
-. 
+![](../media/Topic-Information-Subtopic.png)
 
 Information on some of the topic categories follows.
-Aspects of a Crime
 
-When plotting a mystery, it's useful to plot 'backwards' from the crime itself.  Parts of a Crime provides a reminder of aspects of a crime you should take into consideration.
-Milieus
+**Aspects of a Crime**
 
-Each genre contains certain elements which tend to recur as environment, backdrop, settings, and situations.  The Milieu entries contain lists of some of these elements.
-Subgenres
+When plotting a mystery, it's useful to plot 'backwards' from the crime itself. Aspects of a Crime provides a reminder of aspects of a crime you should take into consideration.
 
-Contains brief descriptions of some of  the finer classifications of a particular genre.
-Bibliography
+**Milieus**
+
+Each genre contains certain elements which tend to recur as environment, backdrop, settings, and situations. The Milieus topics (Fantasy, Horror, SF and Western) contain lists of some of these elements.
+
+**Subgenres**
+
+The Science Fiction Subgenres and Romance Subgenres topics contain brief descriptions of some of the finer classifications of these genres.
+
+**Bibliography**
 
 A list of books on the craft of fiction, by author. StoryCAD opens the list as a text file, in the app your computer uses for text files.

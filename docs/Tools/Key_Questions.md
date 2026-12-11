@@ -8,10 +8,10 @@ has_toc: false
 ---
 ## Key Questions
 
-![](../media/KeyQuestions.png)
+![](../media/Key-Questions-Dialog.png)
 
-Key Questions contains sub-menus which contain lists of questions appropriate to the Story Overview, Problem, Character, Setting, and Plot forms and story elements.
+Key Questions lists questions for each type of story element: Story Overview, Setting, Problem, Plot Point, and Character. Select **Tools > Key Questions** (Ctrl+K) to open the Key questions dialog, then choose the type in the **Story Element Type** list. The list does not follow the element you have selected in the outline; choose the type yourself. Each question shows the tab of the form it is about.
 
-Use the key questions to refine and test your story elements.   If you wish, you can record  answers or notes to questions that need highlighting or require more thought. 
+Use the key questions to refine and test your story elements. The dialog has no place for answers; write your answers or notes on the element's form, for example on its Notes tab.
 
-The questions for a story element type are a circular list.  That is, when you've displayed the last question for this form, the next question to display will be the first question for the form.  To navigate through the questions, use the Next (>>) and Previous (<<) buttons.
+The questions for a story element type are a circular list. That is, when you've displayed the last question for this type, the next question to display will be the first. To move through the questions, use the **Next Question** and **Previous Question** buttons. **Close** closes the dialog.
