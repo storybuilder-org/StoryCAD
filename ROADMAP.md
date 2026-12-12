@@ -9,7 +9,8 @@ Where StoryCAD is going, how the team plans new features, and how you can sugges
 - StoryCAD is currently at version **4.3**. The next public release is **4.4**.
 - **4.3** put **Collaborator**, StoryCAD's optional AI assistant, inside StoryCAD as a free beta for a limited group of testers.
 - **4.4** is Collaborator's production release, open to all StoryCAD users. It holds what Collaborator needs before it goes on sale, and fixes to Collaborator's quality. You can track it on the GitHub milestone page.
-- **4.5** follows with StoryCAD improvements such as a Plot Board window for the beat structure.
+- **4.5** brings StoryCAD to Linux and the iPad.
+- **4.6** follows with StoryCAD improvements such as a Plot Board window for the beat structure.
 - All public planning lives on **GitHub**: <https://github.com/storybuilder-org/StoryCAD>.
 - Releases ship when they're ready. There is **no fixed calendar** for any version, by design.
 
@@ -36,10 +37,10 @@ StoryCAD work in Release 4.4 (public issues):
 | [#1655](https://github.com/storybuilder-org/StoryCAD/issues/1655) | Collaborator's sign-up moves from the beta to the paid version |
 | [#1645](https://github.com/storybuilder-org/StoryCAD/issues/1645) | Edits you make while the Collaborator window is open reach Collaborator |
 | [#1638](https://github.com/storybuilder-org/StoryCAD/issues/1638) | An error opening an outline stored on Google Drive |
-| [#1546](https://github.com/storybuilder-org/StoryCAD/issues/1546) | Beat structure as a tree: the rules that protect it, and an API for it (the Plot Board window is 4.5) |
+| [#1546](https://github.com/storybuilder-org/StoryCAD/issues/1546) | Beat structure as a tree: the rules that protect it, and an API for it (the Plot Board window is 4.6) |
 | [#1592](https://github.com/storybuilder-org/StoryCAD/issues/1592) | The startup help dialog links to the Collaborator section of the user manual |
 | [#1656](https://github.com/storybuilder-org/StoryCAD/issues/1656) | StoryCAD tells you about Collaborator |
-| [#1422](https://github.com/storybuilder-org/StoryCAD/issues/1422) | Automated tests that follow the user manual, starting with the Collaborator pages (the rest is 4.5) |
+| [#1422](https://github.com/storybuilder-org/StoryCAD/issues/1422) | Automated tests that follow the user manual, starting with the Collaborator pages (the rest is 4.6) |
 | [#1626](https://github.com/storybuilder-org/StoryCAD/issues/1626) | StoryCAD's YouTube channel, with an updated "Meet Collaborator" video |
 
 Collaborator work in Release 4.4 (the Collaborator repository is private, so these have no links):
@@ -50,11 +51,46 @@ Collaborator work in Release 4.4 (the Collaborator repository is private, so the
 - Research on running Collaborator's AI on open models hosted by Cloudflare.
 - Done: when the AI model fails, Collaborator shows a plain message, says you were not charged, and gives a code to send to support.
 
+Release 4.4 also reviews, merges and tests [pull request #1733](https://github.com/storybuilder-org/StoryCAD/pull/1733), "Initial Linux and iPadOS support", by Rarisma. It holds the first Linux and iPad builds of StoryCAD. It is still a draft, and both platforms have known gaps; Release 4.5 works on them.
+
 ---
 
 ## What's planned for 4.5
 
-StoryCAD work in Release 4.5 (public issues):
+Release 4.5 is the Linux and iPad release. It starts from the builds in pull request #1733 and aims to close as many of the remaining Linux and iPad issues as it can.
+
+| Issue | What it does |
+|---|---|
+| [#1300](https://github.com/storybuilder-org/StoryCAD/issues/1300) | StoryCAD on Linux |
+| [#1301](https://github.com/storybuilder-org/StoryCAD/issues/1301) | StoryCAD on the iPad (iPadOS) |
+
+Known gaps on Linux, from pull request #1733:
+
+- **Collaborator.** Linux has no app store, so StoryCAD has no way to sell Collaborator there. Today Collaborator says it needs the Microsoft Store or Mac App Store edition. Collaborator is not expected on Linux unless the team finds another way to charge for it.
+- **Printing.** Print saves a PDF instead of opening a print dialog.
+- **One copy at a time.** StoryCAD does not yet stop a second copy from starting, or hand an outline to the copy that is already running.
+- **Samples.** A sample outline opens as a shared copy in the `/tmp` folder, where two users, or two copies of StoryCAD, would use the same file.
+- **Installing.** StoryCAD needs a Linux package. Flatpak, through Flathub, is the recommended route. The package must also supply the WebKitGTK libraries that StoryCAD's Web page loads.
+
+Known gaps on the iPad, from pull request #1733:
+
+- **Typing in rich text.** Typing inside existing text in a rich-text field can insert the text typed so far a second time. Typing on an empty line is fine. The fault looks to be in Uno Platform, the framework StoryCAD is built on.
+- **Toolbar.** The top toolbar draws under the iPad's status bar and can't be tapped.
+- **Printing.** Print and Export as PDF show an error.
+- **Collaborator doesn't open.** It uses a second window, and iPad apps can't create one.
+- **Buying Collaborator.** The goal is to sell Collaborator on the iPad through the Apple App Store. That needs new work: today StoryCAD connects to the App Store only on the Mac.
+
+On Linux, Mac and iPad alike, rich text loaded from a file shows no bold or italic (underline is fine). The formatting is still in the file, and editing and saving keep it.
+
+Release 4.5 also aims to automate StoryCAD's user-interface tests on macOS, the iPad and Linux, in whatever form each platform allows. The team's test runner works only on Windows today. The Mac test plans, for Mac-only behavior and for moving outlines between Windows and the Mac, are run by hand because automating them on the Mac didn't work.
+
+---
+
+## What's planned for 4.6
+
+Release 4.6 is a clean-up release.
+
+StoryCAD work in Release 4.6 (public issues):
 
 | Issue | What it does |
 |---|---|
@@ -66,7 +102,7 @@ StoryCAD work in Release 4.5 (public issues):
 | [#1647](https://github.com/storybuilder-org/StoryCAD/issues/1647) | A tool that lets the team's test scripts drive StoryCAD step by step |
 | [#1392](https://github.com/storybuilder-org/StoryCAD/issues/1392) | Build pipeline: separate secrets for each branch |
 
-Collaborator work in Release 4.5: reorganized automated tests for Collaborator's code.
+Collaborator work in Release 4.6: reorganized automated tests for Collaborator's code.
 
 ---
 
@@ -151,7 +187,8 @@ StoryCAD has an optional AI assistant called **Collaborator**. It is part of Sto
 | All planned releases | <https://github.com/storybuilder-org/StoryCAD/milestones> |
 | What's in 4.3 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/6> |
 | What's in 4.4 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/7> |
-| What's in 4.5 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/8> |
+| What's in 4.5 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/9> |
+| What's in 4.6 specifically | <https://github.com/storybuilder-org/StoryCAD/milestone/8> |
 | File a bug or feature request | <https://github.com/storybuilder-org/StoryCAD/issues/new> |
 | Suggest an idea informally | `#feature-requests` on Discord |
 | Read the current user manual | <https://manual.storybuilder.org/> |
