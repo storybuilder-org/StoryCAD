@@ -44,6 +44,8 @@ Make timed backups - Makes a timed backup every so many minutes.
 
 How often should backups be made? (Minutes) - How many minutes between timed backups, from 1 to 300.
 
+Changes on the Backup tab take effect the next time you start StoryCAD.
+
 Privacy tab:
 
 ![](../media/Preferences-Privacy-Tab.png)
