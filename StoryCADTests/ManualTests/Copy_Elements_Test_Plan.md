@@ -11,6 +11,8 @@
 | File picker | Windows native | macOS native |
 | Keyboard | N/A (no shortcut assigned) | N/A |
 
+**Script**: `StoryCADTests/AutomationScripts/Tools.scs` runs this plan with Tools_Test_Plan.md. It removes "Bob" in CP-005 and copies "Bob" again in CP-007.
+
 **macOS-specific concerns**: File picker for selecting target .stbx file uses platform-native dialog. Verify the dialog opens correctly and filters to .stbx files.
 
 ## Setup
@@ -37,11 +39,11 @@
 2. Click "Browse..." button
    **Expected:** File picker opens filtered to .stbx files
 
-3. Select "CopyTarget.stbx"
-   **Expected:** Path appears in the target field; status shows "Target loaded: [story name]"
+3. Select "CopySource.stbx" (the currently open file) as target
+   **Expected:** Rejected with status "Cannot select current file as target."; the target field stays empty
 
-4. Try selecting "CopySource.stbx" (the currently open file) as target
-   **Expected:** Rejected with status "Cannot select current file as target."
+4. Click "Browse..." again and select "CopyTarget.stbx"
+   **Expected:** Path appears in the target field; status shows "Target loaded: [story name]"
 
 **Pass/Fail:** ______
 
@@ -128,19 +130,19 @@
 
 **Steps:**
 1. Click "Save" (primary button) on the dialog
-   **Expected:** Status shows "Saved: CopyTarget.stbx"; dialog closes
+   **Expected:** Dialog closes; the source outline stays open
 
 2. Open "CopyTarget.stbx" via File > Open
    **Expected:** File opens
 
 3. Verify all copied elements are present in the tree
-   **Expected:** Characters, Setting, Problem, Notes, StoryWorld all present
+   **Expected:** Characters, Setting, Problem, Notes, StoryWorld all present, except the element removed in CP-005
 
 4. Check that copied elements have their data (names, text fields, dropdown selections)
    **Expected:** Data matches the source outline
 
 5. Check StoryWorld has its Physical World entries
-   **Expected:** World entries preserved with content
+   **Expected:** World entries preserved with content. Fails today: the copy has no Physical Worlds entries (#1744)
 
 **Pass/Fail:** ______
 
@@ -152,7 +154,7 @@
 
 **Steps:**
 1. Open the Copy Elements dialog again with CopySource.stbx active
-   **Expected:** Dialog opens with fresh state
+   **Expected:** Dialog opens with an empty target field and empty lists; the Filter keeps its last choice
 
 2. Browse to a target, copy an element
    **Expected:** Element copied to target list

@@ -8,12 +8,12 @@ has_toc: false
 ---
 ## Plotting Aids
 
-The Plotting Aids sub-menu of the Tools menu displays a pull-down sub-menu of tools specific to the process of defining your plot.
+The Plotting Aids sub-menu of the Tools menu holds tools specific to the process of defining your plot.
 
-The Master Plots tool will populate your plot outline with a set of plot points according to a template or master plot outline, or will provide information on commonly recurring plot patterns.
+The Master Plots tool adds a Problem to your outline based on a commonly recurring plot pattern, with notes on that pattern.
 
-The Dramatic Situations tool uses standard dramatic situations to help you beef up the drama in an existing scene, or to add a scene which relies on a particular dramatic situation.
+The Dramatic Situations tool adds a new Problem or Scene based on one of the standard dramatic situations, with the situation's notes. It does not change an existing element.
 
-The Stock Scenes tool provides lists of scenes frequently found in certain plotting situations, or in a particular genre.
+The Stock Scenes tool provides lists of scenes frequently found in certain plotting situations, or in a particular genre, and adds the one you choose as a new Scene.
 
 The [Beat Tree](Beat_Tree.html) window shows the beats of all your Problems together, from the Story Problem down.

@@ -12,11 +12,11 @@ The Copy Elements tool lets you copy story elements from your current outline to
 
 ### Opening the Tool
 
-Select **Tools > Copy Elements** from the menu bar.
+Select **Tools > Copy Elements to Another Outline** from the command bar.
 
 ![Tools menu with Copy Elements option](../media/Copy-Elements-Menu.png)
 
-The Copy Elements dialog will open.
+The dialog opens. Its title names your current outline: Copy Elements from "*your outline*" to Another Outline.
 
 ![Copy Elements dialog](../media/Copy-Elements-Dialog.png)
 
@@ -24,9 +24,11 @@ The Copy Elements dialog will open.
 
 Before you can copy elements, you need to choose which outline will receive the copied elements.
 
-1. Click the **Browse** button at the top of the dialog.
+1. Click the **Browse...** button at the top of the dialog.
 2. Navigate to and select the outline file (.stbx) you want to copy elements into.
-3. The file path will appear in the display area next to the Browse button.
+3. The file path appears in the **Target** box next to the button, and the status line at the bottom says "Target loaded:" and the target story's name.
+
+You cannot choose the outline that is open now; the status line says "Cannot select current file as target."
 
 If you change the target file after copying some elements, the list of copied elements will be cleared so you can start fresh with the new target.
 
@@ -34,15 +36,15 @@ If you change the target file after copying some elements, the list of copied el
 
 The dialog has two main areas:
 
-- **Left pane (Source Elements)**: Shows elements from your current outline, filtered by the selected type.
-- **Right pane (Target Elements)**: Shows elements you have copied during this session.
+- **SOURCE (Current Outline)**, on the left: shows elements from your current outline, filtered by the selected type.
+- **TARGET (Opened File)**, on the right: shows elements you have copied during this session.
 
-Above the panes is a **Filter** dropdown that lets you select which type of element to display in the source list: Character, Setting, Problem, Notes, Web, or StoryWorld.
+Above the panes is a **Filter** dropdown that lets you select which type of element to display in the source list: Character, Setting, StoryWorld, Problem, Notes, or Web.
 
 Between the panes are several buttons:
-- **Right arrow**: Copy selected element to the target list
-- **Left arrow**: Remove selected element from the target list
-- **Up/Down arrows**: Navigate through the source list
+- **Right arrow** (**Copy to target**): copies the selected element to the target list
+- **Left arrow** (**Remove from target (session only)**): removes the selected element from the target list
+- **Up and down arrows** (**Move up**, **Move down**): select the element above or below in the source list
 
 ### Copying Elements
 
@@ -50,7 +52,7 @@ Between the panes are several buttons:
 2. The left pane will show all elements of that type in your current outline.
 3. Select an element you want to copy.
 4. Click the **right arrow** button to copy it to the target.
-5. The copied element will appear in the right pane.
+5. The copied element appears in the right pane, and the status line says "Copied:" and its name.
 
 You can change the filter to copy different types of elements. The target list on the right preserves all elements you have copied during this session, regardless of which filter is currently selected.
 
@@ -74,7 +76,7 @@ When you are finished selecting elements to copy:
 
 ### Viewing Your Results
 
-After saving, you can open the target outline to see your copied elements. The copied elements appear in the Navigation Pane along with any elements that were already in the outline.
+After saving, the dialog closes and your current outline stays open. Open the target outline to see your copied elements. They appear in the Navigation Pane under the story's top node, along with any elements that were already in the outline.
 
 ![Target outline showing copied elements](../media/Copy-Elements-Result.png)
 
@@ -96,7 +98,7 @@ After saving, you can open the target outline to see your copied elements. The c
 
 **Building a series**: If you are writing a series of stories, you can create a "master" outline containing all your recurring characters and settings. Use Copy Elements to bring these elements into each new story in the series.
 
-**StoryWorld limitation**: Each story can have only one StoryWorld element. If the target outline already has a StoryWorld, you cannot copy another one into it.
+**StoryWorld limitation**: Each story can have only one StoryWorld element. If the target outline already has a StoryWorld, you cannot copy another one into it; the status line says "Target already has a StoryWorld. Only one allowed per story."
 
 **Elements are copies**: When you copy an element to another outline, it becomes an independent copy. Changes you make to the original will not affect the copy, and vice versa.
 

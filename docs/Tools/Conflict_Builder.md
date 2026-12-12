@@ -8,9 +8,9 @@ has_toc: false
 ---
 ## Conflict Builder
 
-![](../media/ConflictBuilderDialog.png)
+![](../media/Conflict-Builder-Dialog.png)
 
-The Conflict Builder is a dialog on the Protagonist and Antagonist tabs of the Problem form. It classifies conflicts with two properties, **Category** and **SubCategory**, plus an **Example** list. Choose an example and copy it into the Protagonist Conflict or Antagonist Conflict field.
+The Conflict Builder is a dialog on the Protagonist and Antagonist tabs of the Problem form. Open it with the **Conflict Builder** button on either tab. It classifies conflicts with two lists, **Conflict Categories** and **Subcategories**, plus an **Examples** list. Choose an example and copy it into the Conflict box of the Protagonist or Antagonist tab.
 
 While we often think we'd like to live our lives with a minimum of conflict, we're fascinated by the stuff, and our fiction absolutely depends on it.
 
@@ -22,7 +22,7 @@ There are endless forms of conflict, but there is a literature and practice that
 
 ### How to use it
 
-Open Conflict Builder from either tab. The dialog lists Categories alphabetically. Pick a **Category**, then a **SubCategory**, then an **Example**. **Copy to Protagonist** or **Copy to Antagonist** writes that example into the matching Conflict field on the Problem form.
+Pick a category in **Conflict Categories**, then a subcategory in **Subcategories**, then an example in **Examples**. **Copy to Protagonist** or **Copy to Antagonist** writes that example into the Conflict box of the matching tab, replacing the text already there. **Close** closes the dialog without a change.
 
 Those fields are not the overall problem. They are the pressure point that makes the clash personal to that character. A protagonist in a land dispute (Interest, Ownership of something) and an antagonist who treats the same dispute as family honor (Value, Family) are in the same story but in different conflicts.
 

@@ -169,3 +169,22 @@ How to run locally: build Debug x64, move `StoryCAD/bin/x64/Debug/net10.0-window
 - PR #1677 (Collaborator script and 32 images) merged into `dev` as `c88c3a66`; merge-cleanup done. Issue #1422 is on the Release 4.5 milestone and Project 14.
 - PR #1679 (Collaborator manual pages) is open on branch `issue-1422-collaborator-pages`, CI green, waiting for Terry's merge. After it merges: wiki `log.md` merge entry, sync-state, delete the branch.
 - Next after that: the Release 4.5 plans in C6 (Tools with Copy_Elements, StoryWorld, Preferences with Usage_Statistics, Reports, Beat_Sheet).
+
+## 2026-12-11 (PR 7, Tools with Copy_Elements, E1)
+
+First plan under the new working rules: one full passing run, one separate-agent review (the page comparison), no new runner commands, app faults filed instead of fixed, no Collaborator calls.
+
+- Branch `issue-1422-tools` from `origin/dev` at `296d2360`, created 07:56. `StoryCADTests/AutomationScripts/Tools.scs` covers Tools_Test_Plan.md (TT-001 to TT-004, TT-006 to TT-009) and Copy_Elements_Test_Plan.md (CP-001 to CP-007). Not scripted: TT-005, Search, which is not on the Tools menu; Core-Navigation.scs CN-005 covers it. No runner changes, no C# changes.
+- Sessions: 1.
+- Live runs, all in the VM (`Run-InVM.ps1`):
+  1. Full, 08:04, failed (13). Line 83: `select WoundSummaryCombo "A carjacking"` found no row in the 121-row list; the Flaw Builder dialog stayed open and the 12 later failures followed from it. Changed to type-ahead.
+  2. Full, 08:07, failed (7). Line 158: the Character form opened on the tab used last (Flaw), so `StoryRoleCombo` was not on screen; lines 206 to 243: a ListView is not keyboard-focusable itself; lines 257 and 278 followed from nothing being copied.
+  3. `-From CP-SETUP-1`, 08:11, failed (6). Line 211: Tab and Home from the Filter box selected no source row, so nothing was copied. Changed to `click name:"<row>" pointer` with the main tree collapsed.
+  4. `-From CP-SETUP-1`, 08:15, failed (2). Line 264: the copied Story World has no Physical Worlds entries, an app fault (#1744); the script now checks today's behavior. Line 280: selecting a Filter row failed on the second dialog open; the Filter keeps its last choice, so CP-005 sets it back to Character.
+  5. `-From CP-SETUP-1`, 08:18, failed (1). Line 266: `open-node` on a root row (no Invoke pattern); changed to `click tree`.
+  6. `-From CP-006`, 08:21, passed in 105.1 s. Every statement ran; the screenshots before CP-006 come from runs 2 and 5.
+  7. Full, 2026-12-12 04:18, passed in 127.2 s, no failures (Terry asked for one full run without `-From`, so that every image comes from one passing run).
+- App fault filed: #1744 (Copy Elements drops a StoryWorld's Physical Worlds entries).
+- Manual: 11 pages under `docs/Tools/` changed, 13 images replaced. All 13 images in the PR come from run 7; against the earlier captures, 11 are byte-identical and 2 changed (`Copy-Elements-Result.png`, `Copy-Elements-With-Copied.png`). Renamed to the image standard: `ConflictBuilderDialog.png` to `Conflict-Builder-Dialog.png`, `KeyQuestions.png` to `Key-Questions-Dialog.png`, `NarrativeEditors.png` to `Narrative-Editor-Dialog.png`, `TopicDialog.png` to `Topic-Information-Subtopic.png`. Label check: 30 bold phrases match no XAML label, all dialog buttons built in code, data names (topics, conflict categories) or tip headings. Page comparison (one agent) found mismatches on all 11 pages; the "fix" items are applied, the "decide" items are in the PR body.
+- Lint: `check StoryCADTests` 0 errors.
+- Time: branch created 07:56, branch ready and pushed 08:24 (28 minutes). The session hook refused `gh pr create` because #1422 has no ticked "The design is approved." box; Terry opens the PR.
