@@ -218,4 +218,4 @@ Third plan under the working rules of PR 7.
 - App faults filed: #1752 (Scrivener Reports shows "completed" after a cancelled file picker), #1753 (the dialog does not clear "Print all websites" between openings).
 - Manual: 3 pages under `docs/Reports/` changed (Reports.md unchanged), 2 images replaced. Renamed to the image standard: `Print-Reports-Button-and-Menu-1.png` to `Reports-Menu.png`. Kept as manual captures: `Print-Manager.png`, `Scrivener-Reports-File-Picker.png`, `Scrivener-Reports-Generated-Status-Message.png`, `Scrivener-Binder-with-StoryCAD-Outline.png`, `Scrivener-Split-Screen-with-StoryCAD.png`. Label check: 4 bold phrases match no XAML label, all Confirm and Cancel (button text set in C#). Page comparison (one agent): 12 findings; 9 fixed in the pages or the script, 2 filed as app faults, 1 confirmed the image links.
 - Lint: `check StoryCADTests`, 20 scripts, 0 errors.
-- Time: branch created 06:55, ready and pushed 07:17 (22 minutes). Terry opens the PR.
+- Time: branch created 06:55, ready and pushed 07:16 (21 minutes). Terry opens the PR.
