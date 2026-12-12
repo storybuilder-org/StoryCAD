@@ -78,9 +78,9 @@ can change your answer at any time:
 3. Check or uncheck **Send anonymous usage statistics**.
 4. Click **Save**.
 
-The change takes effect for the next session. Data already sent from earlier
-sessions is not retrieved, but no new data will be sent while the option is
-off.
+If you turn usage statistics on, StoryCAD starts collecting at your next
+session. If you turn it off, it stops at once: the current session is not sent.
+Data already sent from earlier sessions is not retrieved.
 
 ### Why we ask
 

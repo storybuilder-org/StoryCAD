@@ -188,3 +188,19 @@ First plan under the new working rules: one full passing run, one separate-agent
 - Manual: 11 pages under `docs/Tools/` changed, 13 images replaced. All 13 images in the PR come from run 7; against the earlier captures, 11 are byte-identical and 2 changed (`Copy-Elements-Result.png`, `Copy-Elements-With-Copied.png`). Renamed to the image standard: `ConflictBuilderDialog.png` to `Conflict-Builder-Dialog.png`, `KeyQuestions.png` to `Key-Questions-Dialog.png`, `NarrativeEditors.png` to `Narrative-Editor-Dialog.png`, `TopicDialog.png` to `Topic-Information-Subtopic.png`. Label check: 30 bold phrases match no XAML label, all dialog buttons built in code, data names (topics, conflict categories) or tip headings. Page comparison (one agent) found mismatches on all 11 pages; the "fix" items are applied, the "decide" items are in the PR body.
 - Lint: `check StoryCADTests` 0 errors.
 - Time: branch created 07:56, branch ready and pushed 08:24 (28 minutes). The session hook refused `gh pr create` because #1422 has no ticked "The design is approved." box; Terry opens the PR.
+
+## 2026-12-12 (PR 8, Preferences with Usage_Statistics, E1)
+
+Second plan under the working rules of PR 7 (one full passing run, one separate-agent review, no new runner commands, app faults filed, no Collaborator calls).
+
+- Branch `issue-1422-preferences` from `origin/dev` at `cd9b74e6`, created 04:50. `StoryCADTests/AutomationScripts/Preferences.scs` covers Preferences_Test_Plan.md (PF-001 to PF-007 and PF-009 without the restart, folder-picker, browser and NumberBox-limit steps) and the Preferences dialog part of Usage_Statistics_Test_Plan.md (TC-1333-002, 003, 019). No runner changes, no C# changes. Run only in the VM: each Save posts the preferences to the backend when a `.env` is present.
+- Not scripted: PF-003 steps 4 to 6, PF-009 steps 5 to 7, PF-010 and PF-011 (restart); PF-004 step 4 (no runner command reads a NumberBox value); PF-005 step 4 and PF-007 step 2 (folder picker); PF-008 steps 3 and 4 and TC-1333-019 steps 2 to 5 (browser); TC-1333-001 to 003 file checks (`Preferences.json`); TC-1333-004 to 018 (test database).
+- Sessions: 1.
+- Live runs, all in the VM (`Run-InVM.ps1`), all full (no `-From`):
+  1. 04:57, failed (2). Line 37: `PreferencesProjectDirTextBox` is the id of the BrowseTextBox control; its text box takes a derived id at run time, which lint rejects, so the script finds the path boxes by their headers. Line 125: `expect ... text` on the autosave NumberBox read its Name, because a NumberBox has no Value pattern; the limit check (PF-004 step 4) became manual.
+  2. 05:00, passed in 42.1 s.
+  3. 05:06, passed in 40.2 s, after the What's new screenshot left the script (a developer build shows no changelog) and the page changes. All images in the PR come from this run.
+- App fault filed: #1749 (the backend counts as configured when the Doppler fetch fails, so each Save tries MySQL; seen as "Unable to connect to any of the specified MySQL hosts" in every run; nothing left the VM).
+- Manual: 2 pages under `docs/Preferences/` changed, 7 images replaced. Renamed to the image standard: `Prefences-CommandBar-Button-1.png` to `Preferences-Button.png`. Kept as manual captures: `Logs-Folder-Display.png` (File Explorer) and `Preferences-Whats-New-tb.png` (needs a release build). Label check: 13 bold phrases match no XAML label, all emphasis in Usage_Statistics.md. Page comparison (one agent): 11 findings; 8 fixed in the pages, 1 (the What's new image link) dropped when that screenshot left the script, 2 for a decision in the PR body.
+- Lint: `check StoryCADTests`, 19 scripts, 0 errors.
+- Time: branch created 04:50, ready and pushed 05:08 (18 minutes). The session hook refuses `gh pr create` because #1422 has no ticked "The design is approved." box; Terry opens the PR.
