@@ -203,4 +203,4 @@ Second plan under the working rules of PR 7 (one full passing run, one separate-
 - App fault filed: #1749 (the backend counts as configured when the Doppler fetch fails, so each Save tries MySQL; seen as "Unable to connect to any of the specified MySQL hosts" in every run; nothing left the VM).
 - Manual: 2 pages under `docs/Preferences/` changed, 7 images replaced. Renamed to the image standard: `Prefences-CommandBar-Button-1.png` to `Preferences-Button.png`. Kept as manual captures: `Logs-Folder-Display.png` (File Explorer) and `Preferences-Whats-New-tb.png` (needs a release build). Label check: 13 bold phrases match no XAML label, all emphasis in Usage_Statistics.md. Page comparison (one agent): 11 findings; 8 fixed in the pages, 1 (the What's new image link) dropped when that screenshot left the script, 2 for a decision in the PR body.
 - Lint: `check StoryCADTests`, 19 scripts, 0 errors.
-- Time: branch created 04:50, ready and pushed 05:10 (20 minutes).
+- Time: branch created 04:50, ready and pushed 05:08 (18 minutes). The session hook refuses `gh pr create` because #1422 has no ticked "The design is approved." box; Terry opens the PR.
