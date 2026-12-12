@@ -205,6 +205,16 @@ public class AppState
                 return "Mac";
             }
 
+            if (OperatingSystem.IsIOS())
+            {
+                return "iOS";
+            }
+
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                return "Linux";
+            }
+
             return "Unknown";
         }
     }

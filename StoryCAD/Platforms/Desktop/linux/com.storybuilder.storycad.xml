@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- shared-mime-info definition for StoryCAD outlines (.stbx).
+     Install to share/mime/packages/, then run update-mime-database on share/mime. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-storycad">
+    <comment>StoryCAD outline</comment>
+    <!-- An outline is a JSON document, so text tools can still open one. -->
+    <sub-class-of type="application/json"/>
+    <icon name="com.storybuilder.storycad"/>
+    <glob pattern="*.stbx"/>
+  </mime-type>
+</mime-info>

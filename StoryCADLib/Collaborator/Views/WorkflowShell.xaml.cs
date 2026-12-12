@@ -143,18 +143,15 @@ public sealed partial class WorkflowShell : Page
     ///     the bare folder URL is what serves it (StoryCAD #1514). Naming a page here instead
     ///     would pin the link to one topic and go stale as the section is reorganized.
     /// </summary>
-    private void ManualLink_Click(object sender, RoutedEventArgs e)
+    private async void ManualLink_Click(object sender, RoutedEventArgs e)
     {
         var appState = Ioc.Default.GetService<AppState>();
         if (appState == null) return;
 
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = new Uri(new Uri(appState.ManualBaseUrl), "docs/StoryCAD%20Collaborator/").ToString(),
-                UseShellExecute = true
-            });
+            await global::Windows.System.Launcher.LaunchUriAsync(
+                new Uri(new Uri(appState.ManualBaseUrl), "docs/StoryCAD%20Collaborator/"));
         }
         catch (Exception ex)
         {

@@ -32,13 +32,11 @@ public sealed partial class PreferencesInitialization : Page
     }
 
     /// <summary>
-    ///     Opens discord URL in default browser (Via ShellExecute)
+    ///     Opens discord URL in default browser
     /// </summary>
     public void Discord(object sender, RoutedEventArgs e)
     {
-        Process browser = new()
-            { StartInfo = new ProcessStartInfo { FileName = "http://discord.gg/bpCyAQnWCa", UseShellExecute = true } };
-        browser.Start();
+        _ = global::Windows.System.Launcher.LaunchUriAsync(new Uri("http://discord.gg/bpCyAQnWCa"));
     }
 
     /// <summary>

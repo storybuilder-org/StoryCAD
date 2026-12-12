@@ -4,6 +4,9 @@ using StoryCADLib.Services.MacInterop;
 
 namespace StoryCADLib.Services.MacMenuBar;
 
+// The iOS SDK has an ObjCRuntime namespace, which hides the class of the same name on net10.0-ios.
+using ObjCRuntime = StoryCADLib.Services.MacInterop.ObjCRuntime;
+
 /// <summary>
 /// Bridges NSMenuItem target-action callbacks to managed C# delegates.
 /// Dynamically registers an ObjC class at runtime that receives menu item actions

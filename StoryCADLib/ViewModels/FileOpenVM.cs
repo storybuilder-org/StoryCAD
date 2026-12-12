@@ -83,7 +83,19 @@ public class FileOpenVM : ObservableRecipient
 
         //Write to disk
         var filePath = Path.Combine(Path.GetTempPath(), $"{SampleNames[SelectedSampleIndex]}.stbx");
-        await File.WriteAllTextAsync(filePath, content);
+        if (OperatingSystem.IsIOS())
+        {
+            // iPadOS spike: the system purges tmp and there is no save picker to move a sample
+            // elsewhere, so the copy goes to the project folder. A copy that is there already
+            // is opened as it is, so the writer's edits to it stay.
+            Directory.CreateDirectory(_preferences.Model.ProjectDirectory);
+            filePath = Path.Combine(_preferences.Model.ProjectDirectory, $"{SampleNames[SelectedSampleIndex]}.stbx");
+        }
+
+        if (!OperatingSystem.IsIOS() || !File.Exists(filePath))
+        {
+            await File.WriteAllTextAsync(filePath, content);
+        }
 
         //Open sample
         return await OpenOutline(filePath) ? filePath : null;
