@@ -7,15 +7,17 @@
 
 | Feature | Windows | macOS |
 |---------|---------|-------|
-| Print to physical printer | Yes (Windows Print Manager) | No — use PDF export instead |
+| Print to physical printer | Yes (Windows print window) | Yes (macOS print window) |
 | PDF export | Yes (SkiaSharp) | Yes (SkiaSharp) — **primary output method** |
 | Scrivener export | Yes | Yes |
 | File save picker | Windows native | macOS native |
 
 **macOS-specific concerns**:
-- Print to physical printer is Windows-only. The Print button may not appear or should fall back to PDF export on macOS.
+- Print Reports makes a PDF document and shows it in the macOS print window.
 - PDF export uses SkiaSharp on both platforms — verify font rendering and page layout on macOS.
 - Scrivener .scriv project format should work cross-platform.
+
+**Script**: `StoryCADTests/AutomationScripts/Reports.scs` runs this plan. The steps that read a PDF file, print, or need a Scrivener project stay manual; the script header lists them.
 
 ## Setup
 1. Launch StoryCAD
@@ -29,11 +31,11 @@
 **Time:** ~1 minute
 
 **Steps:**
-1. Click Tools > Print Reports (or File > Print Reports if in File menu)
-   **Expected:** Print Reports dialog opens
+1. Click Reports > Print Reports.
+   **Expected:** The Generate Reports dialog opens. The Reports menu also has PDF Reports and Scrivener Reports.
 
 2. Verify report options are displayed
-   **Expected:** Checkboxes/toggles for: Story Overview, Story World, Story Synopsis, Story Problem Structure, and lists (Problems, Characters, Settings, Scenes, Websites)
+   **Expected:** Check boxes for Story Overview, Story Problem Structure, Story Synopsis, Story World, Character Relationships and Include Images Appendix. Tabs for Problems, Characters, Scenes, Settings and Websites.
 
 3. Verify individual element selection lists are available
    **Expected:** Can select specific Problems, Characters, Settings, Scenes for detailed reports
@@ -47,10 +49,10 @@
 **Time:** ~3 minutes
 
 **Steps:**
-1. In the Print Reports dialog, check "Story Overview" and "List of Characters"
+1. Click Reports > PDF Reports. Select Story Overview. On the Characters tab, select "Print a list of all Characters".
    **Expected:** Options selected
 
-2. Select PDF export mode (if a mode selector exists) or click Export/Print
+2. Click Confirm.
    **Expected:** File save picker opens
 
 3. Choose a location and filename (e.g., "TestReport.pdf")
@@ -107,8 +109,8 @@
 1. Select a few report options
    **Expected:** Options selected
 
-2. Click Print (not PDF export)
-   **Expected:** Windows Print Manager dialog opens
+2. Open the dialog with Reports > Print Reports. Click Confirm.
+   **Expected:** The Windows print window opens
 
 3. Select a printer (or "Microsoft Print to PDF")
    **Expected:** Print dialog shows printer options
@@ -116,7 +118,7 @@
 4. Print the report
    **Expected:** Report prints correctly; page breaks are clean
 
-**macOS:** Skip this test — printing is Windows-only. Verify that attempting to print on macOS either falls back to PDF export or shows an appropriate message.
+**macOS:** Do the same steps. The macOS print window opens.
 
 **Pass/Fail:** ______
 
@@ -127,7 +129,7 @@
 **Time:** ~3 minutes
 
 **Steps:**
-1. Click Tools > Scrivener Reports (or the Scrivener option in Print Reports dialog)
+1. Click Reports > Scrivener Reports
    **Expected:** File picker opens for selecting a .scriv project file
 
 2. Select or create a target .scriv project
@@ -157,7 +159,7 @@
 **Time:** ~1 minute
 
 **Steps:**
-1. Create a new story with only a Story Overview (no other elements)
+1. Click File > Open/Create file > Create new outline. Use the Blank Outline template.
    **Expected:** Outline created
 
 2. Open Print Reports and try to export a PDF
@@ -176,11 +178,11 @@
 1. Open the Print Reports dialog
    **Expected:** Dialog opens
 
-2. **Windows**: Verify a "Print" button is visible alongside PDF export
-   **Expected:** Print button present (uses Windows Print Manager via `#if WINDOWS10_0_18362_0_OR_GREATER`)
+2. **Windows**: Open the Reports menu.
+   **Expected:** The menu has Print Reports (Ctrl+P), PDF Reports (Ctrl+Shift+P) and Scrivener Reports (Ctrl+R)
 
-3. **macOS**: Verify the Print button is absent or replaced by PDF export only
-   **Expected:** No Print button; only PDF export available (compile-time conditional excludes Windows print path)
+3. **macOS**: Open the Reports menu.
+   **Expected:** The menu has Print Reports (⌘⇧P), PDF Reports (⌘P) and Scrivener Reports (⌘R). Print Reports opens the macOS print window.
 
 **Pass/Fail:** ______
 

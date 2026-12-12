@@ -204,3 +204,18 @@ Second plan under the working rules of PR 7 (one full passing run, one separate-
 - Manual: 2 pages under `docs/Preferences/` changed, 7 images replaced. Renamed to the image standard: `Prefences-CommandBar-Button-1.png` to `Preferences-Button.png`. Kept as manual captures: `Logs-Folder-Display.png` (File Explorer) and `Preferences-Whats-New-tb.png` (needs a release build). Label check: 13 bold phrases match no XAML label, all emphasis in Usage_Statistics.md. Page comparison (one agent): 11 findings; 8 fixed in the pages, 1 (the What's new image link) dropped when that screenshot left the script, 2 for a decision in the PR body.
 - Lint: `check StoryCADTests`, 19 scripts, 0 errors.
 - Time: branch created 04:50, ready and pushed 05:08 (18 minutes). The session hook refuses `gh pr create` because #1422 has no ticked "The design is approved." box; Terry opens the PR.
+
+## 2026-12-12 (PR 9, Reports, E1)
+
+Third plan under the working rules of PR 7.
+
+- Branch `issue-1422-reports` from `origin/dev` at `878552e4`, created 06:55. `StoryCADTests/AutomationScripts/Reports.scs` covers Reports_Test_Plan.md (RP-001 to RP-005, RP-007 to RP-009 without the PDF reading, printing and macOS steps). No runner changes, no C# changes.
+- Not scripted: reading the PDF files (RP-002 step 4, RP-003 step 3, RP-004 step 3, RP-009 step 3); RP-005 steps 2 to 4 (Windows print window); RP-006 (needs a Scrivener project, which `Run-InVM.ps1 -Assets` cannot stage); RP-003 with two characters (`select` replaces the list selection); RP-008 step 3 (macOS).
+- Sessions: 1.
+- Live runs, all in the VM, all full (no `-From`):
+  1. 07:10, passed in 42.8 s.
+  2. 07:13, passed in 42.3 s, after the page comparison corrected the script comments on which dialog choices persist. All images in the PR come from this run.
+- App faults filed: #1752 (Scrivener Reports shows "completed" after a cancelled file picker), #1753 (the dialog does not clear "Print all websites" between openings).
+- Manual: 3 pages under `docs/Reports/` changed (Reports.md unchanged), 2 images replaced. Renamed to the image standard: `Print-Reports-Button-and-Menu-1.png` to `Reports-Menu.png`. Kept as manual captures: `Print-Manager.png`, `Scrivener-Reports-File-Picker.png`, `Scrivener-Reports-Generated-Status-Message.png`, `Scrivener-Binder-with-StoryCAD-Outline.png`, `Scrivener-Split-Screen-with-StoryCAD.png`. Label check: 4 bold phrases match no XAML label, all Confirm and Cancel (button text set in C#). Page comparison (one agent): 12 findings; 9 fixed in the pages or the script, 2 filed as app faults, 1 confirmed the image links.
+- Lint: `check StoryCADTests`, 20 scripts, 0 errors.
+- Time: branch created 06:55, ready and pushed 07:17 (22 minutes). Terry opens the PR.

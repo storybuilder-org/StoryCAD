@@ -1,0 +1,124 @@
+# Reports_Test_Plan.md as an automation script (#1422). Run with:
+#   StoryCADAutomation run StoryCADTests/AutomationScripts/Reports.scs --window 1036x744 --out automation-output
+# --window is the visible frame at 100% scale (the runner scales it for the display).
+# Hands off the mouse and keyboard while it runs.
+# Manual pages (docs/Reports/): Reports.md, Reports_Menu.md, Print_Reports.md, Scrivener_Reports.md
+# Each screenshot replaces the docs/media image of the same name. Five images stay manual captures:
+#   Print-Manager.png (the Windows print window), Scrivener-Reports-File-Picker.png and
+#   Scrivener-Reports-Generated-Status-Message.png (need a Scrivener project, which the VM run
+#   cannot stage: -Assets copies only .stbx files), Scrivener-Binder-with-StoryCAD-Outline.png and
+#   Scrivener-Split-Screen-with-StoryCAD.png (Scrivener).
+# The Reports menu has Print Reports, PDF Reports and Scrivener Reports. Print Reports and PDF Reports
+#   open the same Generate Reports dialog; Confirm then prints or asks for a PDF file name.
+# Each opening of the dialog clears Story Overview, Story Synopsis, the list boxes and the selections
+#   (PrintReportsDialog.xaml.cs); the other check boxes keep their state until StoryCAD closes.
+# No runner command reads a PDF file or a check box state: the PDF steps check that the export
+#   shows no error. Reading the PDF (RP-002 step 4, RP-003 step 3, RP-004 step 3, RP-009 step 3) is manual.
+# Not scripted: RP-005 steps 2 to 4 (the Windows print window), RP-006 (Scrivener project),
+#   RP-003 with two characters (`select` replaces the selection in a list), RP-008 step 3 (macOS).
+script "Reports"
+
+step "Setup: open the Danger Calls sample"
+launch
+click SampleOutlinesNavItem
+select FileOpenSamplesList "Danger Calls"
+click PrimaryButton                       # "Open sample"
+wait TitleTextBox                         # the open ends by selecting the root; wait for it
+expect tree contains "Danger Calls/Characters/Leonard Kraskin"
+
+step "RP-001: Reports menu and the Generate Reports dialog"
+click ReportsMenuButton
+expect PrintReportsMenuItem exists        # RP-008 step 2: Print Reports is on the Windows menu
+expect PdfReportsMenuItem exists
+expect ScrivenerReportsMenuItem exists
+screenshot "Reports-Menu.png" of ReportsMenuButton ScrivenerReportsMenuItem margin 8
+press "Escape"
+menu PrintReportsMenuItem
+expect window "Generate Reports"
+expect PrintReportsOverviewCheck exists
+expect PrintReportsStructureCheck exists
+expect PrintReportsSynopsisCheck exists
+expect PrintReportsStoryWorldCheck exists
+expect PrintReportsRelationshipsCheck exists
+expect PrintReportsImagesAppendixCheck exists
+tab PrintReportsCharactersTab
+expect PrintReportsCharacterListCheck exists
+expect PrintReportsCharactersList exists
+tab PrintReportsScenesTab
+expect PrintReportsScenesList exists
+tab PrintReportsSettingsTab
+expect PrintReportsSettingsList exists
+tab PrintReportsWebsitesTab
+expect PrintReportsWebList exists
+tab PrintReportsProblemsTab
+expect PrintReportsProblemsList exists
+screenshot dialog "Generate-Reports-Dialog.png"
+dialog "Generate Reports" click SecondaryButton   # "Cancel"
+expect PrintReportsTabs gone
+
+step "RP-002 and RP-009: PDF of Story Overview and List of Characters"
+menu PdfReportsMenuItem
+toggle PrintReportsOverviewCheck on
+tab PrintReportsCharactersTab
+toggle PrintReportsCharacterListCheck on
+dialog "Generate Reports" click PrimaryButton     # "Confirm"
+save-file-dialog "{scratch}/outlines/RP002_Summary.pdf"
+expect-no name:"PDF export failed"      # the success message carries the scratch path, which
+expect-no name:"Unable to create a PDF document for export."   # exact-text expect cannot match
+
+step "RP-003: PDF of one character and one problem"
+menu PdfReportsMenuItem
+tab PrintReportsCharactersTab              # the dialog opens with Story Overview and the lists clear
+select PrintReportsCharactersList "Leonard Kraskin"
+tab PrintReportsProblemsTab
+select PrintReportsProblemsList "Catching the drug dealer Lacas"
+dialog "Generate Reports" click PrimaryButton
+save-file-dialog "{scratch}/outlines/RP003_Elements.pdf"
+expect-no name:"PDF export failed"
+expect-no name:"Unable to create a PDF document for export."
+
+step "RP-004: PDF of all reports"
+menu PdfReportsMenuItem
+toggle PrintReportsOverviewCheck on
+toggle PrintReportsStructureCheck on
+toggle PrintReportsSynopsisCheck on
+toggle PrintReportsStoryWorldCheck on
+toggle PrintReportsRelationshipsCheck on
+tab PrintReportsProblemsTab
+toggle PrintReportsProblemListCheck on
+toggle PrintReportsSelectAllProblemsCheck on
+tab PrintReportsCharactersTab
+toggle PrintReportsCharacterListCheck on
+toggle PrintReportsSelectAllCharactersCheck on
+tab PrintReportsScenesTab
+toggle PrintReportsSceneListCheck on
+toggle PrintReportsSelectAllScenesCheck on
+tab PrintReportsSettingsTab
+toggle PrintReportsSettingListCheck on
+toggle PrintReportsSelectAllSettingsCheck on
+tab PrintReportsWebsitesTab
+toggle PrintReportsWebListCheck on
+toggle PrintReportsSelectAllWebCheck on
+dialog "Generate Reports" click PrimaryButton
+save-file-dialog "{scratch}/outlines/RP004_All.pdf"
+expect-no name:"PDF export failed"
+expect-no name:"Unable to create a PDF document for export."
+
+step "RP-005: Print Reports opens the dialog (printing is manual)"
+menu PrintReportsMenuItem
+expect window "Generate Reports"
+dialog "Generate Reports" click SecondaryButton   # "Cancel": Confirm opens the Windows print window
+
+step "RP-007: PDF of a new, empty outline"
+menu OpenCreateFileMenuItem
+click CreateNewOutlineNavItem
+set FileOpenProjectNameTextBox "RP007_Empty"
+press "Tab"                               # the name binding updates only when focus leaves the box
+click PrimaryButton                       # "Create outline"
+expect window "StoryCAD - Currently editing RP007_Empty"
+menu PdfReportsMenuItem
+toggle PrintReportsOverviewCheck on
+dialog "Generate Reports" click PrimaryButton
+save-file-dialog "{scratch}/outlines/RP007_Empty.pdf"
+expect-no name:"PDF export failed"
+expect-no name:"Unable to create a PDF document for export."
