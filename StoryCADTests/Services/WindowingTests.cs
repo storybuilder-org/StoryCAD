@@ -336,5 +336,38 @@ namespace StoryCADTests.Services
         }
 
         #endregion
+
+        #region AppendMissingExtension Tests (Linux save picker)
+
+        [TestMethod]
+        public void AppendMissingExtension_WithoutExtension_AddsIt()
+        {
+            Assert.AreEqual("/home/a/report.pdf", Windowing.AppendMissingExtension("/home/a/report", ".pdf"));
+        }
+
+        [TestMethod]
+        public void AppendMissingExtension_WithExtensionInAnyCase_ReturnsPathUnchanged()
+        {
+            Assert.AreEqual("/home/a/report.pdf", Windowing.AppendMissingExtension("/home/a/report.pdf", ".pdf"));
+            Assert.AreEqual("/home/a/REPORT.PDF", Windowing.AppendMissingExtension("/home/a/REPORT.PDF", ".pdf"));
+        }
+
+        [TestMethod]
+        public void AppendMissingExtension_WithOtherExtension_KeepsItAndAddsOurs()
+        {
+            // "Chapter 1.5" is a name with a dot, not a file with a .5 extension.
+            Assert.AreEqual("/home/a/Chapter 1.5.stbeat",
+                Windowing.AppendMissingExtension("/home/a/Chapter 1.5", ".stbeat"));
+        }
+
+        [TestMethod]
+        public void AppendMissingExtension_WithEmptyInput_ReturnsPathUnchanged()
+        {
+            Assert.AreEqual("", Windowing.AppendMissingExtension("", ".pdf"));
+            Assert.IsNull(Windowing.AppendMissingExtension(null, ".pdf"));
+            Assert.AreEqual("/home/a/report", Windowing.AppendMissingExtension("/home/a/report", ""));
+        }
+
+        #endregion
     }
 }

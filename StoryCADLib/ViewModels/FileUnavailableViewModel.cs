@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace StoryCADLib.ViewModels;
 
 /// <summary>
@@ -60,11 +58,7 @@ internal class FileUnavailableViewModel
 
         if (!_appState.Headless)
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = HelpArticleUri.ToString(),
-                UseShellExecute = true
-            });
+            _ = global::Windows.System.Launcher.LaunchUriAsync(HelpArticleUri);
         }
     }
 }

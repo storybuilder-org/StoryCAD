@@ -7,6 +7,9 @@ using StoryCADLib.ViewModels;
 
 namespace StoryCADLib.Services.MacFileAssociation;
 
+// The iOS SDK has an ObjCRuntime namespace, which hides the class of the same name on net10.0-ios.
+using ObjCRuntime = StoryCADLib.Services.MacInterop.ObjCRuntime;
+
 /// <summary>
 /// Receives macOS "Open Documents" Apple Events so that .stbx files double-clicked in
 /// Finder, dropped on the Dock icon, or opened via <c>open foo.stbx</c> are routed into

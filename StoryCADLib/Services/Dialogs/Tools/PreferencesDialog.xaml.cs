@@ -51,9 +51,17 @@ public sealed partial class PreferencesDialog : Page
     /// </summary>
     private void OpenLogFolder(object sender, RoutedEventArgs e)
     {
+        // iPadOS has no shell that opens a folder. Later work: show the folder in the Files app.
+        if (OperatingSystem.IsIOS())
+        {
+            return;
+        }
+
+        // A folder, not a URL, so this stays with the shell (Explorer, Finder, xdg-open).
+        // "logs" is the name LogService writes; the case matters on Linux.
         Process.Start(new ProcessStartInfo
         {
-            FileName = Path.Combine(Ioc.Default.GetRequiredService<AppState>().RootDirectory, "Logs"),
+            FileName = Path.Combine(Ioc.Default.GetRequiredService<AppState>().RootDirectory, "logs"),
             UseShellExecute = true, Verb = "open"
         });
     }
@@ -146,37 +154,40 @@ public sealed partial class PreferencesDialog : Page
     /// </summary>
     private void OpenURL(object sender, RoutedEventArgs e)
     {
-        //Shell execute will just open the app in the default for
-        //That protocol i.e firefox for https:// and spark for mailto://
-        ProcessStartInfo URL = new() { UseShellExecute = true };
+        //The launcher opens the default app for the
+        //protocol i.e firefox for https:// and spark for mailto:
+        string url = null;
 
         //Select URL based on tag of button that was clicked.
         switch ((sender as Button).Tag)
         {
             case "Mail":
-                URL.FileName = "mailto://support@storybuilder.org";
+                url = "mailto:support@storybuilder.org";
                 break;
             case "Discord":
-                URL.FileName = "http://discord.gg/bpCyAQnWCa";
+                url = "http://discord.gg/bpCyAQnWCa";
                 break;
             case "Github":
-                URL.FileName = "https://github.com/storybuilder-org/StoryCAD";
+                url = "https://github.com/storybuilder-org/StoryCAD";
                 break;
             case "FaceBook":
-                URL.FileName = "https://www.facebook.com/StoryCAD";
+                url = "https://www.facebook.com/StoryCAD";
                 break;
             case "Twitter":
-                URL.FileName = "https://twitter.com/StoryCAD";
+                url = "https://twitter.com/StoryCAD";
                 break;
             case "Youtube":
-                URL.FileName = "https://www.youtube.com/@StoryCAD";
+                url = "https://www.youtube.com/@StoryCAD";
                 break;
             case "Website":
-                URL.FileName = "https://storybuilder.org/";
+                url = "https://storybuilder.org/";
                 break;
         }
 
         //Launch relevant app (browser/mail client)
-        Process.Start(URL);
+        if (url != null)
+        {
+            _ = global::Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+        }
     }
 }

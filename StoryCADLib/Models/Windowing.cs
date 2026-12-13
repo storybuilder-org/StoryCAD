@@ -25,6 +25,11 @@ using StoryCADLib.Services.MacInterop;
 
 namespace StoryCADLib.Models;
 
+#if HAS_UNO
+// The iOS SDK has an ObjCRuntime namespace, which hides the class of the same name on net10.0-ios.
+using ObjCRuntime = StoryCADLib.Services.MacInterop.ObjCRuntime;
+#endif
+
 /// <summary>
 /// This class contains window (MainWindow) related items etc.
 /// </summary>
@@ -429,7 +434,9 @@ public class Windowing : ObservableRecipient
 		    {
 			    CommitButtonText = buttonText,
 			    SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+#if !__IOS__ // Not implemented in Uno on iOS (UNO0001).
                 DefaultFileExtension = extension,
+#endif
             };
 
             filePicker.FileTypeChoices.Add("File", new List<string>() {extension });
@@ -447,6 +454,15 @@ public class Windowing : ObservableRecipient
 			}
 
 			logger.Log(LogLevel.Info, $"Picked folder {file.Path}");
+
+			// The Linux (xdg-desktop-portal) save dialog returns the name exactly as typed;
+			// Windows and macOS add the extension themselves. Without this, "report" is
+			// written as a PDF that no file manager recognizes.
+			if (OperatingSystem.IsLinux())
+			{
+				file = await AddMissingExtensionAsync(file, extension, logger);
+			}
+
 			return file;
 		}
 	    catch (Exception e)
@@ -456,6 +472,53 @@ public class Windowing : ObservableRecipient
 		    throw;
 	    }
 
+    }
+
+    /// <summary>
+    /// Returns <paramref name="path"/> with <paramref name="extension"/> (".pdf") added,
+    /// unless it already ends with it (compared without regard to case).
+    /// </summary>
+    internal static string AppendMissingExtension(string path, string extension)
+    {
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(extension) ||
+            path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+
+        return path + extension;
+    }
+
+    private static async Task<StorageFile> AddMissingExtensionAsync(StorageFile file, string extension,
+        ILogService logger)
+    {
+        var picked = file.Path;
+        var wanted = AppendMissingExtension(picked, extension);
+        if (wanted == picked)
+        {
+            return file;
+        }
+
+        // The dialog asked about overwriting the name as typed, not this one, so never
+        // replace an existing file the writer was not asked about. Keep the typed name instead.
+        if (File.Exists(wanted))
+        {
+            logger.Log(LogLevel.Warn, $"{wanted} already exists, saving as {picked} without the extension.");
+            return file;
+        }
+
+        await using (File.Create(wanted))
+        {
+        }
+
+        // Remove the empty placeholder the picker may have created under the typed name.
+        if (File.Exists(picked) && new FileInfo(picked).Length == 0)
+        {
+            File.Delete(picked);
+        }
+
+        logger.Log(LogLevel.Info, $"Added the missing {extension} extension: {wanted}");
+        return await StorageFile.GetFileFromPathAsync(wanted);
     }
 
 	/// <summary>
@@ -610,6 +673,12 @@ public class Windowing : ObservableRecipient
         if (window == null)
         {
             logger.Log(LogLevel.Warn, "SetWindowSize called with null window");
+            return;
+        }
+
+        // iPadOS owns the size and the position of the window (full screen, Split View, Stage Manager).
+        if (OperatingSystem.IsIOS())
+        {
             return;
         }
 
@@ -874,6 +943,12 @@ public class Windowing : ObservableRecipient
         if (window == null)
         {
             logger.Log(LogLevel.Warn, "CenterOnScreen called with null window");
+            return;
+        }
+
+        // iPadOS owns the position of the window. AppWindow.Move there put the content off the screen.
+        if (OperatingSystem.IsIOS())
+        {
             return;
         }
 

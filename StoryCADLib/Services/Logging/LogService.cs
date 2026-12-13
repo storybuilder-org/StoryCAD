@@ -312,6 +312,61 @@ public class LogService : ILogService
         }
     }
 
+    /// <summary>
+    /// Reads one "key : value" or KEY="value" entry out of /proc/cpuinfo or /etc/os-release text.
+    /// </summary>
+    internal static string ReadLinuxInfoValue(string content, string key, char separator)
+    {
+        if (string.IsNullOrEmpty(content))
+        {
+            return "Unknown";
+        }
+
+        foreach (var line in content.Split('\n'))
+        {
+            var split = line.IndexOf(separator);
+            if (split <= 0 || line[..split].Trim() != key)
+            {
+                continue;
+            }
+
+            var value = line[(split + 1)..].Trim().Trim('"');
+            return string.IsNullOrWhiteSpace(value) ? "Unknown" : value;
+        }
+
+        return "Unknown";
+    }
+
+    /// <summary>
+    /// Gets the Linux CPU name (e.g., "AMD Ryzen 7 5800X 8-Core Processor") from /proc/cpuinfo
+    /// </summary>
+    private static string GetLinuxCpuName()
+    {
+        try
+        {
+            return ReadLinuxInfoValue(File.ReadAllText("/proc/cpuinfo"), "model name", ':');
+        }
+        catch
+        {
+            return "Unknown";
+        }
+    }
+
+    /// <summary>
+    /// Gets the Linux distribution name (e.g., "Ubuntu 24.04.1 LTS") from /etc/os-release
+    /// </summary>
+    private static string GetLinuxDistribution()
+    {
+        try
+        {
+            return ReadLinuxInfoValue(File.ReadAllText("/etc/os-release"), "PRETTY_NAME", '=');
+        }
+        catch
+        {
+            return "Unknown";
+        }
+    }
+
 #if WINDOWS
     /// <summary>
     /// Gets the Windows CPU name from registry
@@ -396,6 +451,22 @@ public class LogService : ILogService
                     """;
             }
 #endif
+            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                // The session type and desktop matter on Linux: pickers, scaling and the
+                // WebView behave differently under X11, XWayland and each desktop's portal.
+                var cpuName = GetLinuxCpuName();
+                var distribution = GetLinuxDistribution();
+                var sessionType = Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "Unknown";
+                var desktop = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "Unknown";
+                platformInfo = $"""
+                    CPU Name - {cpuName}
+                    Linux Distribution - {distribution}
+                    Kernel - {Environment.OSVersion.Version}
+                    Session Type - {sessionType}
+                    Desktop - {desktop}
+                    """;
+            }
             else
             {
                 platformInfo = "";

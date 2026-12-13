@@ -154,12 +154,8 @@ public class StoryIO
                 // Open the conversion tool repository if user clicks primary button
                 if (result == ContentDialogResult.Primary)
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName =
-                            "https://github.com/storybuilder-org/StoryCAD-Legacy-STBX-Conversion-Tool/releases/tag/1.0.0",
-                        UseShellExecute = true
-                    });
+                    _ = global::Windows.System.Launcher.LaunchUriAsync(new Uri(
+                        "https://github.com/storybuilder-org/StoryCAD-Legacy-STBX-Conversion-Tool/releases/tag/1.0.0"));
                 }
 
                 return new StoryModel(); // Return empty model

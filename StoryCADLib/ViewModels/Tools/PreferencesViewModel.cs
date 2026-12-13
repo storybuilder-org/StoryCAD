@@ -468,6 +468,14 @@ public class PreferencesViewModel : ObservableValidator
     }
 
     /// <summary>
+    ///     Hides the review link where there is no store to review on (Linux).
+    /// </summary>
+    public Microsoft.UI.Xaml.Visibility AppStoreReviewVisibility =>
+        RatingService.ReviewsSupported
+            ? Microsoft.UI.Xaml.Visibility.Visible
+            : Microsoft.UI.Xaml.Visibility.Collapsed;
+
+    /// <summary>
     ///     Shows the app store rating prompt (Windows Store on Windows, Mac App Store on macOS)
     /// </summary>
     public void ShowRatingPrompt(object sender, RoutedEventArgs e)

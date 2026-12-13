@@ -383,6 +383,32 @@ public class PreferencesViewModelTests
     }
 
     [TestMethod]
+    public void AppStoreReviewVisibility_FollowsReviewsSupported()
+    {
+        // Arrange
+        var vm = Ioc.Default.GetRequiredService<PreferencesViewModel>();
+
+        // Act
+        var visibility = vm.AppStoreReviewVisibility;
+
+        // Assert - Linux has no store to review on, so the link is hidden there only.
+        Assert.AreEqual(!OperatingSystem.IsLinux(), RatingService.ReviewsSupported);
+        Assert.AreEqual(OperatingSystem.IsLinux() ? Visibility.Collapsed : Visibility.Visible, visibility);
+    }
+
+    [TestMethod]
+    public void AskForRatings_OnLinux_ReturnsFalse()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Inconclusive("Linux-only assertion; this run is on another OS.");
+        }
+
+        // Act & Assert - false whatever the usage and review history say
+        Assert.IsFalse(Ioc.Default.GetRequiredService<RatingService>().AskForRatings());
+    }
+
+    [TestMethod]
     public void UsageStatsHelpUrl_WithProductionManual_PointsToDocsPage()
     {
         // Arrange
