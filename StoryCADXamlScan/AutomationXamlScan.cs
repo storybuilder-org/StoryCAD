@@ -5,16 +5,16 @@ namespace StoryCADXamlScan;
 
 /// <summary>
 ///     Static XAML scan of the AutomationProperties annotation convention
-///     (devdocs/automation_naming_convention.md). Parses the convention-scope XAML files as
+///     (the AutomationProperties naming convention). Parses the convention-scope XAML files as
 ///     plain XML: no UI, no UIA, no test framework. Extracted from StoryCADTests'
 ///     AutomationConventionTests for issue #1421 so the convention tests and the
 ///     StoryCADAutomation script linter share one scan; a second copy would drift
-///     (devdocs/issue_1421_dsl_design.md "Script lint as a fitness function").
+///     (the #1421 design "Script lint as a fitness function").
 /// </summary>
 public static class AutomationXamlScan
 {
     /// <summary>
-    ///     Directories that make up the full convention scope (devdocs/automation_naming_convention.md
+    ///     Directories that make up the full convention scope (the AutomationProperties naming convention
     ///     "Scope" section). Scanned recursively at scan time so newly added XAML is caught automatically
     ///     rather than by re-surveying; StoryCADLib/Services/Dialogs recursion also covers its Tools subfolder.
     /// </summary>
@@ -167,7 +167,7 @@ public static class AutomationXamlScan
     /// <summary>
     ///     Every AutomationId occurrence (non-empty value) across all scope files. Consumed by the
     ///     Uniqueness convention test and by the script linter's bare-id validation
-    ///     (devdocs/issue_1421_dsl_design.md "Script lint as a fitness function").
+    ///     (the #1421 design "Script lint as a fitness function").
     /// </summary>
     public static IEnumerable<AutomationIdOccurrence> AutomationIdOccurrences()
     {
@@ -201,7 +201,7 @@ public static class AutomationXamlScan
 
     /// <summary>
     ///     Every user-visible label attribute across all scope files, for the script linter's
-    ///     tab text check (devdocs/issue_1421_dsl_design.md "Script lint as a fitness function")
+    ///     tab text check (the #1421 design "Script lint as a fitness function")
     ///     and the manual label check (#1422). Unlike <see cref="GetAttributeValue" />, conditional
     ///     variants (win:Text, not_win:Text) ARE included: they are the per-platform runtime labels,
     ///     and a label that matches either platform's label is valid. Values that are bindings or

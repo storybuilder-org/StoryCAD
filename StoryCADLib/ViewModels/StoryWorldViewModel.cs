@@ -21,7 +21,7 @@ public partial class StoryWorldViewModel : ObservableRecipient, INavigable, ISav
     private readonly ILogService _logger;
     private readonly AppState _appState;
     // Reserved for future Collaborator AI worldbuilding guidance integration
-    // See Collaborator/devdocs/storyworld-ai-parameters-parking.md
+    // See the Collaborator notes on StoryWorld AI parameters
     #pragma warning disable IDE0052 // Remove unread private members
     private readonly CollaboratorService _collaboratorService;
     #pragma warning restore IDE0052

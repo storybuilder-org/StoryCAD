@@ -2,7 +2,7 @@ namespace StoryCADAutomation.Driver;
 
 /// <summary>
 ///     What "ready" means for a locating operation. Per the design's implicit-wait rule
-///     (devdocs/issue_1421_dsl_design.md "Verb set v1"): readiness, not existence — the target
+///     (the #1421 design "Verb set v1"): readiness, not existence — the target
 ///     must be found AND enabled AND on-screen AND expose the pattern the calling verb needs.
 ///     Existence alone is not readiness; the known flake classes are readiness classes
 ///     (the 2026-06-12 navigation case; collapsed Expanders hiding RichEdit content).

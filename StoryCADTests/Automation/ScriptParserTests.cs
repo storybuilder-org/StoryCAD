@@ -6,7 +6,7 @@ namespace StoryCADTests.Automation;
 
 /// <summary>
 ///     The video statements and their placement rules (#1421 Milestone 5,
-///     devdocs/issue_1421_video_design.md section 6).
+///     the #1421 video design section 6).
 /// </summary>
 [TestClass]
 public class ScriptParserTests

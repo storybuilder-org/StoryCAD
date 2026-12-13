@@ -1,7 +1,7 @@
 namespace StoryCADAutomation.Scripting;
 
 /// <summary>
-///     Verb set v1, exactly the table in devdocs/issue_1421_dsl_design.md. The five expect
+///     Verb set v1, exactly the table in the #1421 design. The five expect
 ///     forms are separate members so the interpreter dispatches one handler per member with
 ///     no re-parsing. Verbs missing during #1422 translation are added here by PR, never as
 ///     per-script workarounds.
@@ -73,7 +73,7 @@ public enum ScriptVerb
     Screenshot,
     ScreenshotDialog,
 
-    // video (#1421 Milestone 5, devdocs/issue_1421_video_design.md)
+    // video (#1421 Milestone 5, the #1421 video design)
     Title,
     Closing,
     ShowImage,

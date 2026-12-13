@@ -2,7 +2,7 @@ namespace StoryCADAutomation.Driver;
 
 /// <summary>
 ///     Launch configuration for <see cref="StoryCADDriver.Launch" />. Defaults follow
-///     devdocs/issue_1421_dsl_design.md: 5 s implicit readiness wait, 1 s expect-no settle
+///     the #1421 design: 5 s implicit readiness wait, 1 s expect-no settle
 ///     window, display expectations asserted at launch (the runner maps a mismatch to exit 3).
 /// </summary>
 public sealed class DriverOptions
@@ -31,7 +31,7 @@ public sealed class DriverOptions
 
     /// <summary>
     ///     How long launch waits for the app's main window. 45 s matches the manual probe
-    ///     (devdocs/tools/uia_header_probe.ps1) which this launch path turns into code.
+    ///     (the #1443 UIA probe script) which this launch path turns into code.
     /// </summary>
     public TimeSpan MainWindowTimeout { get; init; } = TimeSpan.FromSeconds(45);
 

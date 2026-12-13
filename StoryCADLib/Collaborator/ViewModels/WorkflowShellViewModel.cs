@@ -182,7 +182,7 @@ public partial class WorkflowShellViewModel : ObservableRecipient
     /// WorkflowCostTracker and passed across as a plain string — StoryCADLib cannot see
     /// ProxyCostInfo (the dependency runs CollaboratorLib -> StoryCADLib, never back).
     /// Cleared at the start of every run: a stale figure describing the previous run is
-    /// worse than a blank. See devdocs/collaborator_workflow_cost_display_design.md.
+    /// worse than a blank. See the Collaborator cost display design.
     /// </summary>
     private string _costSummary = string.Empty;
     public string CostSummary

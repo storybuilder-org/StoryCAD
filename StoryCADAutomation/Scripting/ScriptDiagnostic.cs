@@ -3,7 +3,7 @@ namespace StoryCADAutomation.Scripting;
 /// <summary>
 ///     Finding severity. Errors fail `check` (the runner's exit 2); warnings are reported and
 ///     pass. The design's lint section fixes which rule carries which severity
-///     (devdocs/issue_1421_dsl_design.md "Script lint as a fitness function").
+///     (the #1421 design "Script lint as a fitness function").
 /// </summary>
 public enum DiagnosticSeverity
 {

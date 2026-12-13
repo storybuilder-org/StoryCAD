@@ -4,7 +4,7 @@ namespace StoryCADAutomation.Interpreting;
 
 /// <summary>
 ///     The per-profile realization choices from the design's "Execution profiles" table
-///     (devdocs/issue_1421_dsl_design.md): click realization, pause factor, assertion failure
+///     (the #1421 design): click realization, pause factor, assertion failure
 ///     handling, narrate rendering, typing speed. Same script, two realizations; the profile is a runner
 ///     flag, never a script statement. <see cref="TestProfile" /> and
 ///     <see cref="PresentationProfile" /> implement it; window sizing stays a runner concern.

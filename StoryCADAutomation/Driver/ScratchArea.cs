@@ -45,7 +45,7 @@ internal sealed class ScratchArea
 
     /// <summary>
     ///     Writes the seeded Preferences.json into the app-data folder. The contents are part
-    ///     of the design, not an implementation detail (devdocs/issue_1421_dsl_design.md
+    ///     of the design, not an implementation detail (the #1421 design
     ///     "Runner", Environment prep; key names are the JsonPropertyName values in
     ///     StoryCADLib/Models/Tools/PreferencesModel.cs). Keys omitted here keep the
     ///     PreferencesModel constructor defaults, because PreferencesIo deserializes over a
@@ -54,7 +54,7 @@ internal sealed class ScratchArea
     /// <param name="storyCADLibVersion">
     ///     Assembly version of the launched StoryCADLib.dll. Must match what AppState.Version
     ///     reports at runtime or the app treats the launch as a version change and shows the
-    ///     changelog dialog (probe precondition, devdocs/tools/uia_header_probe.ps1).
+    ///     changelog dialog (probe precondition, the #1443 UIA probe script).
     /// </param>
     public void SeedPreferences(string storyCADLibVersion)
     {

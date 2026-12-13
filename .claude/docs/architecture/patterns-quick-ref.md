@@ -1,6 +1,6 @@
 # StoryCAD Architectural Patterns - Quick Reference
 
-This document provides a concise overview of all architectural patterns used in StoryCAD. For detailed architecture information, see `/devdocs/StoryCAD_architecture_notes.md`.
+This document provides a concise overview of all architectural patterns used in StoryCAD. For detailed architecture information, see `/.claude/docs/architecture/StoryCAD_architecture_notes.md`.
 
 ---
 
@@ -36,7 +36,7 @@ public partial class CharacterViewModel : ISaveable
 }
 ```
 
-**See Also**: [Full MVVM details](/devdocs/StoryCAD_architecture_notes.md#1-mvvm-model-view-viewmodel)
+**See Also**: [Full MVVM details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#1-mvvm-model-view-viewmodel)
 
 ---
 
@@ -76,7 +76,7 @@ public class CharacterViewModel
 
 **Note**: ViewModels use `Ioc.Default.GetService<T>()` directly. Services use true constructor injection.
 
-**See Also**: [DI details](/devdocs/StoryCAD_architecture_notes.md#2-dependency-injection)
+**See Also**: [DI details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#2-dependency-injection)
 
 ---
 
@@ -106,7 +106,7 @@ using (var serializationLock = new SerializationLock(autoSaveService, backupServ
 - File corruption from simultaneous writes
 - Race conditions between auto-save and manual operations
 
-**See Also**: [SerializationLock details](/devdocs/StoryCAD_architecture_notes.md#3-thread-safety-pattern-serializationlock)
+**See Also**: [SerializationLock details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#3-thread-safety-pattern-serializationlock)
 
 ---
 
@@ -161,7 +161,7 @@ protected override void OnNavigatedFrom(NavigationEventArgs e)
 - ViewModels self-register in pages
 - Clean separation of concerns
 
-**See Also**: [ISaveable details](/devdocs/StoryCAD_architecture_notes.md#4-isaveable-pattern-issue-1100)
+**See Also**: [ISaveable details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#4-isaveable-pattern-issue-1100)
 
 ---
 
@@ -215,7 +215,7 @@ public OperationResult<Guid> AddElement(string parentGuid, StoryItemType type, s
 - Structured error information
 - Clear success/failure indication
 
-**See Also**: [OperationResult details](/devdocs/StoryCAD_architecture_notes.md#5-operationresult-pattern)
+**See Also**: [OperationResult details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#5-operationresult-pattern)
 
 ---
 
@@ -252,7 +252,7 @@ var path = SomeOtherSource.FilePath; // Could be out of sync!
 - Simplifies service interfaces
 - Single source of truth
 
-**See Also**: [StoryDocument details](/devdocs/StoryCAD_architecture_notes.md#6-storydocument-pattern-issue-1100)
+**See Also**: [StoryDocument details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#6-storydocument-pattern-issue-1100)
 
 ---
 
@@ -285,7 +285,7 @@ public class OutlineService
 - Clearer dependencies (explicit parameters)
 - Prevents stale state bugs
 
-**See Also**: [Stateless Services details](/devdocs/StoryCAD_architecture_notes.md#7-stateless-services-pattern)
+**See Also**: [Stateless Services details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#7-stateless-services-pattern)
 
 ---
 
@@ -346,7 +346,7 @@ private void StatusMessageReceived(StatusChangedMessage statusMessage)
 - Easy to test (can verify messages sent)
 - Prevents circular dependencies
 
-**See Also**: [IMessenger details](/devdocs/StoryCAD_architecture_notes.md#8-mvvm-messenger-pattern)
+**See Also**: [IMessenger details](/.claude/docs/architecture/StoryCAD_architecture_notes.md#8-mvvm-messenger-pattern)
 
 ---
 
@@ -415,7 +415,7 @@ public void HandleKeyboardShortcut(KeyboardAccelerator accelerator)
 - `__ANDROID__` - Android (future)
 - `__WASM__` - WebAssembly (future)
 
-**See Also**: [Platform-specific code](/devdocs/StoryCAD_architecture_notes.md#platform-specific-code-patterns)
+**See Also**: [Platform-specific code](/.claude/docs/architecture/StoryCAD_architecture_notes.md#platform-specific-code-patterns)
 
 ---
 
@@ -549,9 +549,9 @@ protected override void OnNavigatedFrom(NavigationEventArgs e)
 
 ## Quick Reference Links
 
-- **Full Architecture**: `/devdocs/StoryCAD_architecture_notes.md`
-- **Testing Guide**: `/devdocs/testing.md`
-- **Coding Standards**: `/devdocs/coding.md`
+- **Full Architecture**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md`
+- **Testing Guide**: `/.claude/docs/architecture/testing-guide.md`
+- **Coding Standards**: `/.claude/docs/architecture/coding-standards.md`
 - **UNO Platform Guide**: `.claude/docs/dependencies/uno-platform-guide.md`
 - **MVVM Toolkit Guide**: `.claude/docs/dependencies/mvvm-toolkit-guide.md`
 - **ViewModel Template**: `.claude/docs/examples/new-viewmodel-template.md`

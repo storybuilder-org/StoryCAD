@@ -6,7 +6,7 @@ namespace StoryCADAutomation.Driver;
 ///     Parses logical chords like "Primary+S" into virtual keys. "Primary" maps to Ctrl on
 ///     this backend and would map to Cmd on a future macOS one; that is why scripts carry
 ///     the logical name and literal "Ctrl+..." is only a lint warning, not an error
-///     (devdocs/issue_1421_dsl_design.md "Pointer and keyboard").
+///     (the #1421 design "Pointer and keyboard").
 /// </summary>
 internal static class KeyChord
 {

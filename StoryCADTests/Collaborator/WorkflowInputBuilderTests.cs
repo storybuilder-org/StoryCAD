@@ -21,7 +21,7 @@ namespace StoryCADTests.Collaborator;
 ///     Issue #260 StoryCAD proposal: the "input" request field, one JSON object built for a
 ///     migrated workflow. FlawBackstory and CharacterBuilder share the character,
 ///     relatedProblems, lists, storyContext shape (see
-///     devdocs/issue_260_json_input_storycad_proposal.md section 2a). SettingBuilder has its
+///     the #260 JSON input proposal section 2a). SettingBuilder has its
 ///     own setting, relatedScenes, lists, storyContext shape.
 /// </summary>
 [TestClass]

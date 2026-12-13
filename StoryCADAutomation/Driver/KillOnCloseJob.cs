@@ -8,7 +8,7 @@ namespace StoryCADAutomation.Driver;
 ///     which suppresses the WER crash dialog for processes in the job). The launched StoryCAD is
 ///     assigned to the job, so even if the runner dies without running teardown, the OS closes
 ///     this handle and kills the app; a crashed child and its Windows Error Reporting dialog
-///     cannot outlive the run (devdocs/issue_1421_dsl_design.md "Runner", Teardown paragraph).
+///     cannot outlive the run (the #1421 design "Runner", Teardown paragraph).
 /// </summary>
 internal sealed class KillOnCloseJob : IDisposable
 {
