@@ -12,6 +12,11 @@ cannot: the Preferences dialog / Init page wiring, the DI registration,
 the `BackendService.SetConnectionString` test-connection path, the
 Shell/App close flow, and the actual stored procedure execution.
 
+**Script**: `StoryCADTests/AutomationScripts/Preferences.scs` runs the
+Preferences dialog part of TC-1333-002, TC-1333-003 and TC-1333-019 with
+Preferences_Test_Plan.md. The `Preferences.json` checks, the first-run page
+and every database test stay manual.
+
 ---
 
 ## Environment Setup
@@ -160,11 +165,11 @@ The client writes `UsageStatsConsent` to its JSON file, sends it as
 
 **Steps:**
 1. Launch StoryCAD with consent currently **off**
-2. Open Tools > Preferences
+2. Click Preferences on the command bar and select the Privacy tab
    **Expected:** Checkbox "Send anonymous usage statistics" is
    unchecked
 
-3. Check it and click OK/Save
+3. Check it and click Save
 4. Inspect `Preferences.json`
    **Expected:** `UsageStatsConsent: true`, `UsageId` is a fresh GUID
 
@@ -208,7 +213,8 @@ fresh one
   separate set and won't match.
 
 **Steps:**
-1. In StoryCAD, open Tools > Preferences. Ensure the "Send anonymous
+1. In StoryCAD, click Preferences on the command bar and select the
+   Privacy tab. Ensure the "Send anonymous
    usage statistics" checkbox is checked.
 2. Click Save. This triggers `BackendService.PostPreferences`
    directly (see naming-map note: it sends `usage_stats=true`, which
@@ -623,17 +629,18 @@ body purges aged rows as designed.
 this test, but this keeps the checkbox next to the link interactive).
 
 **Steps:**
-1. Open Tools > Preferences
-2. Ensure "Use Beta Documentation" is OFF; hover the "Learn what's
-   collected" link next to the "Send anonymous usage statistics"
-   checkbox
+1. Click Preferences on the command bar
+2. On the Other tab, ensure "Use beta documentation" is OFF. On the
+   Privacy tab, hover the "?" button (tooltip "Learn what's collected")
+   next to the "Send anonymous usage statistics" checkbox
    **Expected:** URL tooltip is
-   `https://manual.storybuilder.org/Preferences/Usage_Statistics.html`
+   `https://manual.storybuilder.org/docs/Preferences/Usage_Statistics.html`
 
-3. Check "Use Beta Documentation" (do not close the dialog)
+3. On the Other tab, check "Use beta documentation" (do not close the
+   dialog), then go back to the Privacy tab
 4. Re-hover the same link
    **Expected:** URL tooltip is now
-   `https://beta.manual.storybuilder.org/Preferences/Usage_Statistics.html`
+   `https://beta.manual.storybuilder.org/docs/Preferences/Usage_Statistics.html`
 
 5. Click the link — verify the browser opens the beta URL
 

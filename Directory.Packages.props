@@ -7,10 +7,10 @@
   -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.SemanticKernel" Version="1.82.0" />
-    <PackageVersion Include="Microsoft.SemanticKernel.Abstractions" Version="1.82.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.SemanticKernel" Version="1.83.0" />
+    <PackageVersion Include="Microsoft.SemanticKernel.Abstractions" Version="1.83.0" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- Before an update: in MessagesClient.cs, OnMessage must operate before the client sends the message. ToDataList() must give the exception data (#1638). -->
     <PackageVersion Include="Elmah.Io.Client" Version="5.3.131" />
@@ -33,6 +33,6 @@
     <PackageVersion Include="FlaUI.UIA3" Version="5.0.0" />
     <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />
-    <PackageVersion Include="Microsoft.TestPlatform.TestHost" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.TestPlatform.TestHost" Version="18.13.0" />
   </ItemGroup>
 </Project>

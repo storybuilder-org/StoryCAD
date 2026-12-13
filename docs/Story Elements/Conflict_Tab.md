@@ -2,12 +2,11 @@
 title: Conflict Tab
 layout: default
 nav_enabled: true
-nav_order: 59
+nav_order: 60
 parent: Scene Form
 has_toc: false
 ---
 ### Conflict Tab
-Conflict Tab
 
 The Conflict tab helps define the drama in a scene.
 
@@ -30,5 +29,5 @@ The nature of the resistance to the Protagonist's goal.
 Outcome
 The result of the scene, from the Protagonist's point of view.  Most scenes should end in a disaster or failure to reach the scene's goal, lest the story end too easily.
 
-The Dramatic Situations tool on the Plotting Aids sub‑  menu of the Tools  menu can help to define a scene's conflict, and works with the Conflict tab.
+The Dramatic Situations tool (Tools > Plotting Aids > Dramatic Situations) can give you ideas for a scene's conflict, but it doesn't fill in the Conflict tab. Its **Copy as problem** button adds a new Problem, and **Copy as scene** adds a new Scene. See [Dramatic Situations](../Tools/Dramatic_Situations.html).
 

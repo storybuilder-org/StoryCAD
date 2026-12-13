@@ -138,6 +138,8 @@ public class CollaboratorService
             var settings = _collaboratorInterface.GetSettings() ?? CollaboratorSettings.Default;
             settings.ShowCostDetails = _preferenceService.Model.ShowCollaboratorCost;
             settings.Terseness = _preferenceService.Model.CollaboratorTerseness;
+            settings.FillEveryBeat = _preferenceService.Model.CollaboratorFillEveryBeat;
+            settings.CreateProblems = _preferenceService.Model.CollaboratorCreateProblems;
             _collaboratorInterface.SetSettings(settings);
 
             var filePath = _appState.CurrentDocument?.FilePath ?? string.Empty;

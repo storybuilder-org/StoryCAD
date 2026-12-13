@@ -15,7 +15,7 @@ namespace StoryCADAutomation.Video;
 /// </summary>
 internal static class VideoCommand
 {
-    // Exit codes as in Program (devdocs/issue_1421_dsl_design.md "Runner").
+    // Exit codes as in Program (the #1421 design "Runner").
     private const int Passed = 0;
     private const int StepFailure = 1;
     private const int ScriptError = 2;

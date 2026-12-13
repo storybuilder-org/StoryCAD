@@ -1,7 +1,7 @@
 namespace StoryCADAutomation.Driver;
 
 /// <summary>
-///     The driver seam the interpreter programs against (devdocs/issue_1421_dsl_design.md
+///     The driver seam the interpreter programs against (the #1421 design
 ///     "macOS seam"): methods name intent, parameters are addresses and plain values, and no
 ///     UIA or FlaUI type appears in a signature. A future macOS backend implements this same
 ///     interface; scripts and interpreter don't change. Launching is backend-specific and

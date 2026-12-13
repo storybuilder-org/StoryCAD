@@ -643,4 +643,4 @@ private void OnNameChanged(NameChangedMessage message)
 - **Official Docs**: [https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/](https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/)
 - **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`
 - **ViewModel Template**: `.claude/docs/examples/new-viewmodel-template.md`
-- **Architecture Notes**: `/devdocs/StoryCAD_architecture_notes.md`
+- **Architecture Notes**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md`

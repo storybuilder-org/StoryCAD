@@ -1696,6 +1696,50 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
     }
 
     /// <summary>
+    /// Gets the writing-craft link and the facts of a beat sheet (issue #1730)
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Gets the writing-craft link and the facts of a beat sheet template.
+                 beatSheetName MUST be a name from GetBeatSheetNames.
+                 Returns (Link, Genres, Focus, Size):
+                 - Link: URL of a page about the structure
+                 - Genres: entries of the Genre list the sheet fits; empty means any genre
+                 - Focus: Plot, Character or Both
+                 - Size: Full (for the Story Problem) or Mini (for a smaller Problem)
+                 Fails for "Custom Beat Sheet" and "Load Custom Beat Sheet from file...".
+                 """)]
+    public OperationResult<(string Link, IEnumerable<string> Genres, string Focus, string Size)> GetBeatSheetFacts(string beatSheetName)
+    {
+        var beatSheet = toolsData.BeatSheetSource.FirstOrDefault(b => b.PlotPatternName == beatSheetName);
+        if (beatSheet == null || string.IsNullOrEmpty(beatSheet.Link))
+            return OperationResult<(string, IEnumerable<string>, string, string)>.Failure($"No beat sheet '{beatSheetName}' found");
+
+        return OperationResult<(string, IEnumerable<string>, string, string)>.Success(
+            (beatSheet.Link, beatSheet.Genres.ToList(), beatSheet.Focus, beatSheet.Size));
+    }
+
+    /// <summary>
+    /// Gets the names of the starred beat sheets (issue #1730)
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Gets the names of the beat sheet templates the user has starred, sorted.
+                 Starred sheets show first in StoryCAD's beat sheet lists, and are the user's preferred sheets.
+                 """)]
+    public OperationResult<IEnumerable<string>> GetStarredBeatSheets()
+    {
+        var preferences = Ioc.Default.GetService<PreferenceService>();
+        var starred = preferences?.Model.StarredBeatSheets ?? new List<string>();
+        var names = toolsData.BeatSheetSource
+            .Where(b => !string.IsNullOrEmpty(b.Link) && starred.Contains(b.PlotPatternName))
+            .Select(b => b.PlotPatternName)
+            .ToList();
+        names.Sort();
+        return OperationResult<IEnumerable<string>>.Success(names);
+    }
+
+    /// <summary>
     /// Applies a beat sheet template to a Problem's structure
     /// </summary>
     [KernelFunction]

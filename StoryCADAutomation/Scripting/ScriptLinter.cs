@@ -4,7 +4,7 @@ namespace StoryCADAutomation.Scripting;
 
 /// <summary>
 ///     The `check` lint, rule for rule the design's "Script lint as a fitness function"
-///     section (devdocs/issue_1421_dsl_design.md). Errors: bare ids missing from the XAML,
+///     section (the #1421 design). Errors: bare ids missing from the XAML,
 ///     runtime-inert ids, menu text paths not in the XAML, unmatched tab text, non-{scratch}-rooted
 ///     dialog paths, malformed chords, one narrate text with two captions. Warnings: name: outside dialog scopes, literal
 ///     platform chords, screenshot names outside the manual image standard. Stated limits, checkable only live: tree node names (runtime outline
@@ -178,7 +178,7 @@ public sealed partial class ScriptLinter
                 {
                     findings.Add(Error(statement,
                         $"AutomationId '{address.Value}' does not exist in the convention-scope XAML " +
-                        "(devdocs/automation_naming_convention.md is the namespace)."));
+                        "(the AutomationProperties naming convention is the namespace)."));
                 }
 
                 break;
@@ -297,7 +297,7 @@ public sealed partial class ScriptLinter
         {
             findings.Add(Warning(statement,
                 $"screenshot name '{name}' does not follow <Area>-<Screen>[-<State>][-Mac].png, hyphenated " +
-                "capitalized words (devdocs/automation_naming_convention.md, Manual image names)."));
+                "capitalized words (the AutomationProperties naming convention, Manual image names)."));
         }
     }
 

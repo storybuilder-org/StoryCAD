@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using StoryCADLib.Models;
+using StoryCADLib.ViewModels;
 using StoryCADLib.Services.Collaborator.Contracts;
 
 namespace StoryCollaborator.Services;
@@ -90,6 +91,31 @@ public sealed class SceneStructureNeighborResolver
                     break;
                 }
             }
+        }
+
+        return owners;
+    }
+
+    /// <summary>
+    /// Collaborator #327: Problems that are not in the trash and that hold <paramref name="sceneGuid"/>
+    /// in StructureElements on no beat.
+    /// </summary>
+    public IReadOnlyList<ProblemModel> FindNoBeatOwners(Guid sceneGuid)
+    {
+        var owners = new List<ProblemModel>();
+        var problemsResult = _api.GetElementsByType(StoryItemType.Problem);
+        if (!problemsResult.IsSuccess || problemsResult.Payload == null)
+            return owners;
+
+        foreach (var problem in problemsResult.Payload.OfType<ProblemModel>())
+        {
+            if (problem.Node != null && StoryNodeItem.RootNodeType(problem.Node) == StoryItemType.TrashCan)
+                continue;
+            if (problem.StructureElements?.Contains(sceneGuid) != true)
+                continue;
+            if (problem.StructureBeats?.Any(b => b.Guid == sceneGuid) == true)
+                continue;
+            owners.Add(problem);
         }
 
         return owners;
@@ -287,8 +313,13 @@ public sealed class SceneStructureNeighborResolver
         }
 
         var status = new List<string>();
-        var owners = FindStructureOwners(scene.Uuid, status, "Scene Builder");
+        var beatOwners = FindStructureOwners(scene.Uuid, status, "Scene Builder");
         var explorerParent = GetExplorerParentProblem(scene);
+        // Collaborator #327 part 10.1: a Scene that no beat holds, under no Problem in the
+        // explorer, belongs to the Problems that hold it on no beat.
+        var owners = beatOwners.Count == 0 && explorerParent == null
+            ? FindNoBeatOwners(scene.Uuid)
+            : beatOwners;
         var overviewStoryProblem = GetOverviewStoryProblemUuid();
         var (state, owner, bail) = ResolveSceneBuilderOwner(owners, explorerParent, overviewStoryProblem);
 
@@ -312,7 +343,7 @@ public sealed class SceneStructureNeighborResolver
         SceneModel? next = null;
         if (owner != null)
         {
-            bool onSheet = owners.Any(o => o.Uuid == owner.Uuid);
+            bool onSheet = beatOwners.Any(o => o.Uuid == owner.Uuid);
             if (onSheet)
             {
                 var neighbors = FindNeighbors(owner, scene.Uuid);

@@ -237,4 +237,71 @@ public class PreferencesIOTests
             await File.WriteAllTextAsync(filePath, json);
         }
     }
+
+    /// <summary>
+    ///     #1730: the starred beat sheets survive a restart.
+    /// </summary>
+    [TestMethod]
+    public async Task StarredBeatSheets_RoundTrip_KeepsNames()
+    {
+        var prefsIo = new PreferencesIo();
+        var expectedModel = new PreferencesModel { StarredBeatSheets = ["Save The Cat", "Story Circle"] };
+
+        await prefsIo.WritePreferences(expectedModel);
+
+        var filePath = Path.Combine(Ioc.Default.GetRequiredService<AppState>().RootDirectory, "Preferences.json");
+        var actual = JsonSerializer.Deserialize<PreferencesModel>(File.ReadAllText(filePath));
+
+        Assert.IsNotNull(actual);
+        CollectionAssert.AreEqual(new[] { "Save The Cat", "Story Circle" }, actual.StarredBeatSheets);
+    }
+
+    /// <summary>
+    ///     #1730: a Preferences.json from before the change has no starred beat sheets.
+    /// </summary>
+    [TestMethod]
+    public void StarredBeatSheets_OldFileWithoutKey_IsEmpty()
+    {
+        var actual = JsonSerializer.Deserialize<PreferencesModel>("{}");
+
+        Assert.IsNotNull(actual);
+        Assert.IsNotNull(actual.StarredBeatSheets);
+        Assert.AreEqual(0, actual.StarredBeatSheets.Count);
+    }
+
+    /// <summary>
+    ///     Collaborator #327 part 9: the two switches of the tree run keep their values.
+    /// </summary>
+    [TestMethod]
+    public async Task CollaboratorSwitches_RoundTrip_KeepValues()
+    {
+        var prefsIo = new PreferencesIo();
+        var expectedModel = new PreferencesModel
+        {
+            CollaboratorFillEveryBeat = false,
+            CollaboratorCreateProblems = false
+        };
+
+        await prefsIo.WritePreferences(expectedModel);
+
+        var filePath = Path.Combine(Ioc.Default.GetRequiredService<AppState>().RootDirectory, "Preferences.json");
+        var actual = JsonSerializer.Deserialize<PreferencesModel>(File.ReadAllText(filePath));
+
+        Assert.IsNotNull(actual);
+        Assert.IsFalse(actual.CollaboratorFillEveryBeat);
+        Assert.IsFalse(actual.CollaboratorCreateProblems);
+    }
+
+    /// <summary>
+    ///     Collaborator #327 part 9: a Preferences.json from before the change has both switches on.
+    /// </summary>
+    [TestMethod]
+    public void CollaboratorSwitches_OldFile_FirstValueTrue()
+    {
+        var actual = JsonSerializer.Deserialize<PreferencesModel>("{}");
+
+        Assert.IsNotNull(actual);
+        Assert.IsTrue(actual.CollaboratorFillEveryBeat);
+        Assert.IsTrue(actual.CollaboratorCreateProblems);
+    }
 }

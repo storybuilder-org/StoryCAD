@@ -29,12 +29,30 @@ We recommend starting with the Story Problem's Structure tab before working on s
 
 ![](../media/Problem-Structure-Tab.png)
 
-Open the Structure tab on any Problem element and select a beat sheet from the dropdown. StoryCAD includes several popular templates:
+Open the Structure tab on any Problem element and select a beat sheet from the dropdown. StoryCAD includes these beat sheets. Each name links to a page about the structure:
 
-- **Save the Cat** (15 beats)
-- **Hero's Journey**
-- **Seven Point Story Structure**
-- And others
+| Beat sheet | Size |
+|------------|------|
+| [Three Act Play](https://www.gutenberg.org/ebooks/1974) | Full |
+| [Seven Point Story Structure](https://writingexcuses.com/writing-excuses-7-41-seven-point-story-structure/) | Full |
+| [Save The Cat](https://savethecat.com/products/books/save-the-cat-the-last-book-on-screenwriting-youll-ever-need) | Full |
+| [W-Diagram](https://archive.org/details/completeguidetow00kubi) | Full |
+| [Hero's Journey](https://www.jcf.org/learn/joseph-campbell-collected-works) | Full |
+| [Story Circle](https://channel101.fandom.com/wiki/Story_Structure_101:_Super_Basic_Shit) | Full |
+| [Freytag's Pyramid](https://archive.org/details/freytagstechniqu00freyuoft) | Full |
+| [Fichtean Curve](https://reedsy.com/blog/guide/story-structure/fichtean-curve/) | Full |
+| [Romancing the Beat](https://gwenhayes.com/book/romancing-the-beat/) | Full |
+| [Mystery Beat Sheet](https://jordynkross.com/demystifying-the-beats/) | Full |
+| [Subplot/Complication Beat Sheet (Mini)](https://writers.com/subplots-in-fiction) | Mini |
+| [Save The Cat (Mini)](https://savethecat.com/get-started) | Mini |
+| [Character Arc (Mini)](https://www.helpingwritersbecomeauthors.com/write-character-arcs/) | Mini |
+| [Romantic Subplot Beat Sheet (Mini)](https://mythicscribes.com/plot/romantic-thread/) | Mini |
+
+The three Mini sheets with no known origin link to a guide on the same kind of structure.
+
+To read about the beat sheet a Problem uses, click **About this beat sheet** beside the dropdown. The page opens in your browser.
+
+**Starring a beat sheet.** If you use some beat sheets more than others, star them. Select the beat sheet on a Problem, then click the star button beside the dropdown. Starred beat sheets move to the top of the dropdown, on the Structure tab and in each column of the Beat Tree window, and stay starred the next time you start StoryCAD. Click the star again to remove it.
 
 When you select a template, its beats load into the left list. Each beat has a title and a description explaining what that moment in the story should accomplish.
 
@@ -106,11 +124,7 @@ Keep these guidelines in mind as you work:
 
 - **A beat sheet is a pattern, not a cage.** Once you choose a beat sheet, you are shaping an aspect of your story's structure. Edit the beats freely to make the template serve your story rather than the other way around.
 
-### The Beat Tree
-
-![](../media/Beat-Tree-Window.png)
-
-**Tools > Beat Tree** opens a window that shows your whole plot at once. Each problem is a column. The Story Problem is first. Each beat is a card, and a line joins a card that holds a sub-problem to that sub-problem's column. Everything you can do on the Structure tab you can do here, in any column, and the two stay in step.
+To see the Structure tab of every Problem side by side, open the [Beat Tree](../Tools/Beat_Tree.html) window.
 
 ### Reports
 

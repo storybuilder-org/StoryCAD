@@ -1,7 +1,7 @@
 namespace StoryCADAutomation.Driver;
 
 /// <summary>
-///     Failure classification per the design's exit-code contract (devdocs/issue_1421_dsl_design.md
+///     Failure classification per the design's exit-code contract (the #1421 design
 ///     "Runner" and "Failure policy"). The driver only classifies; mapping to process exit codes
 ///     belongs to the runner task.
 /// </summary>

@@ -58,8 +58,11 @@ public class PreferencesModel : ObservableObject
         StoreUserGuid = string.Empty;
         StoreActivationPath = string.Empty;
         StarredCollaboratorWorkflows = new List<string>();
+        StarredBeatSheets = new List<string>();
         CollaboratorStarDefaultsApplied = false;
         CollaboratorTerseness = TersenessLevel.Balanced;
+        CollaboratorFillEveryBeat = true;
+        CollaboratorCreateProblems = true;
     }
 
     #endregion
@@ -279,6 +282,22 @@ public class PreferencesModel : ObservableObject
     public TersenessLevel CollaboratorTerseness { get; set; }
 
     /// <summary>
+    ///     Collaborator #327: the switch "Fill every beat" of Collaborator's settings dialog.
+    ///     On by default; a file from before the change has no key and keeps it on.
+    /// </summary>
+    [JsonInclude]
+    [JsonPropertyName("CollaboratorFillEveryBeat")]
+    public bool CollaboratorFillEveryBeat { get; set; }
+
+    /// <summary>
+    ///     Collaborator #327: the switch "Create Problems" of Collaborator's settings dialog.
+    ///     On by default; a file from before the change has no key and keeps it on.
+    /// </summary>
+    [JsonInclude]
+    [JsonPropertyName("CollaboratorCreateProblems")]
+    public bool CollaboratorCreateProblems { get; set; }
+
+    /// <summary>
     ///     Total amount of time StoryCAD has been used/open on the system
     /// </summary>
     [JsonInclude]
@@ -378,6 +397,15 @@ public class PreferencesModel : ObservableObject
     [JsonInclude]
     [JsonPropertyName("HideShellCommandBarOnMac")]
     public bool HideShellCommandBarOnMac { get; set; }
+
+    /// <summary>
+    ///     Names of the beat sheets the user has starred (#1730). Starred sheets show first in each
+    ///     Beat Sheet box, and Collaborator prefers them. Names, not indexes, as for the workflow
+    ///     stars. No beat sheet is starred at first; a name that no longer matches a sheet is ignored.
+    /// </summary>
+    [JsonInclude]
+    [JsonPropertyName("StarredBeatSheets")]
+    public List<string> StarredBeatSheets { get; set; }
 
     /// <summary>
     ///     Labels of the Collaborator workflows the user has starred. Starred workflows are

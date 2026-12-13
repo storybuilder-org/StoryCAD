@@ -11,7 +11,7 @@ namespace StoryCADLib.Models.Tools;
 public class ToolsData
 {
     private readonly ILogService _log;
-    public List<PlotPatternModel> BeatSheetSource;
+    public List<BeatSheetModel> BeatSheetSource;
     public SortedDictionary<string, DramaticSituationModel> DramaticSituationsSource;
     public ObservableCollection<string> FemaleFirstNamesSource;
 
@@ -178,17 +178,21 @@ public class ToolsData
         return masterPlots;
     }
 
-    private static List<PlotPatternModel> LoadBeatsheets(ToolsJson toolsData)
+    private static List<BeatSheetModel> LoadBeatsheets(ToolsJson toolsData)
     {
-        var beatSheets = new List<PlotPatternModel>();
+        var beatSheets = new List<BeatSheetModel>();
 
         if (toolsData?.BeatSheets != null)
         {
             foreach (var beat in toolsData.BeatSheets)
             {
-                var beatModel = new PlotPatternModel(beat.Name)
+                var beatModel = new BeatSheetModel(beat.Name)
                 {
-                    PlotPatternNotes = beat.Notes ?? string.Empty
+                    PlotPatternNotes = beat.Notes ?? string.Empty,
+                    Link = beat.Link ?? string.Empty,
+                    Genres = beat.Genres ?? new List<string>(),
+                    Focus = beat.Focus ?? string.Empty,
+                    Size = beat.Size ?? string.Empty
                 };
 
                 if (beat.Scenes != null)

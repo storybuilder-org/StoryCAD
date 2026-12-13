@@ -11,7 +11,7 @@ namespace StoryCADAutomation.Driver;
 ///     process's top-level windows (main window, windowed popups/flyouts, and owned native
 ///     dialogs — Win32 common dialogs run in-process so they share the pid), never at the
 ///     desktop; that rule plus the foreground check is the design's input containment
-///     (devdocs/issue_1421_dsl_design.md "Components").
+///     (the #1421 design "Components").
 /// </summary>
 internal sealed class ElementLocator
 {
@@ -107,7 +107,7 @@ internal sealed class ElementLocator
                 throw new AutomationStepException(
                     $"{target} was not ready for {need} within {timeout.TotalSeconds:0.#}s: {last}. " +
                     "Readiness is found + enabled + on-screen + the pattern the verb needs " +
-                    "(devdocs/issue_1421_dsl_design.md, Verb set v1).");
+                    "(the #1421 design, Verb set v1).");
             }
 
             Thread.Sleep(PollInterval);

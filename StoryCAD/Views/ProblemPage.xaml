@@ -258,7 +258,26 @@
                               MinWidth="240"
                               AutomationProperties.AutomationId="BeatSheetCombo"
                               AutomationProperties.Name="Beat Sheet" />
-                                    <!-- Row 1, Col 1 left empty; Expander chevron will sit at far right -->
+                                    <!-- Row 1, Col 1: star and source link of the Problem's beat sheet (#1730) -->
+                                    <StackPanel Grid.Row="1"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center"
+                                Margin="8,0,0,0">
+                                        <Button Command="{x:Bind BeatSheetsVm.ToggleStarCommand}"
+                                IsEnabled="{x:Bind BeatSheetsVm.CanStar, Mode=OneWay}"
+                                ToolTipService.ToolTip="Show this beat sheet first in the list"
+                                AutomationProperties.AutomationId="BeatSheetStarButton"
+                                AutomationProperties.Name="Star this beat sheet">
+                                            <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                      Glyph="{x:Bind BeatSheetsVm.StarGlyph, Mode=OneWay}" />
+                                        </Button>
+                                        <HyperlinkButton Content="About this beat sheet"
+                                         NavigateUri="{x:Bind BeatSheetsVm.SourceLink, Mode=OneWay}"
+                                         Visibility="{x:Bind BeatSheetsVm.SourceLinkVisibility, Mode=OneWay}"
+                                         AutomationProperties.AutomationId="BeatSheetSourceLinkButton" />
+                                    </StackPanel>
                                 </Grid>
                             </Expander.Header>
 

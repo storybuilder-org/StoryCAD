@@ -3,7 +3,7 @@
 # --window is the visible frame at 100% scale (the runner scales it for the display).
 # Hands off the mouse and keyboard while it runs.
 # Manual pages (docs/Story Elements/): Role_Tab.md, Physical_Tab.md, Problem_Tab.md, Scene_Tab.md,
-#   Setting_Tab.md
+#   Setting_Tab.md, Development_Tab.md, Sequel_Tab.md, Overview_Structure_Tab.md
 # Each screenshot replaces the docs/media image of the same name.
 script "Core Story Elements"
 
@@ -117,7 +117,7 @@ open-node tree "Hamlet/Settings/Castle Elsinore battlements"
 screenshot "Setting-Setting-Tab.png"
 menu CloseStoryMenuItem
 
-step "Manual image: Rocky's Scene tab"
+step "Manual images: Rocky's Scene and Overview tabs"
 menu OpenCreateFileMenuItem
 click SampleOutlinesNavItem
 select FileOpenSamplesList "Rocky"
@@ -125,5 +125,13 @@ click PrimaryButton
 expect TitleTextBox exists
 open-node tree "Rocky/Scenes/Rocky shakes down Fats"
 screenshot "Scene-Scene-Tab.png"
+tab DevelopmentTab
+screenshot "Scene-Development-Tab.png"
+tab SequelTab
+screenshot "Scene-Sequel-Tab.png"
+click tree "Rocky"                        # the root row takes a click, not open-node (#1420)
+wait TitleTextBox
+tab OverviewStructureTab
+screenshot "Overview-Structure-Tab.png"
 menu ExitMenuItem
 expect-exit

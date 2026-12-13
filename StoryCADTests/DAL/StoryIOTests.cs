@@ -35,6 +35,45 @@ public partial class StoryIOTests
         _appState.CurrentDocument = null;
     }
 
+    /// <summary>
+    ///     #1730: an outline saved before the beat sheet change opens with the same beat sheet
+    ///     name, description and beats on each Problem. The beats live in the outline, so a change
+    ///     to Tools.json must not reach them.
+    /// </summary>
+    [TestMethod]
+    public async Task OpenOutline_SavedBeforeChange_SameBeatSheetOnEachProblem()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "StoryCADLib", "StoryCADLib.csproj")))
+            dir = dir.Parent;
+        Assert.IsNotNull(dir, "The StoryCAD repo was not found");
+        var samples = Directory.GetFiles(Path.Combine(dir.FullName, "StoryCADLib", "Assets", "Install", "samples"), "*.stbx");
+        Assert.IsTrue(samples.Length > 0);
+
+        var checkedProblems = 0;
+        foreach (var path in samples)
+        {
+            var raw = JsonNode.Parse(await File.ReadAllTextAsync(path))!["Elements"]!.AsArray()
+                .Where(e => (string)e!["Type"] == "Problem")
+                .ToDictionary(e => Guid.Parse((string)e!["GUID"]!), e => e!);
+
+            var model = await _storyIO.ReadStory(await StorageFile.GetFileFromPathAsync(path));
+
+            foreach (var problem in model.StoryElements.OfType<ProblemModel>())
+            {
+                if (!raw.TryGetValue(problem.Uuid, out var json)) continue;
+                var name = $"{Path.GetFileName(path)}: {problem.Name}";
+                Assert.AreEqual((string)json["StructureTitle"] ?? string.Empty, problem.StructureTitle ?? string.Empty, name);
+                Assert.AreEqual((string)json["StructureDescription"] ?? string.Empty, problem.StructureDescription ?? string.Empty, name);
+                var rawTitles = json["StructureBeats"]?.AsArray().Select(b => (string)b!["Title"]).ToList() ?? new List<string>();
+                CollectionAssert.AreEqual(rawTitles, problem.StructureBeats.Select(b => b.Title).ToList(), name);
+                checkedProblems++;
+            }
+        }
+
+        Assert.IsTrue(checkedProblems > 0);
+    }
+
     [TestMethod]
     public void ReadStory_UpdatesCurrentDocumentFilePath()
     {

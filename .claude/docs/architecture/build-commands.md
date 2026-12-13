@@ -185,8 +185,6 @@ Then use:
 
 ## macOS Build & App Store Submission
 
-For the complete macOS App Store build guide, see **[/devdocs/macos-app-store-build-guide.md](/devdocs/macos-app-store-build-guide.md)**.
-
 ### Quick Reference
 
 Build for macOS (UNO creates .app bundle automatically):

@@ -19,6 +19,8 @@
 - Directory pickers use macOS native dialogs. Verify they work and return valid paths.
 - The "About" tab may show different store links on macOS.
 
+**Script**: `StoryCADTests/AutomationScripts/Preferences.scs` runs this plan with Usage_Statistics_Test_Plan.md, in the automation VM only. The steps that need a restart of StoryCAD, a folder picker or a web browser stay manual; the script header lists them.
+
 ## Setup
 1. Launch StoryCAD
 2. Note current preferences so you can restore them after testing
@@ -35,7 +37,7 @@
    **Expected:** Preferences dialog opens
 
 2. Verify tabs are visible (Account, Save Locations, Backup, Privacy, Other, About, What's new)
-   **Expected:** All tabs display and are clickable
+   **Expected:** All tabs display and are clickable. A developer build (no .env) also has a Dev tab
 
 3. Click through each tab
    **Expected:** Each tab loads its content without errors
@@ -83,7 +85,7 @@
    **Expected:** Selection accepted
 
 3. Save and close Preferences
-   **Expected:** App may prompt for restart or apply immediately
+   **Expected:** No prompt; the status bar shows "Theme will be applied when you restart." Restart StoryCAD for steps 4 to 6
 
 4. Verify the UI reflects the dark theme
    **Expected:** Dark background, light text throughout the app

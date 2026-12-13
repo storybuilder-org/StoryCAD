@@ -4,7 +4,7 @@ namespace StoryCollaborator.Models
 {
     /// <summary>
     /// Session-scoped accumulator behind the Collaborator shell's cost line
-    /// (devdocs/collaborator_workflow_cost_display_design.md sections 5.1, 7, 8).
+    /// (the Collaborator cost display design sections 5.1, 7, 8).
     /// "Session" means one Collaborator session — <see cref="Collaborator.OpenAsync"/>
     /// through <see cref="Collaborator.Close"/> — matching SessionService's scope.
     ///

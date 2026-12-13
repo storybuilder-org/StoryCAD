@@ -6,9 +6,9 @@ nav_order: 75
 parent: Home
 has_toc: false
 ---
-The Preferences Dialog will be displayed when you press the Preferences button on the Menu Bar:
+To open the Preferences dialog, click the Preferences button (the gear) on the command bar, or press Ctrl+, (⌘, on a Mac):
 
-![](../media/Prefences-CommandBar-Button-1.png)
+![](../media/Preferences-Button.png)
 
 The Preferences Dialog contains many options. It’s divided into a series of tabs which group the functions.
 
@@ -36,13 +36,13 @@ Backup tab:
 
 StoryCAD backups are  zip files containing your .stbx outline. 
 
-Automatically Save every - This function will automatically save your story outline every X seconds. It operates exactly as if you’d used File > Save or clicked on the edit button on the status bar.  You’ll see a verification of the save event on the status bar and the edit button will turn green. The interval can be from 15 to 60 seconds.
+Automatically Save every - If the outline has unsaved changes, StoryCAD saves it every so many seconds, just as File > Save does. After each save the edit icon on the status bar turns green. The Autosave icon beside it is green while AutoSave is running. The interval can be from 15 to 60 seconds.
 
 Make a backup of the story when opened - Makes a backup when you open a story
 
 Make timed backups - Makes a timed backup every so many minutes.
 
-How often should backups be made? - How often a timed backup should be made in minutes.
+How often should backups be made? (Minutes) - How many minutes between timed backups, from 1 to 300.
 
 Privacy tab:
 
@@ -50,7 +50,7 @@ Privacy tab:
 
 Send error logs - This option uses a service, elmah.io, which collects error data and provides us with a log which gives us an idea of what happened. This information includes your email so that we can follow up for more information if needed. Your outline data is not retained or forwarded and no information is shared with anyone outside of Team StoryCAD.
 
-Send anonymous usage statistics - Sends the StoryCAD team a small anonymous record of how you use StoryCAD each time you close it. It never includes the content of your outlines. The ? button beside it opens an explanation of what is collected, and [Usage Statistics](Usage_Statistics.html) lists it in full. The change takes effect for your next session.
+Send anonymous usage statistics - Sends the StoryCAD team a small anonymous record of how you use StoryCAD each time you close it. It never includes the content of your outlines. The ? button beside it opens the [Usage Statistics](Usage_Statistics.html) page, which lists everything that is collected. If you turn it on, StoryCAD starts collecting at your next session. If you turn it off, it stops at once: the current session is not sent.
 
 Send me StoryCAD newsletters - Your email address will be subscribed to the StoryCAD newsletter, which is usually sent about once a month.
 
@@ -72,7 +72,7 @@ Show Collaborator - Shows the Collaborator and Buy Credits buttons on the StoryC
 
 Hide in-window toolbar - This box appears only on a Mac. It hides the search and menu buttons inside the StoryCAD window so that you can use the Mac menu bar instead. It takes effect the next time you start StoryCAD.
 
-Preferred Theme - This is the theme that StoryCAD will use. You can select between Light Theme, Dark Theme or to Use System theme, which will match the theme you have set within windows.
+Preferred Theme - This is the theme that StoryCAD will use. You can choose Use system theme, Light Theme or Dark Theme. Use system theme matches the theme you set in Windows.
 
 A theme change takes effect the next time you start StoryCAD. Text in your outline takes the text color of the theme: black in the light theme, light in the dark theme. The outline file does not store a text color for the theme, so text you typed in the dark theme stays readable in the light theme, and the reverse. Earlier versions of StoryCAD could save white text that disappeared on a white background after a theme change; StoryCAD corrects that text when you open the outline.
 
@@ -84,11 +84,11 @@ About tab:
 
 This tab identifies the current version and has links to keep up with StoryCAD on Social Media. You can also review StoryCAD here; additionally, you will also be prompted to review StoryCAD roughly once every six months.
 
-The Open Logs folder button opens the logs folder, which is a subfolder of the installation folder. It contains a list of the most recent log files written by StoryCAD (one file per day.)
+The Open Logs folder button opens the logs folder, which is in StoryCAD's own data folder (the folder that holds your preferences), not the installation folder. It contains a list of the most recent log files written by StoryCAD (one file per day.)
 
 ![](../media/Logs-Folder-Display.png)
 
-These files contain operational logs of StoryCAD sessions and if you’ve enabled exception reporting we may ask you to forward the log relevant to a reported exception, at your discretion.
+These files contain operational logs of StoryCAD sessions and if you have checked Send error logs, we may ask you to send us the log for a reported error, at your discretion.
 
 The Discord server is the community meeting place for StoryCAD users; we urge you to join us.
 

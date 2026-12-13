@@ -1,0 +1,182 @@
+# Preferences_Test_Plan.md and Usage_Statistics_Test_Plan.md as one automation script (#1422). Run with:
+#   StoryCADAutomation run StoryCADTests/AutomationScripts/Preferences.scs --window 1036x744 --out automation-output
+# --window is the visible frame at 100% scale (the runner scales it for the display).
+# Hands off the mouse and keyboard while it runs.
+# Run it only in the automation VM, which has no .env. With a .env, each Save posts the preferences
+#   to the StoryCAD backend (PreferencesViewModel.SaveAsync), and this script saves Preferences.
+# Manual pages (docs/Preferences/): Preferences.md, Usage_Statistics.md
+# Each screenshot replaces the docs/media image of the same name. Two images stay manual captures:
+#   Logs-Folder-Display.png (Open Logs folder opens File Explorer, a window outside StoryCAD) and
+#   Preferences-Whats-New-tb.png (What's new needs a release build to show the changelog).
+# The runner launches StoryCAD without a .env, so StoryCAD is a developer build: the Preferences
+#   dialog has a Dev tab after What's new, and the backend and elmah.io are not configured.
+# No runner command reads the state of a check box or the value of a NumberBox. A check box that persists is shown by
+#   `expect ... enabled` on the control it enables (Autosave), or only in the screenshot.
+# Not scripted: every step that needs a StoryCAD restart (PF-003 steps 4 to 6, PF-009 steps 5 to 7,
+#   PF-010, PF-011), the NumberBox limits (PF-004 step 4), a folder picker (PF-005 step 4, PF-007
+#   step 2), a web browser (PF-008 steps 3 and 4, TC-1333-019 steps 2 to 5), Preferences.json
+#   (TC-1333-001 to 003), or the test database (TC-1333-004 to 018). PF-009 step 4 is macOS only.
+script "Preferences"
+
+step "Setup: open the Danger Calls sample"
+launch
+click SampleOutlinesNavItem
+select FileOpenSamplesList "Danger Calls"
+click PrimaryButton                       # "Open sample"
+wait TitleTextBox                         # the open ends by selecting the root; wait for it
+expect tree contains "Danger Calls/Characters/Leonard Kraskin"
+screenshot "Preferences-Button.png" of ToolsMenuButton HelpButton margin 4
+
+step "PF-001: open Preferences and visit each tab"
+click PreferencesButton
+expect window "Preferences"
+tab PreferencesAccountTab
+expect PreferencesFirstNameTextBox text "Jane"
+expect PreferencesDeleteMyDataButton exists
+screenshot dialog "Preferences-Account-Tab.png"
+tab PreferencesSaveLocationsTab
+expect name:"Project directory:" exists  # PF-007 step 1. The path boxes take their ids at run time,
+expect name:"Backup directory:" exists   #   which lint cannot see, so they are found by their headers
+screenshot dialog "Preferences-Save-Locations-Tab.png"
+tab PreferencesBackupTab
+expect PreferencesAutoSaveCheck exists
+expect PreferencesTimedBackupIntervalNumberBox exists
+screenshot dialog "Preferences-Backup-Tab.png"
+tab PreferencesPrivacyTab
+expect PreferencesUsageStatsCheck exists
+expect PreferencesUsageStatsInfoButton exists   # TC-1333-019 step 2: the "?" link beside the check box
+screenshot dialog "Preferences-Privacy-Tab.png"
+tab PreferencesOtherTab
+expect PreferencesThemeCombo text "Use system theme"
+expect PreferencesSearchEngineCombo text "DuckDuckGo"
+screenshot dialog "Preferences-Other-Tab.png"
+tab PreferencesAboutTab
+expect PreferencesOpenLogsButton exists   # PF-008 step 1
+expect PreferencesContributorsButton exists
+expect PreferencesAppStoreReviewButton exists
+expect PreferencesYoutubeButton exists
+screenshot dialog "Preferences-About-Tab.png"
+tab PreferencesWhatsNewTab                # no screenshot: a developer build shows no changelog here
+dialog "Preferences" click CloseButton    # "Cancel"
+expect StatusMessageText text "Preferences closed"
+
+step "PF-002: user information"
+click PreferencesButton
+tab PreferencesAccountTab
+set PreferencesFirstNameTextBox "Pat"
+press "Tab"                               # a TextBox binding updates only when focus leaves the box
+set PreferencesLastNameTextBox "Tester"
+press "Tab"
+set PreferencesEmailTextBox "pat.tester@example.com"
+press "Tab"
+tab PreferencesPrivacyTab
+toggle PreferencesErrorLogsCheck on
+dialog "Preferences" click PrimaryButton  # "Save"
+expect PreferencesTabs gone
+expect StatusMessageText text "Preferences updated"
+click PreferencesButton
+tab PreferencesAccountTab
+expect PreferencesFirstNameTextBox text "Pat"
+expect PreferencesLastNameTextBox text "Tester"
+expect PreferencesEmailTextBox text "pat.tester@example.com"
+tab PreferencesPrivacyTab
+toggle PreferencesErrorLogsCheck off      # the seeded value again
+dialog "Preferences" click PrimaryButton
+
+step "PF-003: theme"
+click PreferencesButton
+tab PreferencesOtherTab
+select PreferencesThemeCombo "Dark Theme"
+dialog "Preferences" click PrimaryButton
+expect StatusMessageText text "Theme will be applied when you restart."
+click PreferencesButton
+tab PreferencesOtherTab
+expect PreferencesThemeCombo text "Dark Theme"
+select PreferencesThemeCombo "Light Theme"
+expect PreferencesThemeCombo text "Light Theme"
+select PreferencesThemeCombo "Use system theme"
+dialog "Preferences" click PrimaryButton
+expect StatusMessageText text "Theme will be applied when you restart."
+
+step "PF-004: AutoSave"
+click PreferencesButton
+tab PreferencesBackupTab
+expect PreferencesAutoSaveIntervalNumberBox disabled   # Autosave is clear in the seeded preferences
+toggle PreferencesAutoSaveCheck on
+expect PreferencesAutoSaveIntervalNumberBox enabled
+toggle PreferencesAutoSaveCheck off
+expect PreferencesAutoSaveIntervalNumberBox disabled
+toggle PreferencesAutoSaveCheck on
+set PreferencesAutoSaveIntervalNumberBox "15"
+press "Tab"
+dialog "Preferences" click PrimaryButton
+click PreferencesButton
+tab PreferencesBackupTab
+expect PreferencesAutoSaveIntervalNumberBox enabled    # Autosave stayed checked
+toggle PreferencesAutoSaveCheck off       # the seeded value again
+dialog "Preferences" click PrimaryButton
+
+step "PF-005: backup"
+click PreferencesButton
+tab PreferencesBackupTab
+toggle PreferencesBackupOnOpenCheck on
+toggle PreferencesBackupOnOpenCheck off
+toggle PreferencesTimedBackupCheck on
+toggle PreferencesTimedBackupCheck off
+expect PreferencesTimedBackupIntervalNumberBox exists
+dialog "Preferences" click PrimaryButton
+expect StatusMessageText text "Preferences updated"
+
+step "PF-006: search engine"
+click PreferencesButton
+tab PreferencesOtherTab
+select PreferencesSearchEngineCombo "Google"
+dialog "Preferences" click PrimaryButton
+click PreferencesButton
+tab PreferencesOtherTab
+expect PreferencesSearchEngineCombo text "Google"
+select PreferencesSearchEngineCombo "DuckDuckGo"
+dialog "Preferences" click PrimaryButton
+
+step "PF-009: Show Collaborator"
+expect CollaboratorButton exists
+expect BuyCreditsButton exists
+click PreferencesButton
+tab PreferencesOtherTab
+toggle PreferencesShowCollaboratorCheck on
+toggle PreferencesShowCollaboratorCheck off
+dialog "Preferences" click PrimaryButton
+expect PreferencesTabs gone               # no restart prompt
+expect StatusMessageText text "Preferences updated"
+expect CollaboratorButton gone
+expect BuyCreditsButton gone
+click PreferencesButton
+tab PreferencesOtherTab
+toggle PreferencesShowCollaboratorCheck on
+dialog "Preferences" click PrimaryButton
+expect CollaboratorButton exists
+expect BuyCreditsButton exists
+click PreferencesButton
+tab PreferencesOtherTab
+toggle PreferencesShowCollaboratorCheck off
+dialog "Preferences" click CloseButton    # "Cancel"
+expect StatusMessageText text "Preferences closed"
+expect CollaboratorButton exists
+expect BuyCreditsButton exists
+
+step "TC-1333-002: usage statistics check box"
+click PreferencesButton
+tab PreferencesPrivacyTab
+toggle PreferencesUsageStatsCheck on
+dialog "Preferences" click PrimaryButton
+expect StatusMessageText text "Preferences updated"
+click PreferencesButton
+tab PreferencesPrivacyTab
+toggle PreferencesUsageStatsCheck off     # TC-1333-003 then turns it on again
+dialog "Preferences" click PrimaryButton
+click PreferencesButton
+tab PreferencesPrivacyTab
+toggle PreferencesUsageStatsCheck on
+toggle PreferencesUsageStatsCheck off     # the seeded value: no usage statistics at the end of the run
+dialog "Preferences" click PrimaryButton
+expect StatusMessageText text "Preferences updated"

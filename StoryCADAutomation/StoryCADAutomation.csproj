@@ -2,7 +2,7 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <!-- Plain Windows console app, no Uno.Sdk: FlaUI drives UIA3, which is Windows-only.
-             The DSL stays backend-neutral; see devdocs/issue_1421_dsl_design.md "macOS seam". -->
+             The DSL stays backend-neutral; see the #1421 design "macOS seam". -->
         <TargetFramework>net10.0-windows10.0.22621</TargetFramework>
         <!-- The macOS release leg runs `dotnet restore StoryCAD.sln` (build-release.yml "Restore");
              a net*-windows TFM fails that restore with NETSDK1004/NETSDK1100 on non-Windows hosts

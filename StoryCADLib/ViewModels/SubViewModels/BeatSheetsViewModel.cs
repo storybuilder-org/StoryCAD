@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
+using StoryCADLib.DAL;
 using StoryCADLib.Models;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services;
@@ -46,6 +47,7 @@ public class BeatSheetsViewModel : ObservableObject
     private readonly AppState _appState;
     private readonly OutlineService _outlineService;
     private readonly Windowing _windowing;
+    private readonly PreferenceService _preferences;
     private readonly Action _notifyDirty;
 
     private StoryModel _storyModel;
@@ -63,6 +65,7 @@ public class BeatSheetsViewModel : ObservableObject
         _appState = Ioc.Default.GetRequiredService<AppState>();
         _outlineService = Ioc.Default.GetRequiredService<OutlineService>();
         _windowing = Ioc.Default.GetRequiredService<Windowing>();
+        _preferences = Ioc.Default.GetRequiredService<PreferenceService>();
         _notifyDirty = notifyDirty;
 
         ElementList = elementList ?? new StructureElementListViewModel();
@@ -71,7 +74,7 @@ public class BeatSheetsViewModel : ObservableObject
         // Load beat sheet templates
         var toolSource = Ioc.Default.GetRequiredService<ToolsData>();
         var beatSheetNames = new List<string>();
-        BeatSheets = new Dictionary<string, PlotPatternModel>();
+        BeatSheets = new Dictionary<string, BeatSheetModel>();
         foreach (var plot in toolSource.BeatSheetSource)
         {
             beatSheetNames.Add(plot.PlotPatternName);
@@ -83,6 +86,7 @@ public class BeatSheetsViewModel : ObservableObject
         {
             PlotPatternNames.Add(name);
         }
+        OrderPlotPatternNames();
         PlotPatternName = toolSource.MasterPlotsSource[0].PlotPatternName;
 
         StructureBeats = new ObservableCollection<StructureBeat>();
@@ -100,6 +104,7 @@ public class BeatSheetsViewModel : ObservableObject
         MoveUpCommand = new RelayCommand(MoveUp);
         MoveDownCommand = new RelayCommand(MoveDown);
         SaveBeatSheetCommand = new AsyncRelayCommand(SaveBeatSheetAsync);
+        ToggleStarCommand = new AsyncRelayCommand(ToggleStarAsync);
 
         WeakReferenceMessenger.Default.Register<BeatSheetsViewModel, StructureChangedMessage>(
             this, static (r, m) => r.OnStructureChanged(m));
@@ -145,7 +150,7 @@ public class BeatSheetsViewModel : ObservableObject
 
     public readonly ObservableCollection<string> PlotPatternNames;
 
-    public readonly Dictionary<string, PlotPatternModel> BeatSheets;
+    public readonly Dictionary<string, BeatSheetModel> BeatSheets;
 
     // Header of a beat column
 
@@ -293,6 +298,103 @@ public class BeatSheetsViewModel : ObservableObject
 
     #endregion
 
+    #region Stars and source links (#1730)
+
+    private List<string> StarredNames => _preferences.Model.StarredBeatSheets ??= new List<string>();
+
+    private bool IsBeatSheet(string name) =>
+        name != null && BeatSheets.TryGetValue(name, out var sheet) && !string.IsNullOrEmpty(sheet.Link);
+
+    /// <summary>True when the beat sheet of the Problem has a star.</summary>
+    public bool IsStarred => CanStar && StarredNames.Contains(StructureModelTitle);
+
+    /// <summary>True when the name of the Problem's beat sheet is a beat sheet, not a custom item.</summary>
+    public bool CanStar => IsBeatSheet(StructureModelTitle);
+
+    /// <summary>
+    ///     The writing-craft source of the Problem's beat sheet. Found by name, so it works for an
+    ///     outline saved before #1730. Null for a custom item or an unknown name.
+    /// </summary>
+    public Uri SourceLink => IsBeatSheet(StructureModelTitle)
+                             && Uri.TryCreate(BeatSheets[StructureModelTitle].Link, UriKind.Absolute, out var uri)
+        ? uri
+        : null;
+
+    /// <summary>A filled star (E735) when the beat sheet has a star, an empty star (E734) when not.</summary>
+    public string StarGlyph => IsStarred ? "\uE735" : "\uE734";
+
+    /// <summary>Shows the link button only when the beat sheet has a source link.</summary>
+    public Visibility SourceLinkVisibility => SourceLink != null ? Visibility.Visible : Visibility.Collapsed;
+
+    public IAsyncRelayCommand ToggleStarCommand { get; }
+
+    /// <summary>
+    ///     Puts the names in the Beat Sheet box in order: starred beat sheets first, then the rest,
+    ///     each group in the sort order used before #1730. Reorders with Move so the Problem's name
+    ///     never leaves the collection, and holds _isLoading so the box's write-back cannot change
+    ///     the beat sheet.
+    /// </summary>
+    private void OrderPlotPatternNames()
+    {
+        var starred = StarredNames;
+        var sorted = PlotPatternNames.ToList();
+        sorted.Sort();
+        var target = sorted.Where(n => starred.Contains(n) && IsBeatSheet(n))
+            .Concat(sorted.Where(n => !(starred.Contains(n) && IsBeatSheet(n))))
+            .ToList();
+
+        var wasLoading = _isLoading;
+        _isLoading = true;
+        for (var i = 0; i < target.Count; i++)
+        {
+            var from = PlotPatternNames.IndexOf(target[i]);
+            if (from != i)
+                PlotPatternNames.Move(from, i);
+        }
+        ShowSheetNameAgain();
+        _isLoading = wasLoading;
+    }
+
+    private async Task ToggleStarAsync()
+    {
+        if (!CanStar)
+            return;
+
+        var starred = StarredNames;
+        if (!starred.Remove(StructureModelTitle))
+            starred.Add(StructureModelTitle);
+
+        try
+        {
+            await new PreferencesIo().WritePreferences(_preferences.Model);
+        }
+        catch (Exception ex)
+        {
+            // The star stays in memory for this session.
+            _logger.LogException(LogLevel.Warn, ex, "Could not save the starred beat sheets");
+        }
+
+        OrderPlotPatternNames();
+        OnPropertyChanged(nameof(IsStarred));
+        OnPropertyChanged(nameof(StarGlyph));
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(StructureModelTitle))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(IsStarred)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(StarGlyph)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(CanStar)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(SourceLink)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(SourceLinkVisibility)));
+        }
+    }
+
+    #endregion
+
     #region Commands (order matches button layout top to bottom)
 
     public IRelayCommand AssignBeatCommand { get; }
@@ -364,6 +466,7 @@ public class BeatSheetsViewModel : ObservableObject
 
         FillElementsOnNoBeat();
         _isLoading = false;
+        OrderPlotPatternNames();
     }
 
     /// <summary>

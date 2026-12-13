@@ -671,6 +671,42 @@ namespace StoryCollaborator.Workflows
                         }
                     }
                 },
+                // Collaborator #327: Problem Beats on the Story Problem and each Problem below
+                // it, in the Beat Tree window's order. Only the Overview is an input; the tree
+                // run finds the Problems. Each visit is a ProblemBeats request.
+                new Workflow(
+                    label: "BeatTreePlot",
+                    title: "Plot the Beat Tree",
+                    description: "Run Problem Beats on the Story Problem and on each Problem below it, " +
+                                 "with one review at the end.",
+                    explanation: "Starts at the Story Problem and visits each Problem of the beat tree in " +
+                                 "the Beat Tree window's order. Each Problem gets a beat sheet and beats; a " +
+                                 "new Problem it proposes gets its own in the same run. No new Problem is " +
+                                 "proposed below level 3. The two switches in Collaborator's settings say " +
+                                 "whether a beat may get a new Scene or a new Problem. Each Problem is one " +
+                                 "paid request.",
+                    workflowIO: new WorkflowIO
+                    {
+                        RequiredInputs = new List<ElementRequirement>
+                        {
+                            new ElementRequirement
+                            {
+                                ElementType = StoryItemType.StoryOverview,
+                                ElementLabel = "Overview",
+                                RequiredProperties = new List<PropertySpec>(),
+                                CreateIfMissing = false
+                            }
+                        },
+                        OptionalInputs = new List<ElementRequirement>(),
+                        Outputs = new List<ElementOutput>()
+                    })
+                {
+                    PrimaryElementType = StoryItemType.Problem,
+                    RunsBeatTree = true,
+                    // The rows a tree run makes are planned with every live Scene as a candidate,
+                    // as Problem Beats plans them, so Accept plans them the same way.
+                    OffersPlacedScenes = true
+                },
                 // === Character Workflows ===
                 // #244 CharacterBuilder: sheet then plot function in one pass.
                 // Absorbs #182 DefineCharacter and #183 StoryFunction.

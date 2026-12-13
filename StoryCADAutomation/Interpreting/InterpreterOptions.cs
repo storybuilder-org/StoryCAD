@@ -16,6 +16,13 @@ public sealed class InterpreterOptions
     public bool KeepGoing { get; init; }
 
     /// <summary>
+    ///     The step text from <see cref="ScriptInterpreter.FindFromStep" /> (the --from flag). The
+    ///     steps before it still run, because later steps need the app state they build, but
+    ///     they take no screenshots.
+    /// </summary>
+    public string? FromStep { get; init; }
+
+    /// <summary>
     ///     How long close and expect-exit wait for the app process to end. Distinct from the
     ///     driver's element-readiness timeout: shutdown flushes autosave/backup state and the
     ///     job-object teardown is the backstop, not this wait.

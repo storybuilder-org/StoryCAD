@@ -1,0 +1,294 @@
+# Tools_Test_Plan.md and Copy_Elements_Test_Plan.md as one automation script (#1422). Run with:
+#   StoryCADAutomation run StoryCADTests/AutomationScripts/Tools.scs --window 1036x744 --out automation-output
+# --window is the visible frame at 100% scale (the runner scales it for the display).
+# Hands off the mouse and keyboard while it runs.
+# Manual pages (docs/Tools/): Tools.md, Narrative_Editor.md, Key_Questions.md, Topic_Information.md,
+#   Copy_Elements_to_Another_Outline.md, Plotting_Aids.md, Master_Plots.md, Dramatic_Situations.md,
+#   Stock_Scenes.md, Conflict_Builder.md, Flaw_Builder.md
+# Each screenshot replaces the docs/media image of the same name.
+# Outlines go to {scratch}/outlines, the folder the runner's seeded preferences name.
+# Not scripted: TT-005 (Search is not on the Tools menu; Core-Navigation.scs CN-005 covers it).
+# The Copy Elements dialog title holds quotation marks, which a script string cannot hold, so its
+#   buttons are clicked by id without the dialog scope. Its list rows are clicked by name with the main
+#   tree collapsed, so that only the dialog holds those names.
+script "Tools"
+
+step "Setup: open the Danger Calls sample"
+launch
+click SampleOutlinesNavItem
+select FileOpenSamplesList "Danger Calls"
+click PrimaryButton                       # "Open sample"
+wait TitleTextBox                         # the open ends by selecting the root; wait for it
+expect tree contains "Danger Calls/Characters/Leonard Kraskin"
+
+step "TT-001: Master Plots"
+click tree "Danger Calls"                 # a Tools menu tool adds under the selected node
+menu MasterPlotsMenuItem                  # Tools > Plotting Aids > Master Plots
+expect window "Master plots"
+select MasterPlotsCombo "Quest"
+screenshot dialog "Tools-Master-Plots.png"
+click PrimaryButton                       # "Copy"
+expect tree contains "Danger Calls/Quest" # a one-scene master plot adds one Problem, its text in Notes
+open-node tree "Danger Calls/Quest"
+expect ProblemNameTextBox text "Quest"
+
+step "TT-002: Dramatic Situations"
+open-node tree "Danger Calls/Problems/Catching the drug dealer Lacas"
+menu DramaticSituationsMenuItem           # Tools > Plotting Aids > Dramatic Situations
+expect window "Dramatic situations"
+select DramaticSituationCombo "Deliverance"
+screenshot dialog "Tools-Dramatic-Situations.png"
+click SecondaryButton                     # "Copy as scene"
+expect tree contains "Danger Calls/Problems/Catching the drug dealer Lacas/Deliverance"
+open-node tree "Danger Calls/Problems/Catching the drug dealer Lacas/Deliverance"
+expect SceneNameTextBox text "Deliverance"
+
+step "TT-003: Stock Scenes"
+open-node tree "Danger Calls/Problems/Catching the drug dealer Lacas"
+menu StockScenesMenuItem                  # Tools > Plotting Aids > Stock Scenes
+expect window "Stock scenes"
+select StockScenesCategoryCombo "Chase Scenes"
+select StockScenesSceneList "The chase leads into an ambush"
+screenshot dialog "Tools-Stock-Scenes.png"
+click PrimaryButton                       # "Add Scene"
+expect tree contains "Danger Calls/Problems/Catching the drug dealer Lacas/The chase leads into an ambush"
+
+step "TT-004: Key Questions"
+open-node tree "Danger Calls/Characters/Leonard Kraskin"
+menu KeyQuestionsMenuItem
+expect window "Key questions"
+select KeyQuestionsElementTypeCombo "Character"   # the dialog does not follow the selected node
+expect KeyQuestionsElementTypeCombo text "Character"
+screenshot dialog "Key-Questions-Dialog.png"
+click KeyQuestionsNextButton
+click KeyQuestionsPreviousButton
+select KeyQuestionsElementTypeCombo "Problem"
+expect KeyQuestionsElementTypeCombo text "Problem"
+dialog "Key questions" click CloseButton
+
+step "TT-006: Trait Builder and Flaw Builder"
+open-node tree "Danger Calls/Characters/Leonard Kraskin"
+tab OuterTraitsTab
+click TraitBuilderButton pointer          # pointer input: no keyboard focus ring in the dialog
+expect window "Trait builder"
+select TraitCategoryCombo "Behaviors"
+focus TraitExampleCombo
+type "(Behavior): Amiable"                # type-ahead: the example list has 157 rows
+expect TraitExampleCombo text "(Behavior): Amiable"
+click PrimaryButton                       # "Copy trait"
+select TraitsList "(Behavior): Amiable"   # the trait is in the character's list
+tab FlawTab
+click FlawBuilderButton pointer
+expect window "Flaw Builder"
+select WoundCategoryCombo "Crime and Victimization"
+focus WoundSummaryCombo
+type "A carjacking"                       # type-ahead: a direct select does not find the row in the 121-row list
+expect WoundSummaryCombo text "A carjacking"
+screenshot dialog "Flaw-Builder.png"
+click PrimaryButton                       # "Copy flaw example"
+expect FlawRichEdit text "A carjacking"
+
+step "TT-007: Conflict Builder"
+open-node tree "Danger Calls/Problems/Catching the drug dealer Lacas"
+tab ProtagonistTab
+click ProtagonistConflictBuilderButton pointer
+expect window "Conflict builder"
+select ConflictCategoryCombo "Structural"
+select ConflictSubCategoryCombo "External changes (drought, flood, need to migrate, etc.)"
+select ConflictExampleCombo "A hurricane's bearing down on your town"
+screenshot dialog "Conflict-Builder-Dialog.png"
+click PrimaryButton                       # "Copy to Protagonist"
+expect ProtagonistConflictRichEdit text "A hurricane's bearing down on your town"
+
+step "TT-008: Narrative Editor"
+collapse tree "Danger Calls/Problems"     # only the editor's own tree then holds the scene rows
+menu OpenNarrativeEditorMenuItem
+expect window "Narrative Editor"
+click name:"The chase leads into an ambush" pointer   # the editor selects a row on a pointer tap
+click NarrativeAddSceneButton
+click NarrativeAddAllUnusedScenesButton   # Deliverance and the sample's other unused scenes
+screenshot dialog "Narrative-Editor-Dialog.png"
+dialog "Narrative Editor" click PrimaryButton   # "Done"
+select ViewSelectorCombo "Story Narrator View"
+expect tree contains "Narrative View/The chase leads into an ambush"
+expect tree contains "Narrative View/Deliverance"
+select ViewSelectorCombo "Story Explorer View"
+expect tree contains "Danger Calls/Characters/Leonard Kraskin"
+
+step "TT-009: Topic Information"
+menu TopicInformationMenuItem
+expect window "Topic Information"
+select TopicsCombo "Aspects of a Crime"
+expect TopicsSubTopicTextBox text "The Crime Itself"
+screenshot dialog "Topic-Information.png"
+click TopicsNextButton
+expect TopicsSubTopicTextBox text "Scene of the Crime"
+screenshot dialog "Topic-Information-Subtopic.png"
+click TopicsPreviousButton
+expect TopicsSubTopicTextBox text "The Crime Itself"
+dialog "Topic Information" click CloseButton   # "Done"
+
+step "CP-SETUP-1: create CopyTarget"
+menu OpenCreateFileMenuItem
+click CreateNewOutlineNavItem
+set FileOpenProjectNameTextBox "CopyTarget"
+press "Tab"                               # the name binding updates only when focus leaves the box
+click PrimaryButton                       # "Create outline" writes the file at once
+dialog "Save changes?" click name:"No"    # the changed Danger Calls sample is not saved
+expect window "StoryCAD - Currently editing CopyTarget"
+set TitleTextBox "Copy Target"
+press "Tab"
+expect tree contains "Copy Target"
+press "Primary+S"
+
+step "CP-SETUP-2: create CopySource"
+menu OpenCreateFileMenuItem
+click CreateNewOutlineNavItem
+set FileOpenProjectNameTextBox "CopySource"
+press "Tab"
+click PrimaryButton
+expect window "StoryCAD - Currently editing CopySource"
+set TitleTextBox "Copy Source"
+press "Tab"
+expect tree contains "Copy Source"
+click tree "Copy Source"
+menu AddCharacterMenuItem
+open-node tree "Copy Source/New Character"
+set CharacterNameTextBox "Alice"
+expect tree contains "Copy Source/Alice"
+tab RoleTab                               # a Character form opens on the tab used last
+select StoryRoleCombo "Major Role"        # data that CP-006 checks in the target
+click tree "Copy Source"
+menu AddCharacterMenuItem
+open-node tree "Copy Source/New Character"
+set CharacterNameTextBox "Bob"
+expect tree contains "Copy Source/Bob"
+click tree "Copy Source"
+menu AddProblemMenuItem
+open-node tree "Copy Source/New Problem"
+set ProblemNameTextBox "Main Problem"
+expect tree contains "Copy Source/Main Problem"
+click tree "Copy Source"
+menu AddSettingMenuItem
+open-node tree "Copy Source/New Setting"
+set SettingNameTextBox "Harbor Town"
+expect tree contains "Copy Source/Harbor Town"
+click tree "Copy Source"
+menu AddStoryWorldMenuItem
+open-node tree "Copy Source/Story World"
+tab PhysicalWorldsTab
+click AddWorldButton
+set PhysicalWorldNameTextBox "Northern Isles"
+press "Tab"
+expect PhysicalWorldNameTextBox text "Northern Isles"
+click tree "Copy Source"
+menu AddNotesNodeMenuItem
+open-node tree "Copy Source/New Note"
+set FolderNameTextBox "Research Notes"
+expect tree contains "Copy Source/Research Notes"
+press "Primary+S"
+expect window "StoryCAD - Currently editing CopySource"
+
+step "CP-001: Open Dialog and Browse for Target"
+collapse tree "Copy Source"               # the dialog's rows are then the only ones with these names
+click ToolsMenuButton
+screenshot "Copy-Elements-Menu.png"
+press "Escape"
+menu CopyElementsToAnotherOutlineMenuItem
+expect name:"Select a filter type and browse for a target outline." exists
+screenshot dialog "Copy-Elements-Dialog.png"
+click CopyElementsBrowseButton
+open-file-dialog "{scratch}/outlines/CopySource.stbx"   # the open outline itself
+expect name:"Cannot select current file as target." exists
+click CopyElementsBrowseButton
+open-file-dialog "{scratch}/outlines/CopyTarget.stbx"
+expect name:"Target loaded: Copy Target" exists
+
+step "CP-002: Filter and Copy a Character"
+select CopyElementsFilterCombo "Character"
+click name:"Alice" pointer                # a row: the main tree is collapsed, so only the dialog holds the name
+click CopyElementsCopyButton
+expect name:"Copied: Alice" exists
+click name:"Bob" pointer
+click CopyElementsCopyButton
+expect name:"Copied: Bob" exists
+
+step "CP-003: Filter by Different Types"
+select CopyElementsFilterCombo "Setting"
+click name:"Harbor Town" pointer
+click CopyElementsCopyButton
+expect name:"Copied: Harbor Town" exists
+select CopyElementsFilterCombo "Problem"
+click name:"Main Problem" pointer
+click CopyElementsCopyButton
+expect name:"Copied: Main Problem" exists
+select CopyElementsFilterCombo "Notes"
+click name:"Research Notes" pointer
+click CopyElementsCopyButton
+expect name:"Copied: Research Notes" exists
+
+step "CP-004: Copy StoryWorld Element"
+select CopyElementsFilterCombo "StoryWorld"
+click name:"Story World" pointer
+click CopyElementsCopyButton
+expect name:"Copied: Story World" exists
+click CopyElementsCopyButton
+expect name:"Target already has a StoryWorld. Only one allowed per story." exists
+screenshot dialog "Copy-Elements-With-Copied.png"
+
+step "CP-005: Remove a Copied Element"
+select CopyElementsFilterCombo "Setting"  # the source list then holds no Bob
+click name:"Bob" pointer                  # the row in the target list
+click CopyElementsRemoveButton
+expect name:"Removed: Bob" exists
+select CopyElementsFilterCombo "Character"   # the next open keeps this choice; CP-007 needs it
+
+step "CP-006: Save and Verify Target File"
+click PrimaryButton                       # "Save"
+expect window "StoryCAD - Currently editing CopySource"
+menu OpenCreateFileMenuItem
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CopyTarget.stbx"
+dialog "Save changes?" click name:"No" if-shown
+expect window "StoryCAD - Currently editing CopyTarget"
+expect tree contains "Copy Target/Alice"
+expect tree contains "Copy Target/Harbor Town"
+expect tree contains "Copy Target/Main Problem"
+expect tree contains "Copy Target/Research Notes"
+expect tree contains "Copy Target/Story World"
+expect-no tree "Copy Target/Bob"
+open-node tree "Copy Target/Alice"
+tab RoleTab
+expect StoryRoleCombo text "Major Role"
+open-node tree "Copy Target/Story World"
+tab PhysicalWorldsTab
+expect PhysicalWorldNameTextBox text ""  # #1744: the copy drops the Physical Worlds entries; the plan expects "Northern Isles"
+click tree "Copy Target"                 # a root row takes a click, not open-node
+screenshot "Copy-Elements-Result.png"
+
+step "CP-007: Cancel Without Saving"
+menu OpenCreateFileMenuItem
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CopySource.stbx"
+dialog "Save changes?" click name:"No" if-shown
+expect window "StoryCAD - Currently editing CopySource"
+wait TitleTextBox                         # the open ends by selecting and expanding the root
+collapse tree "Copy Source"
+menu CopyElementsToAnotherOutlineMenuItem
+expect CopyElementsTargetTextBox text ""  # a fresh dialog: no target; the Filter keeps its last choice
+click CopyElementsBrowseButton
+open-file-dialog "{scratch}/outlines/CopyTarget.stbx"
+expect name:"Target loaded: Copy Target" exists
+expect CopyElementsFilterCombo text "Character"   # kept from CP-005
+click name:"Bob" pointer                  # Bob, not in the target
+click CopyElementsCopyButton
+expect name:"Copied: Bob" exists
+click SecondaryButton                     # "Cancel"
+expect window "StoryCAD - Currently editing CopySource"
+menu OpenCreateFileMenuItem
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CopyTarget.stbx"
+dialog "Save changes?" click name:"No" if-shown
+expect window "StoryCAD - Currently editing CopyTarget"
+expect tree contains "Copy Target/Alice"
+expect-no tree "Copy Target/Bob"
