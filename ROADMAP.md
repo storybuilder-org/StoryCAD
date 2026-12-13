@@ -38,6 +38,9 @@ StoryCAD work in Release 4.4 (public issues):
 | [#1645](https://github.com/storybuilder-org/StoryCAD/issues/1645) | Edits you make while the Collaborator window is open reach Collaborator |
 | [#1638](https://github.com/storybuilder-org/StoryCAD/issues/1638) | An error opening an outline stored on Google Drive |
 | [#1546](https://github.com/storybuilder-org/StoryCAD/issues/1546) | The Beat Tree window: the plot of every Problem on one screen, the rules that protect the beat structure, and an API for it |
+| [#1636](https://github.com/storybuilder-org/StoryCAD/issues/1636) | Opening another outline asks before it saves your changes, and "Save changes?" gets a Cancel button |
+| [#1724](https://github.com/storybuilder-org/StoryCAD/issues/1724) | File and folder boxes open when StoryCAD runs as administrator |
+| [#1452](https://github.com/storybuilder-org/StoryCAD/issues/1452) | A screen-reader name for the Notes box on Folder pages |
 | [#1592](https://github.com/storybuilder-org/StoryCAD/issues/1592) | The startup help dialog links to the Collaborator section of the user manual |
 | [#1656](https://github.com/storybuilder-org/StoryCAD/issues/1656) | StoryCAD tells you about Collaborator |
 | [#1422](https://github.com/storybuilder-org/StoryCAD/issues/1422) | Automated tests that follow the user manual, starting with the Collaborator pages (the rest is 4.6) |
@@ -94,9 +97,6 @@ StoryCAD work in Release 4.6 (public issues):
 
 | Issue | What it does |
 |---|---|
-| [#1636](https://github.com/storybuilder-org/StoryCAD/issues/1636) | Opening another outline asks before it saves your changes, and "Save changes?" gets a Cancel button |
-| [#1652](https://github.com/storybuilder-org/StoryCAD/issues/1652) | Open from file works when StoryCAD runs as administrator |
-| [#1452](https://github.com/storybuilder-org/StoryCAD/issues/1452) | A screen-reader name for the Notes box on Folder pages |
 | [#1422](https://github.com/storybuilder-org/StoryCAD/issues/1422) | More automated tests that follow the user manual |
 | [#1647](https://github.com/storybuilder-org/StoryCAD/issues/1647) | A tool that lets the team's test scripts drive StoryCAD step by step |
 | [#1392](https://github.com/storybuilder-org/StoryCAD/issues/1392) | Build pipeline: separate secrets for each branch |
