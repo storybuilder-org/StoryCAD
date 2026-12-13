@@ -20,7 +20,7 @@ namespace StoryCADAutomation;
 /// </summary>
 internal static class Program
 {
-    // Exit-code contract per devdocs/issue_1421_dsl_design.md "Runner": 0 all steps passed,
+    // Exit-code contract per the #1421 design "Runner": 0 all steps passed,
     // 1 step failure(s), 2 script parse/lint error, 3 environment or launch failure.
     // 64 is a usage error, deliberately outside that contract.
     private const int Passed = 0;

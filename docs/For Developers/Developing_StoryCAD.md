@@ -37,8 +37,6 @@ Developer Notes
 
 StoryCAD 4.0+ supports macOS via the Uno Platform. This section covers building and submitting to the Mac App Store.
 
-For the complete build guide, see `devdocs/macos-app-store-build-guide.md`.
-
 ### Prerequisites
 
 - macOS with Xcode Command Line Tools

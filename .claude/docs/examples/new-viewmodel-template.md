@@ -331,5 +331,5 @@ public string Name
 
 - **MVVM Toolkit Guide**: `.claude/docs/dependencies/mvvm-toolkit-guide.md`
 - **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`
-- **ISaveable Pattern**: `/devdocs/StoryCAD_architecture_notes.md#4-isaveable-pattern`
+- **ISaveable Pattern**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md#4-isaveable-pattern`
 - **Existing ViewModels**: `/StoryCADLib/ViewModels/` (for real examples)

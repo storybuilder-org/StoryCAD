@@ -569,5 +569,5 @@ But includes platform code from: Build platform only
 ## See Also
 
 - **UNO Platform Guide**: `.claude/docs/dependencies/uno-platform-guide.md`
-- **Architecture Notes**: `/devdocs/StoryCAD_architecture_notes.md#platform-specific-code-patterns`
+- **Architecture Notes**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md#platform-specific-code-patterns`
 - **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`

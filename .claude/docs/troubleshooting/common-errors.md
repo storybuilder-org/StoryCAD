@@ -57,7 +57,7 @@ public class MyService
 }
 ```
 
-**See Also**: `/devdocs/StoryCAD_architecture_notes.md` (Circular Dependencies section)
+**See Also**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md` (Circular Dependencies section)
 
 ---
 
@@ -496,7 +496,7 @@ When encountering an error:
 ## Getting Help
 
 ### Check Documentation
-1. **Architecture Notes**: `/devdocs/StoryCAD_architecture_notes.md`
+1. **Architecture Notes**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md`
 2. **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`
 3. **Dependency Guides**: `.claude/docs/dependencies/`
 
@@ -515,6 +515,6 @@ When encountering an error:
 ## See Also
 
 - **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`
-- **Architecture Notes**: `/devdocs/StoryCAD_architecture_notes.md`
-- **Testing Guide**: `/devdocs/testing.md`
-- **Build Commands**: `/devdocs/build_commands.md`
+- **Architecture Notes**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md`
+- **Testing Guide**: `/.claude/docs/architecture/testing-guide.md`
+- **Build Commands**: `/.claude/docs/architecture/build-commands.md`

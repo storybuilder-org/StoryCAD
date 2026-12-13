@@ -5,7 +5,7 @@ using StoryCADAutomation.Driver;
 namespace StoryCADAutomation.Scripting;
 
 /// <summary>
-///     Line parser for the automation DSL (devdocs/issue_1421_dsl_design.md "Script language"):
+///     Line parser for the automation DSL (the #1421 design "Script language"):
 ///     line-oriented UTF-8, one statement per line, double-quoted strings, # comments, blank
 ///     lines ignored, script "..." exactly once as the first statement. No variables, no
 ///     control flow, no includes; {scratch} passes through as literal text and is substituted
@@ -99,7 +99,7 @@ public static partial class ScriptParser
     public const string CardLineBreak = @"\n";
 
     /// <summary>
-    ///     The placement rules for the video statements (devdocs/issue_1421_video_design.md,
+    ///     The placement rules for the video statements (the #1421 video design,
     ///     section 6.2): title first after script, closing last, narrate lines at the head of
     ///     their step, and a show step that holds only narrate lines and one show.
     /// </summary>
@@ -329,7 +329,7 @@ public static partial class ScriptParser
             "narrate" => BuildNarrate(reader),
             "screenshot" => BuildScreenshot(reader),
             "window" => BuildWindow(reader),
-            _ => throw new SyntaxException($"unknown verb '{verbWord}'; the verb set is fixed in devdocs/issue_1421_dsl_design.md."),
+            _ => throw new SyntaxException($"unknown verb '{verbWord}'; the verb set is fixed in the #1421 design."),
         };
 
         if (!reader.AtEnd)

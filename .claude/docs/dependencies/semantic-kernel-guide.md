@@ -568,7 +568,7 @@ export COLLAB_DEBUG=0
 - **CollaboratorService**: `StoryCADLib/Services/Collaborator/CollaboratorService.cs`
 - **ICollaborator Interface**: `StoryCADLib/Services/Collaborator/Contracts/ICollaborator.cs`
 - **Environment Variables**: `.claude/docs/dependencies/dotenv-doppler-guide.md` (if created)
-- **Architecture Notes**: `/devdocs/StoryCAD_architecture_notes.md`
+- **Architecture Notes**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md`
 
 ---
 

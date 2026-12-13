@@ -1,7 +1,7 @@
 namespace StoryCADAutomation.Driver;
 
 /// <summary>
-///     Primary-desktop facts asserted at launch (devdocs/issue_1421_dsl_design.md "CI hosting":
+///     Primary-desktop facts asserted at launch (the #1421 design "CI hosting":
 ///     hosted runners provide an interactive desktop at a fixed resolution with 100% DPI; the
 ///     driver asserts the actual values and the runner maps a mismatch to exit 3 rather than
 ///     clicking blind).

@@ -33,7 +33,7 @@ public static class StoreConfig
 
     // Credit-pack (consumable) product IDs (issue #90 design section 10 "Credit packs", step 10).
     // Placeholders: pack sizes, prices, and the credit exchange rate are gate 3 decisions, not yet
-    // made (devdocs/store_submissions.md). Must match the Worker's PRODUCT_MAP entries verbatim
+    // made (the store submission notes). Must match the Worker's PRODUCT_MAP entries verbatim
     // (proxy/src/index.js, Collaborator repo) or a genuine purchase will refuse with "invalid" —
     // the Worker only recognizes a signed proof for a product it has in its own table.
     public static readonly IReadOnlyList<string> AppleCreditPackProductIds = new[] { "CollabCreditPack500" };

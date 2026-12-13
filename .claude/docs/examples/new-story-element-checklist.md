@@ -283,4 +283,3 @@ This checklist ensures all integration points are covered when adding a new stor
 
 - **ViewModel Template:** `new-viewmodel-template.md`
 - **Patterns Quick Reference:** `patterns-quick-ref.md`
-- **Issue #782 Log:** `/devdocs/worldbuilding/issue_782_log.md` (real-world example)

@@ -4,7 +4,7 @@ namespace StoryCADAutomation.Driver;
 
 /// <summary>
 ///     The three address forms from the design's "Element addressing" section
-///     (devdocs/issue_1421_dsl_design.md).
+///     (the #1421 design).
 /// </summary>
 public enum ElementAddressKind
 {
