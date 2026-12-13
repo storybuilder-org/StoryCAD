@@ -10,7 +10,7 @@ Where StoryCAD is going, how the team plans new features, and how you can sugges
 - **4.3** put **Collaborator**, StoryCAD's optional AI assistant, inside StoryCAD as a free beta for a limited group of testers.
 - **4.4** is Collaborator's production release, open to all StoryCAD users. It holds what Collaborator needs before it goes on sale, and fixes to Collaborator's quality. You can track it on the GitHub milestone page.
 - **4.5** brings StoryCAD to Linux and the iPad.
-- **4.6** follows with StoryCAD improvements such as a Plot Board window for the beat structure.
+- **4.6** is a clean-up release.
 - All public planning lives on **GitHub**: <https://github.com/storybuilder-org/StoryCAD>.
 - Releases ship when they're ready. There is **no fixed calendar** for any version, by design.
 
@@ -37,7 +37,10 @@ StoryCAD work in Release 4.4 (public issues):
 | [#1655](https://github.com/storybuilder-org/StoryCAD/issues/1655) | Collaborator's sign-up moves from the beta to the paid version |
 | [#1645](https://github.com/storybuilder-org/StoryCAD/issues/1645) | Edits you make while the Collaborator window is open reach Collaborator |
 | [#1638](https://github.com/storybuilder-org/StoryCAD/issues/1638) | An error opening an outline stored on Google Drive |
-| [#1546](https://github.com/storybuilder-org/StoryCAD/issues/1546) | Beat structure as a tree: the rules that protect it, and an API for it (the Plot Board window is 4.6) |
+| [#1546](https://github.com/storybuilder-org/StoryCAD/issues/1546) | The Beat Tree window: the plot of every Problem on one screen, the rules that protect the beat structure, and an API for it |
+| [#1636](https://github.com/storybuilder-org/StoryCAD/issues/1636) | Opening another outline asks before it saves your changes, and "Save changes?" gets a Cancel button |
+| [#1724](https://github.com/storybuilder-org/StoryCAD/issues/1724) | File and folder boxes open when StoryCAD runs as administrator |
+| [#1452](https://github.com/storybuilder-org/StoryCAD/issues/1452) | A screen-reader name for the Notes box on Folder pages |
 | [#1592](https://github.com/storybuilder-org/StoryCAD/issues/1592) | The startup help dialog links to the Collaborator section of the user manual |
 | [#1656](https://github.com/storybuilder-org/StoryCAD/issues/1656) | StoryCAD tells you about Collaborator |
 | [#1422](https://github.com/storybuilder-org/StoryCAD/issues/1422) | Automated tests that follow the user manual, starting with the Collaborator pages (the rest is 4.6) |
@@ -94,10 +97,6 @@ StoryCAD work in Release 4.6 (public issues):
 
 | Issue | What it does |
 |---|---|
-| [#1546](https://github.com/storybuilder-org/StoryCAD/issues/1546) | A Plot Board window for the beat structure |
-| [#1636](https://github.com/storybuilder-org/StoryCAD/issues/1636) | Opening another outline asks before it saves your changes, and "Save changes?" gets a Cancel button |
-| [#1652](https://github.com/storybuilder-org/StoryCAD/issues/1652) | Open from file works when StoryCAD runs as administrator |
-| [#1452](https://github.com/storybuilder-org/StoryCAD/issues/1452) | A screen-reader name for the Notes box on Folder pages |
 | [#1422](https://github.com/storybuilder-org/StoryCAD/issues/1422) | More automated tests that follow the user manual |
 | [#1647](https://github.com/storybuilder-org/StoryCAD/issues/1647) | A tool that lets the team's test scripts drive StoryCAD step by step |
 | [#1392](https://github.com/storybuilder-org/StoryCAD/issues/1392) | Build pipeline: separate secrets for each branch |
