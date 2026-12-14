@@ -6,7 +6,7 @@ namespace StoryCADTests.Xaml;
 /// <summary>
 ///     Static XAML-scanning fitness function for issue #1420 (AutomationProperties annotation pass).
 ///     Parses the convention-scope XAML files as plain XML (no UI, no [UITestMethod]) and checks
-///     them against devdocs/automation_naming_convention.md. See devdocs/issue_1420_implementation_plan.md
+///     them against the AutomationProperties naming convention. See the #1420 implementation plan
 ///     for the TDD cycle these tests drive.
 ///     As of Unit 9, all 39 convention-scope files are fully annotated: the batch-by-batch
 ///     <c>AnnotatedFiles</c> allowlist that used to gate
@@ -27,7 +27,7 @@ public class AutomationConventionTests
     ///     scope directories, must carry a non-empty AutomationId.
     ///     This is the permanent fitness function required by the approved design: Unit 9 retired
     ///     the growing <c>AnnotatedFiles</c> allowlist once all 39 scope files were annotated
-    ///     (devdocs/issue_1420_implementation_plan.md, "TDD structure").
+    ///     (the #1420 implementation plan, "TDD structure").
     /// </summary>
     [TestMethod]
     public void Coverage_AllScopeFiles_EveryInteractiveControlHasAutomationId()

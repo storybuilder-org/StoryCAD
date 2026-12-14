@@ -136,4 +136,57 @@ public class LogServiceTests
         // Assert
         Assert.IsTrue(takesWarn);
     }
+
+    [TestMethod]
+    public void ReadLinuxInfoValue_WithOsRelease_ReturnsUnquotedPrettyName()
+    {
+        // Arrange
+        const string osRelease = "NAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nID=ubuntu\n";
+
+        // Act
+        var name = LogService.ReadLinuxInfoValue(osRelease, "PRETTY_NAME", '=');
+
+        // Assert
+        Assert.AreEqual("Ubuntu 24.04.1 LTS", name);
+    }
+
+    [TestMethod]
+    public void ReadLinuxInfoValue_WithCpuInfo_ReturnsFirstModelName()
+    {
+        // Arrange - /proc/cpuinfo repeats the block once per core
+        const string cpuInfo =
+            "processor\t: 0\nmodel name\t: AMD Ryzen 7 5800X 8-Core Processor\n\n" +
+            "processor\t: 1\nmodel name\t: Second Core\n";
+
+        // Act
+        var name = LogService.ReadLinuxInfoValue(cpuInfo, "model name", ':');
+
+        // Assert
+        Assert.AreEqual("AMD Ryzen 7 5800X 8-Core Processor", name);
+    }
+
+    [TestMethod]
+    public void ReadLinuxInfoValue_WithMissingKeyOrEmptyContent_ReturnsUnknown()
+    {
+        Assert.AreEqual("Unknown", LogService.ReadLinuxInfoValue("ID=ubuntu\n", "PRETTY_NAME", '='));
+        Assert.AreEqual("Unknown", LogService.ReadLinuxInfoValue("PRETTY_NAME=\"\"\n", "PRETTY_NAME", '='));
+        Assert.AreEqual("Unknown", LogService.ReadLinuxInfoValue("", "PRETTY_NAME", '='));
+        Assert.AreEqual("Unknown", LogService.ReadLinuxInfoValue(null, "PRETTY_NAME", '='));
+    }
+
+    [TestMethod]
+    public void SystemInfo_OnLinux_NamesDistributionAndSession()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Inconclusive("Linux-only assertion; this run is on another OS.");
+        }
+
+        // Act
+        var info = Ioc.Default.GetRequiredService<LogService>().SystemInfo();
+
+        // Assert
+        StringAssert.Contains(info, "Linux Distribution - ");
+        StringAssert.Contains(info, "Session Type - ");
+    }
 }

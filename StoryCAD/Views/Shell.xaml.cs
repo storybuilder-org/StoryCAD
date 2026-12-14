@@ -66,6 +66,10 @@ public sealed partial class Shell : Page
         _contextFlyout = (CommandBarFlyout)ShellPage.Resources["AddStoryElementFlyout"];
         _contextFlyout.Closed += ContextFlyout_Closed;
         ShellVm.CurrentNodeChanged += (_, _) => QueueTreeHighlightSync();
+        if (OperatingSystem.IsLinux() || OperatingSystem.IsWindows())
+        {
+            UsePcShortcutLabels();
+        }
 #if HAS_UNO
         // Issue #1323 Part 2: Pointer-tracked submenu for diagonal mouse movement on UNO Skia.
         //
@@ -108,6 +112,51 @@ public sealed partial class Shell : Page
         EmptyTrashFlyout.Opened += (_, _) => { _emptyTrashFlyoutIsOpen = true; };
         EmptyTrashFlyout.Closed += (_, _) => { _emptyTrashFlyoutIsOpen = false; };
 #endif
+    }
+
+    /// <summary>
+    /// The desktop head's XAML carries the Mac shortcut glyphs (not_win:Text), and that one
+    /// binary also runs on Linux and Windows. Respell them there: "⌘S" as "Ctrl+S", "⌥F" as "Alt+F".
+    /// </summary>
+    private void UsePcShortcutLabels()
+    {
+        var buttons = ShellCommandBar.PrimaryCommands
+            .Concat(ShellCommandBar.SecondaryCommands)
+            .Concat(_contextFlyout.PrimaryCommands)
+            .Concat(_contextFlyout.SecondaryCommands)
+            .OfType<AppBarButton>();
+        foreach (var button in buttons)
+        {
+            if (ToolTipService.GetToolTip(button) is string toolTip)
+            {
+                ToolTipService.SetToolTip(button, ShortcutText.ToPcShortcuts(toolTip));
+            }
+
+            if (button.Flyout is MenuFlyout menu)
+            {
+                UsePcShortcutLabels(menu.Items);
+            }
+        }
+    }
+
+    private static void UsePcShortcutLabels(IEnumerable<MenuFlyoutItemBase> items)
+    {
+        foreach (var item in items)
+        {
+            if (item is MenuFlyoutItem menuItem)
+            {
+                // Assign only when something changed, so a bound Text keeps its binding.
+                var text = ShortcutText.ToPcShortcuts(menuItem.Text);
+                if (text != menuItem.Text)
+                {
+                    menuItem.Text = text;
+                }
+            }
+            else if (item is MenuFlyoutSubItem subMenu)
+            {
+                UsePcShortcutLabels(subMenu.Items);
+            }
+        }
     }
 
     public ShellViewModel ShellVm => Ioc.Default.GetService<ShellViewModel>();

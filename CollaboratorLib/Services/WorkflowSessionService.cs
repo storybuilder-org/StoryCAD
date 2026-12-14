@@ -834,7 +834,7 @@ public class WorkflowSessionService
         if (result.Success)
             session.Result = result;
 
-        // Cost line (devdocs/collaborator_workflow_cost_display_design.md).
+        // Cost line (the Collaborator cost display design).
         // Recorded for every run, priced or not: a null Cost still advances the display
         // to "cost unavailable" rather than leaving the previous run's figure showing.
         session.PendingCostSummary = session.CostTracker.Record(result.Cost);

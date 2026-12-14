@@ -32,6 +32,12 @@ public class RatingService
     }
 
     /// <summary>
+    ///     True when this OS has a store StoryCAD can send the user to for a review.
+    ///     Linux has none, so the prompt and the Preferences review link are not offered there.
+    /// </summary>
+    public static bool ReviewsSupported => !OperatingSystem.IsLinux();
+
+    /// <summary>
     ///     returns True if we should show the rating prompt
     ///     false if it is inappropriate to ask for a review
     /// </summary>
@@ -46,6 +52,12 @@ public class RatingService
          */
 
         _logService.Log(LogLevel.Info, "Checking if we should ask for a review");
+        if (!ReviewsSupported)
+        {
+            _logService.Log(LogLevel.Info, "No store to review StoryCAD on for this OS, not showing rate dialog.");
+            return false;
+        }
+
         //Dev / Don't ask me check
         if (_appState.DeveloperBuild || _preferenceService.Model.HideRatingPrompt)
         {

@@ -7,7 +7,7 @@ namespace StoryCADTests.Collaborator;
 
 /// <summary>
 ///     Tests of <see cref="CollaboratorAutomationIds"/> (Collaborator #197): the ids follow
-///     devdocs/automation_naming_convention.md and do not collide.
+///     the AutomationProperties naming convention and do not collide.
 /// </summary>
 [TestClass]
 public class CollaboratorAutomationIdsTests

@@ -124,8 +124,6 @@ public partial void InitializeWindow()
 | Both platform features | Both platforms | Need two optimized binaries |
 | Testing cross-platform code | Windows (faster) | Works everywhere |
 
-See `devdocs/platform_targeting_guidelines.md` for comprehensive workflow guidance.
-
 ---
 
 ## Platform-Specific Code Patterns
@@ -411,7 +409,7 @@ var path = Path.Combine(dataFolder, filename);
 - **Migration Guide**: [https://platform.uno/docs/articles/howto-migrate-existing-code.html](https://platform.uno/docs/articles/howto-migrate-existing-code.html)
 
 ### StoryCAD-Specific Resources
-- **Full Architecture**: `/devdocs/StoryCAD_architecture_notes.md#uno-platform-architecture`
+- **Full Architecture**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md#uno-platform-architecture`
 - **Migration Project**: [GitHub Project Board](https://github.com/orgs/storybuilder-org/projects/6)
 - **Testing Strategy**: `/StoryCADTests/ManualTests/UNO_Platform_Testing_Strategy.md`
 - **Platform-Specific Code Examples**: `.claude/docs/examples/platform-specific-code.md`
@@ -463,6 +461,6 @@ var path = Path.Combine(dataFolder, filename);
 ## See Also
 
 - **Platform-Specific Code Examples**: `.claude/docs/examples/platform-specific-code.md`
-- **Architecture Overview**: `/devdocs/StoryCAD_architecture_notes.md`
+- **Architecture Overview**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md`
 - **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`
 - **Context7 for API docs**: Use `@context7 Uno.Platform` in Claude Code

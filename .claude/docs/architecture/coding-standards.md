@@ -288,8 +288,6 @@ jb inspectcode StoryCAD.sln --output=inspection.xml
 jb cleanupcode StoryCAD.sln --profile="Built-in: Full Cleanup"
 ```
 
-For detailed ReSharper workflows, see `/devdocs/issue_1134_resharper_guide.md`.
-
 ### Analyzer Best Practices
 
 1. **Fix warnings immediately** - Don't let them accumulate

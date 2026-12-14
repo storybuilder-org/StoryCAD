@@ -348,6 +348,6 @@ public void DoSomething(StoryModel model)
 ## See Also
 
 - **Patterns Quick Reference**: `.claude/docs/architecture/patterns-quick-ref.md`
-- **Stateless Services Pattern**: `/devdocs/StoryCAD_architecture_notes.md#7-stateless-services-pattern`
-- **SerializationLock Pattern**: `/devdocs/StoryCAD_architecture_notes.md#3-thread-safety-pattern-serializationlock`
+- **Stateless Services Pattern**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md#7-stateless-services-pattern`
+- **SerializationLock Pattern**: `/.claude/docs/architecture/StoryCAD_architecture_notes.md#3-thread-safety-pattern-serializationlock`
 - **Existing Services**: `/StoryCADLib/Services/` (for real examples)

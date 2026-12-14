@@ -95,7 +95,7 @@ public sealed class StoryCADDriver : IUiDriver
 
     /// <summary>
     ///     Prepares the environment and launches StoryCAD, turning the manual preconditions of
-    ///     devdocs/tools/uia_header_probe.ps1 into code. Every refusal and failure here is the
+    ///     the #1443 UIA probe script into code. Every refusal and failure here is the
     ///     launch class (the runner's exit 3); once this returns, later app death is a step
     ///     failure (exit 1).
     /// </summary>

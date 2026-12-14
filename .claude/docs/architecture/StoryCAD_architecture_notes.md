@@ -76,7 +76,6 @@ StoryCAD is part of a larger ecosystem of repositories under the StoryBuilder or
   - `StoryCADLib/` - Core business logic library (NuGet package)
   - `StoryCADTests/` - MSTest test project
   - `.claude/docs/` - LLM/AI agent documentation
-  - `devdocs/` - Active issue documentation
 
 **Branches**:
 - `main` - Production Windows-only version (3.x)
@@ -228,7 +227,7 @@ API-Samples
 #### Working on StoryCAD Core
 1. Clone: `github.com/storybuilder-org/StoryCAD`
 2. Branch: `main` (Windows) or `UNOTestBranch` (cross-platform)
-3. Documentation: `.claude/docs/` for LLMs, `devdocs/` for active issues
+3. Documentation: `.claude/docs/` for LLMs
 4. Tests: `StoryCADTests/`
 
 #### Working on AI Features
@@ -248,9 +247,8 @@ API-Samples
 - Format: Plain Markdown
 - No build required
 
-**For Active Issues**:
-- Location: `StoryCAD/devdocs/issue_NNNN_*.md`
-- Archive: Move to `storybuilder-miscellaneous` when issue closes
+**For Issues**:
+- Issue notes, designs and status logs never go in this repo. StoryCAD is public. The development process says where they go.
 
 ---
 
@@ -258,8 +256,6 @@ API-Samples
 
 #### Issue Tracking
 - **Main Issues**: [github.com/storybuilder-org/StoryCAD/issues](https://github.com/storybuilder-org/StoryCAD/issues)
-- **Documentation**: `devdocs/issue_NNNN_*.md` for active issues
-- **Archive**: `storybuilder-miscellaneous/devdocs/` for closed issues
 - **Tool**: `ListStoryCADIssues` for issue management
 
 #### Release Process
@@ -272,7 +268,6 @@ API-Samples
 #### Documentation Updates
 - **User Manual**: Update `ManualTest` when user-facing features change
 - **Developer Docs**: Update `.claude/docs/` when architecture/patterns change
-- **Issue Docs**: Create `devdocs/issue_NNNN_*.md` for implementation notes
 
 ---
 
@@ -848,9 +843,7 @@ StoryCADTests/
 ├── StoryCAD.sln
 ├── global.json (UNO SDK version: 6.2.36)
 ├── Directory.Packages.props (Central package management)
-├── Directory.Build.props (Solution-wide build config)
-└── /devdocs/
-    └── [Architecture documentation]
+└── Directory.Build.props (Solution-wide build config)
 ```
 
 ---
