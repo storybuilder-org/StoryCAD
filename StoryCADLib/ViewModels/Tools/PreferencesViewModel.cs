@@ -6,6 +6,7 @@ using StoryCADLib.Models.Tools;
 using StoryCADLib.Services;
 using StoryCADLib.Services.Backend;
 using StoryCADLib.Services.Ratings;
+using StoryCADEmailValidation;
 
 namespace StoryCADLib.ViewModels.Tools;
 
@@ -25,6 +26,17 @@ public class PreferencesViewModel : ObservableValidator
     private readonly PreferenceService _preferenceService;
     private readonly RatingService _ratingService;
     private readonly Windowing _windowing;
+    private readonly EmailValidationService _emailValidationService;
+    private string _originalEmail = string.Empty;
+    private string _pendingValidationEmail;
+    private string _pendingValidationConfirmation;
+    private EmailValidationResult _pendingValidationResult;
+    private string _validatedEmailForSave;
+    private string _validatedConfirmationForSave;
+    private string _confirmEmail = string.Empty;
+    private string _emailValidationMessage = string.Empty;
+    private bool _isEmailValidationRunning;
+    private bool _isSaving;
 
     public PreferencesModel CurrentModel;
 
@@ -32,11 +44,18 @@ public class PreferencesViewModel : ObservableValidator
 
     public PreferencesViewModel(PreferenceService preferenceService, BackendService backendService,
         RatingService ratingService, Windowing windowing)
+        : this(preferenceService, backendService, ratingService, windowing, new EmailValidationService())
+    {
+    }
+
+    public PreferencesViewModel(PreferenceService preferenceService, BackendService backendService,
+        RatingService ratingService, Windowing windowing, EmailValidationService emailValidationService)
     {
         _preferenceService = preferenceService;
         _backendService = backendService;
         _ratingService = ratingService;
         _windowing = windowing;
+        _emailValidationService = emailValidationService;
         CurrentModel = _preferenceService.Model;
         ErrorsChanged += Preferences_ErrorsChanged;
     }
@@ -76,14 +95,59 @@ public class PreferencesViewModel : ObservableValidator
         set => SetProperty(ref _lastName, value, false);
     }
 
-    [EmailAddress(ErrorMessage = "Must be a valid email address")]
-    [MinLength(2, ErrorMessage = "Name should be longer than one character")]
     private string _email;
 
+    [Required(ErrorMessage = "Email address is required.")]
+    [EmailAddress(ErrorMessage = "Must be a valid email address")]
     public string Email
     {
         get => _email;
-        set => SetProperty(ref _email, value, false);
+        set
+        {
+            if (IsEmailValidationRunning || _isSaving || _validatedEmailForSave is not null)
+                return;
+
+            if (SetProperty(ref _email, value, true))
+            {
+                ClearEmailValidationState();
+                EmailValidationMessage = string.Empty;
+            }
+        }
+    }
+
+    /// <summary>Transient confirmation field. It is not copied to PreferencesModel.</summary>
+    public string ConfirmEmail
+    {
+        get => _confirmEmail;
+        set
+        {
+            if (IsEmailValidationRunning || _isSaving || _validatedEmailForSave is not null)
+                return;
+
+            if (SetProperty(ref _confirmEmail, value))
+            {
+                EmailValidationMessage = string.Empty;
+                ClearEmailValidationState();
+            }
+        }
+    }
+
+    public bool IsEmailValidationRunning
+    {
+        get => _isEmailValidationRunning;
+        private set
+        {
+            if (SetProperty(ref _isEmailValidationRunning, value))
+                OnPropertyChanged(nameof(AreEmailFieldsEnabled));
+        }
+    }
+
+    public bool AreEmailFieldsEnabled => !IsEmailValidationRunning && !_isSaving && _validatedEmailForSave is null;
+
+    public string EmailValidationMessage
+    {
+        get => _emailValidationMessage;
+        private set => SetProperty(ref _emailValidationMessage, value);
     }
 
     private bool _errorCollectionConsent;
@@ -307,7 +371,11 @@ public class PreferencesViewModel : ObservableValidator
     {
         FirstName = CurrentModel.FirstName;
         LastName = CurrentModel.LastName;
+        _originalEmail = CurrentModel.Email;
+        ClearEmailValidationState();
         Email = CurrentModel.Email;
+        ConfirmEmail = Email;
+        EmailValidationMessage = string.Empty;
         ErrorCollectionConsent = CurrentModel.ErrorCollectionConsent;
         Newsletter = CurrentModel.Newsletter;
         UsageStatsConsent = CurrentModel.UsageStatsConsent;
@@ -384,13 +452,119 @@ public class PreferencesViewModel : ObservableValidator
     /// </summary>
     public async Task SaveAsync()
     {
-        PreferencesIo _prfIo = new();
-        await _prfIo.WritePreferences(CurrentModel);
-        await _prfIo.ReadPreferences();
-        _preferenceService.Model = CurrentModel;
+        if (_isSaving)
+            return;
 
-        _preferenceService.Model.RecordPreferencesStatus = false; // indicate need to update
-        await _backendService.PostPreferences(_preferenceService.Model);
+        var emailChanged = !string.Equals(Email, _originalEmail, StringComparison.Ordinal);
+        var hasMatchingPreflight = _validatedEmailForSave is not null
+                                  && string.Equals(Email, _validatedEmailForSave, StringComparison.Ordinal)
+                                  && string.Equals(ConfirmEmail, _validatedConfirmationForSave, StringComparison.Ordinal);
+        if (!hasMatchingPreflight
+            || (emailChanged && !new EmailAddressValidator().Validate(_validatedEmailForSave).IsValid))
+            throw new InvalidOperationException("Validate and confirm the changed email address before saving preferences.");
+
+        _isSaving = true;
+        OnPropertyChanged(nameof(AreEmailFieldsEnabled));
+        try
+        {
+            // Persist the exact string that completed preflight, rather than rereading a mutable UI property.
+            CurrentModel.Email = _validatedEmailForSave;
+            PreferencesIo _prfIo = new();
+            await _prfIo.WritePreferences(CurrentModel);
+            await _prfIo.ReadPreferences();
+            _preferenceService.Model = CurrentModel;
+
+            _preferenceService.Model.RecordPreferencesStatus = false; // indicate need to update
+            await _backendService.PostPreferences(_preferenceService.Model);
+        }
+        finally
+        {
+            _isSaving = false;
+            OnPropertyChanged(nameof(AreEmailFieldsEnabled));
+        }
+    }
+
+    /// <summary>
+    /// Validates before the Preferences ContentDialog closes. A DNS warning is shown on the first
+    /// save attempt; a second click for the same address records the user's choice to continue.
+    /// </summary>
+    public async Task<bool> ValidateEmailForSaveAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsEmailValidationRunning || _isSaving)
+            return false;
+
+        IsEmailValidationRunning = true;
+        var emailSnapshot = Email;
+        var confirmationSnapshot = ConfirmEmail;
+        try
+        {
+            // Existing users can still change unrelated preferences even if their stored address
+            // predates validation rules. A new or changed address always goes through validation.
+            if (string.Equals(emailSnapshot, _originalEmail, StringComparison.Ordinal))
+            {
+                _validatedEmailForSave = emailSnapshot;
+                _validatedConfirmationForSave = confirmationSnapshot;
+                ClearPendingEmailValidation();
+                EmailValidationMessage = string.Empty;
+                OnPropertyChanged(nameof(AreEmailFieldsEnabled));
+                return true;
+            }
+
+            var result = IsSamePendingValidation(emailSnapshot, confirmationSnapshot)
+                ? _pendingValidationResult! with { IsValid = true, RequiresAcknowledgement = false }
+                : await _emailValidationService.ValidateAsync(emailSnapshot, confirmationSnapshot, cancellationToken);
+
+            if (!string.Equals(emailSnapshot, Email, StringComparison.Ordinal)
+                || !string.Equals(confirmationSnapshot, ConfirmEmail, StringComparison.Ordinal))
+            {
+                ClearEmailValidationState();
+                EmailValidationMessage = "The email address changed while it was being checked. Please save again.";
+                return false;
+            }
+
+            EmailValidationMessage = result.Message;
+            if (result.RequiresAcknowledgement)
+            {
+                _pendingValidationEmail = emailSnapshot;
+                _pendingValidationConfirmation = confirmationSnapshot;
+                _pendingValidationResult = result;
+                EmailValidationMessage += " Click Save again to keep the address as entered.";
+                return false;
+            }
+
+            ClearPendingEmailValidation();
+            if (!result.IsValid)
+                return false;
+
+            _validatedEmailForSave = emailSnapshot;
+            _validatedConfirmationForSave = confirmationSnapshot;
+            OnPropertyChanged(nameof(AreEmailFieldsEnabled));
+            return true;
+        }
+        finally
+        {
+            IsEmailValidationRunning = false;
+        }
+    }
+
+    private bool IsSamePendingValidation(string email, string confirmation) =>
+        _pendingValidationResult is not null
+        && string.Equals(_pendingValidationEmail, email, StringComparison.Ordinal)
+        && string.Equals(_pendingValidationConfirmation, confirmation, StringComparison.Ordinal);
+
+    private void ClearPendingEmailValidation()
+    {
+        _pendingValidationEmail = null;
+        _pendingValidationConfirmation = null;
+        _pendingValidationResult = null;
+    }
+
+    private void ClearEmailValidationState()
+    {
+        ClearPendingEmailValidation();
+        _validatedEmailForSave = null;
+        _validatedConfirmationForSave = null;
+        OnPropertyChanged(nameof(AreEmailFieldsEnabled));
     }
 
     /// <summary>

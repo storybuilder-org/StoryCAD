@@ -4,6 +4,8 @@
 # Hands off the mouse and keyboard while it runs.
 # Run it only in the automation VM, which has no .env. With a .env, each Save posts the preferences
 #   to the StoryCAD backend (PreferencesViewModel.SaveAsync), and this script saves Preferences.
+# The email-validation UI step uses invalid syntax, which fails before any DNS query. Changed valid
+# addresses and DNS outcomes are covered by unit tests with an injected fake DNS validator.
 # Manual pages (docs/Preferences/): Preferences.md, Usage_Statistics.md
 # Each screenshot replaces the docs/media image of the same name. Two images stay manual captures:
 #   Logs-Folder-Display.png (Open Logs folder opens File Explorer, a window outside StoryCAD) and
@@ -60,6 +62,20 @@ tab PreferencesWhatsNewTab                # no screenshot: a developer build sho
 dialog "Preferences" click CloseButton    # "Cancel"
 expect StatusMessageText text "Preferences closed"
 
+step "Email validation: show a format warning from the Privacy tab without DNS"
+click PreferencesButton
+tab PreferencesAccountTab
+set PreferencesEmailTextBox "test123"
+press "Tab"
+set PreferencesConfirmEmailTextBox "test123"
+press "Tab"
+tab PreferencesPrivacyTab
+dialog "Preferences" click PrimaryButton
+expect PreferencesEmailValidationMessageText text "Enter a valid email address."
+expect PreferencesTabs exists
+dialog "Preferences" click CloseButton
+expect StatusMessageText text "Preferences closed"
+
 step "PF-002: user information"
 click PreferencesButton
 tab PreferencesAccountTab
@@ -67,18 +83,15 @@ set PreferencesFirstNameTextBox "Pat"
 press "Tab"                               # a TextBox binding updates only when focus leaves the box
 set PreferencesLastNameTextBox "Tester"
 press "Tab"
-set PreferencesEmailTextBox "pat.tester@example.com"
-press "Tab"
 tab PreferencesPrivacyTab
 toggle PreferencesErrorLogsCheck on
 dialog "Preferences" click PrimaryButton  # "Save"
 expect PreferencesTabs gone
-expect StatusMessageText text "Preferences updated"
+# The email is unchanged, so Save bypasses DNS; this step checks that unrelated preferences still save.
 click PreferencesButton
 tab PreferencesAccountTab
 expect PreferencesFirstNameTextBox text "Pat"
 expect PreferencesLastNameTextBox text "Tester"
-expect PreferencesEmailTextBox text "pat.tester@example.com"
 tab PreferencesPrivacyTab
 toggle PreferencesErrorLogsCheck off      # the seeded value again
 dialog "Preferences" click PrimaryButton

@@ -4,8 +4,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:StoryCADLib.Controls">
 
-    <StackPanel Width="500" Height="410">
-        <TabView Name="PivotView" Height="381" Width="500" VerticalAlignment="Stretch"
+    <Grid Width="500" Height="460">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TabView Grid.Row="0" Name="PivotView" Width="500" VerticalAlignment="Stretch"
                  TabWidthMode="Equal" CanDragTabs="False" CanReorderTabs="False" IsAddTabButtonVisible="False"
                  AutomationProperties.AutomationId="PreferencesTabs">
             <TabView.TabItems>
@@ -22,7 +28,13 @@
                              AutomationProperties.AutomationId="PreferencesLastNameTextBox" />
                     <TextBox Header="Your email:" PlaceholderText="Put your email here" Margin="8" Width="300"
                              Text="{x:Bind PreferencesVm.Email, Mode=TwoWay}"
+                             IsEnabled="{x:Bind PreferencesVm.AreEmailFieldsEnabled, Mode=OneWay}"
                              AutomationProperties.AutomationId="PreferencesEmailTextBox" />
+                    <TextBox Header="Confirm your email:" PlaceholderText="Enter your email address again"
+                             IsSpellCheckEnabled="False" Margin="8" Width="300"
+                             Text="{x:Bind PreferencesVm.ConfirmEmail, Mode=TwoWay}"
+                             IsEnabled="{x:Bind PreferencesVm.AreEmailFieldsEnabled, Mode=OneWay}"
+                             AutomationProperties.AutomationId="PreferencesConfirmEmailTextBox" />
                     <Button Content="Delete My Data"
                             Foreground="Red"
                             HorizontalAlignment="Center"
@@ -313,7 +325,11 @@
                 </TabViewItem>
             </TabView.TabItems>
         </TabView>
-        <SymbolIcon Symbol="ReportHacked"
+        <TextBlock Grid.Row="1" Text="{x:Bind PreferencesVm.EmailValidationMessage, Mode=OneWay}"
+                   Foreground="Red" TextWrapping="Wrap" HorizontalAlignment="Center"
+                   MaxWidth="340" Margin="8,0"
+                   AutomationProperties.AutomationId="PreferencesEmailValidationMessageText" />
+        <SymbolIcon Grid.Row="2" Symbol="ReportHacked"
                     Foreground="Red"
                     Visibility="{x:Bind PreferencesVm.HasErrors, Mode=OneWay}"
                     HorizontalAlignment="Left" VerticalAlignment="Bottom"
@@ -323,7 +339,7 @@
                            Foreground="Red" />
             </ToolTipService.ToolTip>
         </SymbolIcon>
-        <TextBlock Text="Changing some preferences may require a restart to take effect." HorizontalAlignment="Center"
+        <TextBlock Grid.Row="3" Text="Changing some preferences may require a restart to take effect." HorizontalAlignment="Center"
                    Margin="0,10,0,0" />
-    </StackPanel>
+    </Grid>
 </Page>

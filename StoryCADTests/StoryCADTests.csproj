@@ -126,6 +126,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\StoryCADLib\StoryCADLib.csproj" />
+        <ProjectReference Include="..\EmailValidation\StoryCADEmailValidation.csproj" />
         <ProjectReference Include="..\CollaboratorLib\CollaboratorLib.csproj" />
         <ProjectReference Include="..\StoryCADXamlScan\StoryCADXamlScan.csproj" />
     </ItemGroup>

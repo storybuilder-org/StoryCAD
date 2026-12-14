@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using StoryCADEmailValidation;
 using StoryCADLib.DAL;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services.API;
@@ -7,6 +8,7 @@ using StoryCADLib.Services.Backup;
 using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Collaborator.Contracts;
 using StoryCADLib.Services.Dialogs;
+using StoryCADLib.Services.Email;
 using StoryCADLib.Services.MacMenuBar;
 using StoryCADLib.Services.Navigation;
 using StoryCADLib.Services.Outline;
@@ -115,6 +117,8 @@ public static class BootStrapper
         Services.AddSingleton<FileCreateService>();
         Services.AddSingleton<SaveChangesService>();
         Services.AddSingleton<ToolValidationService>();
+        Services.AddSingleton<IDomainMailRouteValidator, DnsClientDomainMailRouteValidator>();
+        Services.AddSingleton<EmailValidationService>();
         Services.AddSingleton<RatingService>();
         // Store billing (issue #30). NullStoreService is the default so a binary runs unchanged
         // outside a store bundle; platform heads override with a real store when one is available.

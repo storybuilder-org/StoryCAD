@@ -3,6 +3,7 @@ using MySql.Data.MySqlClient;
 using StoryCADLib.DAL;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services.Json;
+using StoryCADEmailValidation;
 
 namespace StoryCADLib.Services.Backend;
 
@@ -288,15 +289,32 @@ public class BackendService
             return;
         }
 
+        var emailFormatIsValid = IsEmailValidForBackend(preferences.Email, "PostPreferences");
+        if (!emailFormatIsValid && preferences.UserId <= 0)
+        {
+            _logService.Log(LogLevel.Warn,
+                "Skipping remote preference update - malformed email and no stored user ID is available");
+            return;
+        }
+
         _logService.Log(LogLevel.Info, "Posting user preferences to back-end database");
 
         try
         {
             var name = preferences.FirstName + " " + preferences.LastName;
-            var email = preferences.Email;
-            var id = await _sqlIo.AddOrUpdateUser(name, email);
-            preferences.UserId = id;
-            _logService.Log(LogLevel.Info, "User registered, userId: " + id);
+            int id;
+            if (emailFormatIsValid)
+            {
+                id = await _sqlIo.AddOrUpdateUser(name, preferences.Email);
+                preferences.UserId = id;
+                _logService.Log(LogLevel.Info, "User registered, userId: " + id);
+            }
+            else
+            {
+                // Keep independent preference updates working for existing users. Do not rewrite
+                // their stored email until they enter a syntactically valid replacement.
+                id = preferences.UserId;
+            }
 
             var elmah = preferences.ErrorCollectionConsent;
             var newsletter = preferences.Newsletter;
@@ -361,16 +379,32 @@ public class BackendService
             return;
         }
 
-        _logService.Log(LogLevel.Info, "Posting version data to back-end database");
         var preferences = _preferenceService.Model;
+        var emailFormatIsValid = IsEmailValidForBackend(preferences.Email, "PostVersion");
+        if (!emailFormatIsValid && preferences.UserId <= 0)
+        {
+            _logService.Log(LogLevel.Warn,
+                "Skipping version update - malformed email and no stored user ID is available");
+            return;
+        }
+
+        _logService.Log(LogLevel.Info, "Posting version data to back-end database");
 
         try
         {
             var name = preferences.FirstName + " " + preferences.LastName;
-            var email = preferences.Email;
-            var id = await _sqlIo.AddOrUpdateUser(name, email);
-            preferences.UserId = id;
-            _logService.Log(LogLevel.Info, "User registered, userId: " + id);
+            int id;
+            if (emailFormatIsValid)
+            {
+                id = await _sqlIo.AddOrUpdateUser(name, preferences.Email);
+                preferences.UserId = id;
+                _logService.Log(LogLevel.Info, "User registered, userId: " + id);
+            }
+            else
+            {
+                // A legacy address does not prevent version tracking against the known user ID.
+                id = preferences.UserId;
+            }
 
             // Tag both versions with the platform so the versions table can be
             // broken down per OS (#1428). The previous run was on this same
@@ -419,6 +453,21 @@ public class BackendService
         {
             _logService.LogException(LogLevel.Error, ex, $"Unexpected error during version posting: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// The MySQL user upsert used by both preference and version posting includes the email field.
+    /// Keep this boundary guarded as well as the UI so startup retries or other callers cannot
+    /// write a malformed legacy preference into the users table.
+    /// </summary>
+    private bool IsEmailValidForBackend(string email, string operation)
+    {
+        if (new EmailAddressValidator().Validate(email).IsValid)
+            return true;
+
+        // Do not include the address or a typo suggestion in logs; email addresses are personal data.
+        _logService.Log(LogLevel.Warn, $"Skipping user upsert in {operation} - email address failed format validation");
+        return false;
     }
 
     /// <summary>

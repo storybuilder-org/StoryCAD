@@ -537,8 +537,8 @@ jobs:
         shell: pwsh
         run: dotnet pack StoryCADLib/StoryCADLib.csproj -c Release -p:IsPackable=true -o "${{ github.workspace }}\nupkg"
 
-      # Fail loudly if either TFM or CollaboratorLib.dll is missing from the package.
-      - name: Verify NuGet contains both TFMs and CollaboratorLib
+      # Fail loudly if either TFM or a bundled library is missing from the package.
+      - name: Verify NuGet contains both TFMs and bundled libraries
         if: matrix.os == 'windows-latest' && matrix.platform == 'x64'
         shell: pwsh
         run: ./scripts/Verify-StoryCADLibPackage.ps1 -PackageDir "${{ github.workspace }}\nupkg"

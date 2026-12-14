@@ -8,6 +8,8 @@ using StoryCADLib.Services.Json;
 using StoryCADLib.Services.Ratings;
 using StoryCADLib.ViewModels.Tools;
 using StoryCADTests.Services.Backend;
+using StoryCADTests.Services.Email;
+using StoryCADEmailValidation;
 
 #nullable disable
 
@@ -36,6 +38,7 @@ public class PreferencesViewModelTests
         Assert.AreEqual("Jane", vm.FirstName);
         Assert.AreEqual("Doe", vm.LastName);
         Assert.AreEqual("jane@example.com", vm.Email);
+        Assert.AreEqual("jane@example.com", vm.ConfirmEmail);
     }
 
     [TestMethod]
@@ -164,6 +167,7 @@ public class PreferencesViewModelTests
         vm.FirstName = "Updated";
         vm.LastName = "Name";
         vm.Email = "updated@example.com";
+        vm.ConfirmEmail = "updated@example.com";
 
         // Act
         vm.SaveModel();
@@ -294,6 +298,7 @@ public class PreferencesViewModelTests
         preferenceService.Model.Email = "save@example.com";
         vm.CurrentModel = preferenceService.Model;
         vm.LoadModel();
+        Assert.IsTrue(await vm.ValidateEmailForSaveAsync());
         vm.SaveModel();
 
         // Act
@@ -311,16 +316,174 @@ public class PreferencesViewModelTests
     {
         // Arrange
         var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
-        var vm = Ioc.Default.GetRequiredService<PreferencesViewModel>();
         preferenceService.Model.RecordPreferencesStatus = true;
+        preferenceService.Model.Email = "save-status@example.com";
+        var vm = Ioc.Default.GetRequiredService<PreferencesViewModel>();
         vm.CurrentModel = preferenceService.Model;
         vm.LoadModel();
+        Assert.IsTrue(await vm.ValidateEmailForSaveAsync());
 
         // Act
         await vm.SaveAsync();
 
         // Assert
         Assert.IsFalse(preferenceService.Model.RecordPreferencesStatus);
+    }
+
+    [TestMethod]
+    public async Task ValidateEmailForSaveAsync_InvalidFormat_BlocksSaveBeforeDns()
+    {
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backend = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, new TestMySqlIo());
+        var dns = new FakeDomainMailRouteValidator();
+        var vm = new PreferencesViewModel(preferenceService, backend,
+            Ioc.Default.GetRequiredService<RatingService>(), Ioc.Default.GetRequiredService<Windowing>(),
+            new EmailValidationService(dns))
+        {
+            Email = "test123",
+            ConfirmEmail = "test123"
+        };
+
+        var canSave = await vm.ValidateEmailForSaveAsync();
+
+        Assert.IsFalse(canSave);
+        StringAssert.Contains(vm.EmailValidationMessage, "valid email");
+        Assert.AreEqual(0, dns.CheckCount);
+    }
+
+    [TestMethod]
+    public async Task ValidateEmailForSaveAsync_NoMailRoute_SecondClickAcknowledgesWarning()
+    {
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backend = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, new TestMySqlIo());
+        var dns = new FakeDomainMailRouteValidator { Status = DomainMailRouteStatus.NoMailRoute };
+        var vm = new PreferencesViewModel(preferenceService, backend,
+            Ioc.Default.GetRequiredService<RatingService>(), Ioc.Default.GetRequiredService<Windowing>(),
+            new EmailValidationService(dns))
+        {
+            Email = "new-address@example.com",
+            ConfirmEmail = "new-address@example.com"
+        };
+
+        var firstClickCanSave = await vm.ValidateEmailForSaveAsync();
+        var secondClickCanSave = await vm.ValidateEmailForSaveAsync();
+
+        Assert.IsFalse(firstClickCanSave);
+        Assert.IsTrue(secondClickCanSave);
+        Assert.AreEqual(1, dns.CheckCount);
+    }
+
+    [TestMethod]
+    public async Task ValidateEmailForSaveAsync_TypoWarning_AllowsExplicitlyKeepingOriginal()
+    {
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backend = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, new TestMySqlIo());
+        var vm = new PreferencesViewModel(preferenceService, backend,
+            Ioc.Default.GetRequiredService<RatingService>(), Ioc.Default.GetRequiredService<Windowing>(),
+            new EmailValidationService(new FakeDomainMailRouteValidator()))
+        {
+            Email = "writer@gmial.com",
+            ConfirmEmail = "writer@gmial.com"
+        };
+
+        var firstSave = await vm.ValidateEmailForSaveAsync();
+
+        Assert.IsFalse(firstSave);
+        Assert.IsTrue(vm.EmailValidationMessage.Contains("writer@gmail.com", StringComparison.Ordinal));
+        Assert.IsTrue(vm.EmailValidationMessage.Contains("Click Save again to keep", StringComparison.Ordinal));
+
+        var secondSave = await vm.ValidateEmailForSaveAsync();
+
+        Assert.IsTrue(secondSave);
+        Assert.AreEqual("writer@gmial.com", vm.Email);
+        Assert.IsFalse(vm.AreEmailFieldsEnabled);
+    }
+
+    [TestMethod]
+    public async Task ValidateEmailForSaveAsync_UnchangedMalformedLegacyEmail_AllowsOtherPreferences()
+    {
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var originalEmail = preferenceService.Model.Email;
+        var backend = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, new TestMySqlIo());
+        var dns = new FakeDomainMailRouteValidator();
+        preferenceService.Model.Email = "test123";
+        var vm = new PreferencesViewModel(preferenceService, backend,
+            Ioc.Default.GetRequiredService<RatingService>(), Ioc.Default.GetRequiredService<Windowing>(),
+            new EmailValidationService(dns));
+        vm.CurrentModel = preferenceService.Model;
+        vm.LoadModel();
+
+        try
+        {
+            Assert.IsTrue(await vm.ValidateEmailForSaveAsync());
+            Assert.AreEqual(0, dns.CheckCount);
+            Assert.AreEqual("test123", vm.Email);
+        }
+        finally
+        {
+            preferenceService.Model.Email = originalEmail;
+        }
+    }
+
+    [TestMethod]
+    public async Task ValidateEmailForSaveAsync_DisablesFieldsAndRejectsDuplicateChecks()
+    {
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backend = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, new TestMySqlIo());
+        var dns = new FakeDomainMailRouteValidator
+        {
+            PendingResult = new TaskCompletionSource<DomainMailRouteStatus>(
+                TaskCreationOptions.RunContinuationsAsynchronously)
+        };
+        var vm = new PreferencesViewModel(preferenceService, backend,
+            Ioc.Default.GetRequiredService<RatingService>(), Ioc.Default.GetRequiredService<Windowing>(),
+            new EmailValidationService(dns))
+        {
+            Email = "save@example.com",
+            ConfirmEmail = "save@example.com"
+        };
+
+        var pendingCheck = vm.ValidateEmailForSaveAsync();
+
+        Assert.IsTrue(vm.IsEmailValidationRunning);
+        Assert.IsFalse(vm.AreEmailFieldsEnabled);
+        vm.Email = "changed@example.com";
+        Assert.AreEqual("save@example.com", vm.Email);
+        Assert.IsFalse(await vm.ValidateEmailForSaveAsync());
+        Assert.AreEqual(1, dns.CheckCount);
+
+        dns.PendingResult.SetResult(DomainMailRouteStatus.MailRouteFound);
+        Assert.IsTrue(await pendingCheck);
+        Assert.AreEqual("save@example.com", vm.Email);
+        Assert.IsFalse(vm.AreEmailFieldsEnabled);
+    }
+
+    [TestMethod]
+    public async Task SaveAsync_InvalidEmail_ThrowsBeforeWritingPreferences()
+    {
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var vm = Ioc.Default.GetRequiredService<PreferencesViewModel>();
+        var originalEmail = preferenceService.Model.Email;
+        vm.CurrentModel = preferenceService.Model;
+        vm.LoadModel();
+        vm.Email = "test123";
+        vm.ConfirmEmail = "test123";
+
+        try
+        {
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => vm.SaveAsync());
+            Assert.AreEqual(originalEmail, preferenceService.Model.Email);
+        }
+        finally
+        {
+            vm.CurrentModel = preferenceService.Model;
+            vm.LoadModel();
+        }
     }
 
     #endregion

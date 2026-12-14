@@ -9,6 +9,7 @@ namespace StoryCAD.Views;
 public sealed partial class PreferencesInitialization : Page
 {
     private InitVM _initVM = Ioc.Default.GetService<InitVM>();
+    private bool _continueInProgress;
 
     public PreferencesInitialization()
     {
@@ -46,43 +47,47 @@ public sealed partial class PreferencesInitialization : Page
     /// </summary>
     public async void Check(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_initVM.Preferences.FirstName))
-        {
-            _initVM.ErrorMessage = "Please enter your first name";
+        if (_continueInProgress)
             return;
-        }
 
-        if (string.IsNullOrWhiteSpace(_initVM.Preferences.LastName))
+        _continueInProgress = true;
+        ContinueButton.IsEnabled = false;
+        try
         {
-            _initVM.ErrorMessage = "Please enter your last name";
-            return;
-        }
+            if (string.IsNullOrWhiteSpace(_initVM.Preferences.FirstName))
+            {
+                _initVM.ErrorMessage = "Please enter your first name";
+                return;
+            }
 
-        if (string.IsNullOrWhiteSpace(_initVM.Preferences.Email))
+            if (string.IsNullOrWhiteSpace(_initVM.Preferences.LastName))
+            {
+                _initVM.ErrorMessage = "Please enter your last name";
+                return;
+            }
+
+            if (!await _initVM.ValidateEmailForContinueAsync())
+                return;
+
+            if (string.IsNullOrWhiteSpace(_initVM.ProjectDir))
+            {
+                _initVM.ErrorMessage = "Please set a Project path";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_initVM.BackupDir))
+            {
+                _initVM.ErrorMessage = "Please set a Backup path";
+                return;
+            }
+
+            await _initVM.Save();
+            RootFrame.Navigate(typeof(Shell));
+        }
+        finally
         {
-            _initVM.ErrorMessage = "Please enter your Email";
-            return;
+            _continueInProgress = false;
+            ContinueButton.IsEnabled = true;
         }
-
-        if (!_initVM.Preferences.Email.Contains("@") || !_initVM.Preferences.Email.Contains("."))
-        {
-            _initVM.ErrorMessage = "Please enter a valid email address.";
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(_initVM.ProjectDir))
-        {
-            _initVM.ErrorMessage = "Please set a Project path";
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(_initVM.BackupDir))
-        {
-            _initVM.ErrorMessage = "Please set a Backup path";
-            return;
-        }
-
-        await _initVM.Save();
-        RootFrame.Navigate(typeof(Shell));
     }
 }

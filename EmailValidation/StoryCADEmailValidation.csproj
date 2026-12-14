@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The library is CPU-agnostic; keep its output path stable for StoryCADLib package packing. -->
+    <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
+    <IsPackable>true</IsPackable>
+    <PackageId>StoryCAD.EmailValidation</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>StoryBuilder.org</Authors>
+    <Description>Platform-independent email format, typo, and confirmation validation for StoryCAD applications.</Description>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/storybuilder-org/StoryCAD</RepositoryUrl>
+  </PropertyGroup>
+</Project>

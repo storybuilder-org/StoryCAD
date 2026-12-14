@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Fails if the StoryCADLib nupkg is missing a TFM or the CollaboratorLib.dll it carries.
+    Fails if the StoryCADLib nupkg is missing a TFM or a bundled library it carries.
 .DESCRIPTION
     Protects the release contract for consumers like the API-Samples Outliner and
     StoryCADMcp. Used by build-release.yml.
@@ -36,8 +36,8 @@ foreach ($family in 'net10.0-desktop', 'net10.0-windows') {
     if (-not $tfm) { throw "nupkg is missing the $family TFM." }
 
     # Collaborator#291 / #1648: CollaboratorLib ships inside this package.
-    foreach ($dll in 'StoryCADLib.dll', 'CollaboratorLib.dll') {
+    foreach ($dll in 'StoryCADLib.dll', 'CollaboratorLib.dll', 'StoryCADEmailValidation.dll') {
         if ($entries -notcontains "lib/$tfm/$dll") { throw "nupkg is missing lib/$tfm/$dll." }
     }
 }
-Write-Host "StoryCADLib.dll and CollaboratorLib.dll present in both TFMs."
+Write-Host "StoryCADLib.dll, CollaboratorLib.dll, and StoryCADEmailValidation.dll present in both TFMs."
