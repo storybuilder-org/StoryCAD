@@ -5,6 +5,8 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Keep Release symbols in the assembly so the MSIX can contain ILLink's linked PDB only. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
     <!-- The library is CPU-agnostic; keep its output path stable for StoryCADLib package packing. -->
     <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
     <IsPackable>true</IsPackable>
