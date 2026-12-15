@@ -1,4 +1,5 @@
-namespace StoryCADEmailValidation;
+#nullable enable
+namespace StoryCADLib.Services.Email;
 
 /// <summary>Result of a basic email address validation.</summary>
 public sealed record EmailAddressValidationResult(bool IsValid, string Message = "", string? SuggestedAddress = null)

@@ -1,4 +1,5 @@
-namespace StoryCADEmailValidation;
+#nullable enable
+namespace StoryCADLib.Services.Email;
 
 /// <summary>Result from format, confirmation, and optional domain mail-route checks.</summary>
 public sealed record EmailValidationResult(

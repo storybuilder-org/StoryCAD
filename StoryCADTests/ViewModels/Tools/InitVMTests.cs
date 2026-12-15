@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 using StoryCADLib.Models;
 using StoryCADLib.Services;
 using StoryCADLib.Services.Backend;
+using StoryCADLib.Services.Email;
 using StoryCADLib.ViewModels.Tools;
 using StoryCADTests.Services.Backend;
 using StoryCADTests.Services.Email;
@@ -90,8 +91,8 @@ public class InitVMTests
         var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
         var backend = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
             preferenceService, new TestMySqlIo());
-        var dns = new FakeDomainMailRouteValidator { Status = StoryCADEmailValidation.DomainMailRouteStatus.Unknown };
-        var vm = new InitVM(preferenceService, backend, new StoryCADEmailValidation.EmailValidationService(dns))
+        var dns = new FakeDomainMailRouteValidator { Status = DomainMailRouteStatus.Unknown };
+        var vm = new InitVM(preferenceService, backend, new EmailValidationService(dns))
         {
             Email = "setup@example.com",
             ConfirmEmail = "setup@example.com"
@@ -118,10 +119,10 @@ public class InitVMTests
             preferenceService, new TestMySqlIo());
         var dns = new FakeDomainMailRouteValidator
         {
-            PendingResult = new TaskCompletionSource<StoryCADEmailValidation.DomainMailRouteStatus>(
+            PendingResult = new TaskCompletionSource<DomainMailRouteStatus>(
                 TaskCreationOptions.RunContinuationsAsynchronously)
         };
-        var vm = new InitVM(preferenceService, backend, new StoryCADEmailValidation.EmailValidationService(dns))
+        var vm = new InitVM(preferenceService, backend, new EmailValidationService(dns))
         {
             Email = "setup@example.com",
             ConfirmEmail = "setup@example.com"
@@ -136,7 +137,7 @@ public class InitVMTests
         Assert.IsFalse(await vm.ValidateEmailForContinueAsync());
         Assert.AreEqual(1, dns.CheckCount);
 
-        dns.PendingResult.SetResult(StoryCADEmailValidation.DomainMailRouteStatus.MailRouteFound);
+        dns.PendingResult.SetResult(DomainMailRouteStatus.MailRouteFound);
         Assert.IsTrue(await pendingCheck);
         Assert.AreEqual("setup@example.com", vm.Email);
         Assert.IsTrue(vm.AreEmailFieldsEnabled);

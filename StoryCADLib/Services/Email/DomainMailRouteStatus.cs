@@ -1,4 +1,4 @@
-namespace StoryCADEmailValidation;
+namespace StoryCADLib.Services.Email;
 
 /// <summary>What a DNS check can establish about a domain's ability to receive mail.</summary>
 public enum DomainMailRouteStatus

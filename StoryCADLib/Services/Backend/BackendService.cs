@@ -3,7 +3,7 @@ using MySql.Data.MySqlClient;
 using StoryCADLib.DAL;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services.Json;
-using StoryCADEmailValidation;
+using StoryCADLib.Services.Email;
 
 namespace StoryCADLib.Services.Backend;
 

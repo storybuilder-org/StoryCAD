@@ -1,4 +1,4 @@
-using StoryCADEmailValidation;
+using StoryCADLib.Services.Email;
 
 namespace StoryCADTests.Services.Email;
 

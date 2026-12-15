@@ -1,6 +1,5 @@
 using DnsClient;
 using DnsClient.Protocol;
-using StoryCADEmailValidation;
 
 namespace StoryCADLib.Services.Email;
 

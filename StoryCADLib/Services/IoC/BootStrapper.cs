@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using StoryCADEmailValidation;
 using StoryCADLib.DAL;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services.API;

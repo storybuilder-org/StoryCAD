@@ -26,10 +26,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StoryCADXamlScan", "StoryCA
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Manual", "Manual", "{890BC15D-B942-465B-8B21-4032D0D60AA3}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "EmailValidation", "EmailValidation", "{778BEFCA-86AB-2246-AE8F-6B9DDCD08190}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StoryCADEmailValidation", "EmailValidation\StoryCADEmailValidation.csproj", "{72AF7341-325B-4264-858B-53D8EA49BAD2}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -146,31 +142,14 @@ Global
 		{44B53BE9-7C80-4BDC-AA5D-E1ADDF32C079}.Release|x64.Build.0 = Release|Any CPU
 		{44B53BE9-7C80-4BDC-AA5D-E1ADDF32C079}.Release|x86.ActiveCfg = Release|Any CPU
 		{44B53BE9-7C80-4BDC-AA5D-E1ADDF32C079}.Release|x86.Build.0 = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|arm64.ActiveCfg = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|arm64.Build.0 = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|x64.Build.0 = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Debug|x86.Build.0 = Debug|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|arm64.ActiveCfg = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|arm64.Build.0 = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|x64.ActiveCfg = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|x64.Build.0 = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|x86.ActiveCfg = Release|Any CPU
-		{72AF7341-325B-4264-858B-53D8EA49BAD2}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
-	GlobalSection(NestedProjects) = preSolution
-		{890BC15D-B942-465B-8B21-4032D0D60AA3} = {10629CB1-BAB9-4F98-9359-0E89CD116847}
-		{72AF7341-325B-4264-858B-53D8EA49BAD2} = {778BEFCA-86AB-2246-AE8F-6B9DDCD08190}
-	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {BE4F5521-2D8A-429D-8808-76A77C298EBC}
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{890BC15D-B942-465B-8B21-4032D0D60AA3} = {10629CB1-BAB9-4F98-9359-0E89CD116847}
 	EndGlobalSection
 EndGlobal

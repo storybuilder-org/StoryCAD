@@ -1,4 +1,5 @@
-namespace StoryCADEmailValidation;
+#nullable enable
+namespace StoryCADLib.Services.Email;
 
 /// <summary>
 /// Combines the shared format and confirmation rules with a pluggable DNS mail-route check.

@@ -3,7 +3,6 @@ using System.Net;
 using System.Reflection;
 using DnsClient;
 using DnsClient.Protocol;
-using StoryCADEmailValidation;
 using StoryCADLib.Services.Email;
 
 namespace StoryCADTests.Services.Email;

@@ -9,7 +9,7 @@ using StoryCADLib.Services.Ratings;
 using StoryCADLib.ViewModels.Tools;
 using StoryCADTests.Services.Backend;
 using StoryCADTests.Services.Email;
-using StoryCADEmailValidation;
+using StoryCADLib.Services.Email;
 
 #nullable disable
 

@@ -1,7 +1,8 @@
+#nullable enable
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 
-namespace StoryCADEmailValidation;
+namespace StoryCADLib.Services.Email;
 
 /// <summary>
 /// Performs platform-independent email format checks and offers suggestions for a small,

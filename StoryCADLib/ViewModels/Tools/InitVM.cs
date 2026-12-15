@@ -4,7 +4,7 @@ using StoryCADLib.DAL;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services;
 using StoryCADLib.Services.Backend;
-using StoryCADEmailValidation;
+using StoryCADLib.Services.Email;
 
 namespace StoryCADLib.ViewModels.Tools;
 
