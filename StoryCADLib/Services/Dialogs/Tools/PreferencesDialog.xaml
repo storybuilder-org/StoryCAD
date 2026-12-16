@@ -15,8 +15,9 @@
                  TabWidthMode="Equal" CanDragTabs="False" CanReorderTabs="False" IsAddTabButtonVisible="False"
                  AutomationProperties.AutomationId="PreferencesTabs">
             <TabView.TabItems>
-                <TabViewItem Header="Account" IsClosable="False" VerticalContentAlignment="Stretch" VerticalAlignment="Center"
+                <TabViewItem Header="Account" IsClosable="False" VerticalContentAlignment="Stretch" VerticalAlignment="Stretch"
                              AutomationProperties.AutomationId="PreferencesAccountTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBox Header="Your first name:" PlaceholderText="Put the first name want to publish under here"
                              HorizontalAlignment="Center" Margin="8" Width="300"
@@ -60,6 +61,7 @@
                                TextWrapping="Wrap"
                                MaxWidth="300" />
                 </StackPanel>
+                </ScrollViewer>
                 </TabViewItem>
                 <TabViewItem Header="Save Locations" IsClosable="False" VerticalContentAlignment="Center" VerticalAlignment="Center"
                              AutomationProperties.AutomationId="PreferencesSaveLocationsTab">
@@ -326,10 +328,12 @@
                 </TabViewItem>
             </TabView.TabItems>
         </TabView>
-        <TextBlock Grid.Row="1" Text="{x:Bind PreferencesVm.EmailValidationMessage, Mode=OneWay}"
-                   Foreground="Red" TextWrapping="Wrap" HorizontalAlignment="Center"
-                   MaxWidth="340" Margin="8,0"
-                   AutomationProperties.AutomationId="PreferencesEmailValidationMessageText" />
+        <ScrollViewer Grid.Row="1" MaxHeight="88" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <TextBlock Text="{x:Bind PreferencesVm.EmailValidationMessage, Mode=OneWay}"
+                       Foreground="Red" TextWrapping="Wrap" HorizontalAlignment="Center"
+                       MaxWidth="340" Margin="8,0"
+                       AutomationProperties.AutomationId="PreferencesEmailValidationMessageText" />
+        </ScrollViewer>
         <SymbolIcon Grid.Row="2" Symbol="ReportHacked"
                     Foreground="Red"
                     Visibility="{x:Bind PreferencesVm.HasErrors, Mode=OneWay}"

@@ -1186,7 +1186,7 @@ public class ShellViewModel : ObservableRecipient
                 else
                 {
                     Messenger.Send(new StatusChangedMessage(new StatusMessage(
-                        $"Preferences updated.{emailWarning}",
+                        $"Preferences updated{emailWarning}",
                         string.IsNullOrEmpty(emailWarning) ? LogLevel.Info : LogLevel.Warn, true)));
                 }
 
