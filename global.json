@@ -3,7 +3,7 @@
     "Uno.Sdk": "7.0.22"
   },
   "sdk": {
-    "version": "11.0.100",
+    "version": "11.0.101",
     "rollForward": "latestPatch",
     "allowPrerelease": false
   },
