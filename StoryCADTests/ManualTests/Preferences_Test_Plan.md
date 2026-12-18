@@ -48,26 +48,62 @@
 
 ### PF-002: User Information
 **Priority:** High
-**Time:** ~2 minutes
+**Time:** ~4 minutes
 
 **Steps:**
 1. Go to the Account tab
-   **Expected:** Fields for Your first name, Your surname, Your email visible, and a Delete My Data button
+   **Expected:** Fields for Your first name, Your surname, Your email, Confirm your email, and a Delete My Data button
 
 2. Enter or update the first name and surname
    **Expected:** Fields accept text
 
-3. Enter an email address
-   **Expected:** Field accepts text
+3. Enter an email address and enter it again in Confirm your email
+   **Expected:** Both fields accept text; the confirmation field is not saved as a preference
 
-4. Go to the Privacy tab and toggle the "Send error logs" check box
+4. Try `test123` in both email fields and click Save
+   **Expected:** The dialog stays open and explains that the address format is invalid
+
+5. Try `writer@gmial.com` in both fields and click Save
+   **Expected:** The dialog stays open and suggests `writer@gmail.com`; the app does not change the typed address. Click Save again to explicitly keep the entered address.
+
+6. Enter two different, otherwise valid email addresses and click Save
+   **Expected:** The dialog stays open and reports that the entries do not match
+
+7. Enter a valid address with a matching confirmation
+   **Expected:** Both fields contain the same address
+
+8. Go to the Privacy tab and toggle the "Send error logs" check box
    **Expected:** Check box toggles
 
-5. Click Save
-   **Expected:** Dialog closes
+9. Click Save
+   **Expected:** If DNS cannot verify a mail route, the first Save shows a warning and the dialog remains open. Click Save again to acknowledge the warning and continue. An unchanged legacy address with invalid syntax does not block unrelated preference changes.
 
-6. Reopen Preferences
+10. Reopen Preferences
    **Expected:** All entered values persisted
+
+**Pass/Fail:** ______
+
+---
+
+### PF-002a: Initial Setup Email
+**Priority:** High
+**Time:** ~2 minutes
+
+**Steps:**
+1. Launch StoryCAD with no initialized preferences
+   **Expected:** The first-run setup page includes Email address and Confirm email address fields
+
+2. Enter `test123` in both fields and click Continue
+   **Expected:** Setup stays open and explains that the address format is invalid
+
+3. Enter `writer@gmial.com` in both fields and click Continue
+   **Expected:** Setup stays open and suggests `writer@gmail.com`; the app does not change the typed address. Click Continue again to explicitly keep the entered address.
+
+4. Enter two different valid addresses and click Continue
+   **Expected:** Setup stays open and reports that the entries do not match
+
+5. Enter a valid address with matching confirmation and click Continue
+   **Expected:** If DNS cannot verify a mail route, setup stays open and displays a warning. A second Continue click acknowledges the warning and proceeds; offline or indeterminate DNS does not permanently block setup.
 
 **Pass/Fail:** ______
 

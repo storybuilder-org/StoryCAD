@@ -118,6 +118,62 @@ public class BackendTests
             "PostPreferences should forward UsageStatsConsent=false as usageStats=false");
     }
 
+    [TestMethod]
+    public async Task PostPreferences_InvalidEmail_SkipsUserUpsertButUpdatesExistingUsersPreferences()
+    {
+        var testLogger = new TestLogService();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testSqlIo = new TestMySqlIo();
+        testSqlIo.SetConnectionString("fake");
+        var backendService = new BackendService(testLogger, Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, testSqlIo);
+        preferenceService.Model.Email = "test123";
+        preferenceService.Model.UserId = 42;
+
+        await backendService.PostPreferences(preferenceService.Model);
+
+        Assert.AreEqual(0, testSqlIo.AddOrUpdateUserCalls.Count);
+        Assert.AreEqual(1, testSqlIo.AddOrUpdatePreferencesCalls.Count);
+        Assert.AreEqual(42, testSqlIo.AddOrUpdatePreferencesCalls[0].id);
+        Assert.IsTrue(testLogger.HasWarning("Skipping user upsert in PostPreferences - email address failed format validation"));
+    }
+
+    [TestMethod]
+    public async Task PostVersion_InvalidEmail_SkipsUserUpsertButStillWritesVersionRecord()
+    {
+        var testLogger = new TestLogService();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testSqlIo = new TestMySqlIo();
+        testSqlIo.SetConnectionString("fake");
+        var backendService = new BackendService(testLogger, Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, testSqlIo);
+        preferenceService.Model.Email = "test123";
+        preferenceService.Model.UserId = 43;
+
+        await backendService.PostVersion();
+
+        Assert.AreEqual(0, testSqlIo.AddOrUpdateUserCalls.Count);
+        Assert.AreEqual(1, testSqlIo.AddVersionCalls.Count);
+        Assert.AreEqual(43, testSqlIo.AddVersionCalls[0].id);
+        Assert.IsTrue(testLogger.HasWarning("Skipping user upsert in PostVersion - email address failed format validation"));
+    }
+
+    [TestMethod]
+    public async Task PostPreferences_TypoDictionaryDomain_IsStillAcceptedByFormatGuard()
+    {
+        var testSqlIo = new TestMySqlIo();
+        testSqlIo.SetConnectionString("fake");
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backendService = new BackendService(new TestLogService(), Ioc.Default.GetRequiredService<AppState>(),
+            preferenceService, testSqlIo);
+        preferenceService.Model.Email = "writer@gmai.com";
+
+        await backendService.PostPreferences(preferenceService.Model);
+
+        Assert.AreEqual(1, testSqlIo.AddOrUpdateUserCalls.Count);
+        Assert.AreEqual("writer@gmai.com", testSqlIo.AddOrUpdateUserCalls[0].email);
+    }
+
     #endregion
 
     #region PostVersion Platform Suffix Tests (Issue #1428)
@@ -314,6 +370,7 @@ public class BackendTests
         testSqlIo.ExceptionToThrow = CreateMySqlException(1042,
             "Unable to connect to any of the specified MySQL hosts");
         var backendService = new BackendService(testLogger, appState, preferenceService, testSqlIo);
+        preferenceService.Model.Email = "storycad-tests@example.org";
 
         // Act
         await backendService.PostPreferences(preferenceService.Model);
@@ -344,6 +401,7 @@ public class BackendTests
         testSqlIo.ExceptionToThrow = CreateMySqlException(1042,
             "Unable to connect to any of the specified MySQL hosts");
         var backendService = new BackendService(testLogger, appState, preferenceService, testSqlIo);
+        preferenceService.Model.Email = "storycad-tests@example.org";
 
         // Act
         await backendService.PostVersion();
@@ -370,6 +428,7 @@ public class BackendTests
         var testLogger = new TestLogService();
         var appState = Ioc.Default.GetRequiredService<AppState>();
         var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        preferenceService.Model.Email = "storycad-tests@example.org";
         var testSqlIo = new TestMySqlIo();
         testSqlIo.SetConnectionString("fake");
         testSqlIo.ExceptionToThrow = toThrow;

@@ -1130,7 +1130,8 @@ public class ShellViewModel : ObservableRecipient
 
 
         //Creates and shows dialog
-        Ioc.Default.GetRequiredService<PreferencesViewModel>().LoadModel();
+        var prefsVm = Ioc.Default.GetRequiredService<PreferencesViewModel>();
+        prefsVm.LoadModel();
         ContentDialog preferencesDialog = new()
         {
             Content = new PreferencesDialog(),
@@ -1139,27 +1140,54 @@ public class ShellViewModel : ObservableRecipient
             CloseButtonText = "Cancel"
         };
 
+        preferencesDialog.PrimaryButtonClick += async (_, args) =>
+        {
+            if (prefsVm.IsEmailValidationRunning)
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            var deferral = args.GetDeferral();
+            preferencesDialog.IsPrimaryButtonEnabled = false;
+            try
+            {
+                args.Cancel = !await prefsVm.ValidateEmailForSaveAsync();
+            }
+            finally
+            {
+                if (args.Cancel)
+                    preferencesDialog.IsPrimaryButtonEnabled = true;
+                deferral.Complete();
+            }
+        };
+
         var result = await Window.ShowContentDialog(preferencesDialog);
         switch (result)
         {
             // Save changes
             case ContentDialogResult.Primary:
-                var prefsVm = Ioc.Default.GetRequiredService<PreferencesViewModel>();
                 prefsVm.SaveModel();
                 Ioc.Default.GetService<IUsageTrackingService>()?.FeatureUsed("PreferencesSaved");
                 await prefsVm.SaveAsync();
                 UpdateCollaboratorVisibility();
 
+                var emailWarning = string.IsNullOrWhiteSpace(prefsVm.EmailValidationMessage)
+                    ? string.Empty
+                    : $" {prefsVm.EmailValidationMessage}";
+
                 // Notify user if theme changed
                 if (prefsVm.ThemeChanged)
                 {
                     Messenger.Send(new StatusChangedMessage(
-                        new StatusMessage("Theme will be applied when you restart.",
+                        new StatusMessage($"Theme will be applied when you restart.{emailWarning}",
                         LogLevel.Warn, true)));
                 }
                 else
                 {
-                    Messenger.Send(new StatusChangedMessage(new StatusMessage("Preferences updated", LogLevel.Info, true)));
+                    Messenger.Send(new StatusChangedMessage(new StatusMessage(
+                        $"Preferences updated{emailWarning}",
+                        string.IsNullOrEmpty(emailWarning) ? LogLevel.Info : LogLevel.Warn, true)));
                 }
 
                 break;

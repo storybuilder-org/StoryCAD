@@ -90,6 +90,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="Elmah.Io.Client" />
+    <PackageReference Include="DnsClient" />
   </ItemGroup>
   <ItemGroup>
     <Page Update="Services\Dialogs\Tools\StockScenesDialog.xaml">

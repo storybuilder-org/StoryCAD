@@ -38,9 +38,16 @@
                              AutomationProperties.AutomationId="LastNameTextBox"
                              AutomationProperties.Name="Last name" />
                     <TextBox PlaceholderText="What's your email address?" IsSpellCheckEnabled="False" Margin="15"
-                             VerticalAlignment="Center" Text="{x:Bind _initVM.Preferences.Email, Mode=TwoWay}"
+                             VerticalAlignment="Center" Text="{x:Bind _initVM.Email, Mode=TwoWay}"
+                             IsEnabled="{x:Bind _initVM.AreEmailFieldsEnabled, Mode=OneWay}"
                              AutomationProperties.AutomationId="EmailTextBox"
                              AutomationProperties.Name="Email address" />
+                    <TextBox Header="Confirm your email address:" PlaceholderText="Enter your email address again"
+                             IsSpellCheckEnabled="False" Margin="15" VerticalAlignment="Center"
+                             Text="{x:Bind _initVM.ConfirmEmail, Mode=TwoWay}"
+                             IsEnabled="{x:Bind _initVM.AreEmailFieldsEnabled, Mode=OneWay}"
+                             AutomationProperties.AutomationId="ConfirmEmailTextBox"
+                             AutomationProperties.Name="Confirm email address" />
                     <!-- Two BrowseTextBox instances on one screen, both header-less (PlaceholderText
                          only): the composite's internal Button/TextBox share the same x:Name-derived
                          fallback ids across every BrowseTextBox use site app-wide, so Project/Backup
@@ -96,9 +103,11 @@
                     </StackPanel>
                 </StackPanel>
                 <TextBlock Text="{x:Bind _initVM.ErrorMessage, Mode=TwoWay}" Foreground="Red" Grid.Row="3"
-                           HorizontalAlignment="Center" />
+                           HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="500"
+                           AutomationProperties.LiveSetting="Assertive" />
                 <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Content="Continue" Margin="25,10" HorizontalAlignment="Center" Click="Check"
+                    <Button x:Name="ContinueButton" Content="Continue" Margin="25,10"
+                            HorizontalAlignment="Center" Click="Check"
                             AutomationProperties.AutomationId="ContinueButton" />
                     <Button Content="Join our community discord!" Background="#5865F2" Foreground="White" Margin="25"
                             HorizontalAlignment="Center" Click="Discord"
