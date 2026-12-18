@@ -223,6 +223,75 @@ public class WorkflowSessionTests
     }
 
     [TestMethod]
+    public async Task AcceptRemainingCommand_ReviewModeFillAndProtect_AppliesFreeThenAsksOnce()
+    {
+        var rig = await ArrangeAsync(true,
+            new Dictionary<string, string> { ["Premise"] = WriterText },
+            ("Premise", ModelText), ("Concept", ModelText));
+        rig.ViewModel.ReviewEachCommand.Execute(null);
+        Assert.IsTrue(rig.ViewModel.IsInReviewMode, "Accept Remaining does nothing outside review mode");
+
+        rig.ViewModel.AcceptRemainingCommand.Execute(null);
+        await WaitUntil(() => Text(rig, "Premise") == ModelText);
+
+        Assert.AreEqual(ModelText, Text(rig, "Concept"));
+        CollectionAssert.AreEqual(new[] { 1 }, rig.ConfirmAsked, "one question for the Protect row");
+        // Only AcceptRemainingFreeAsync says this; the fallback that accepts row by row does not.
+        Assert.IsTrue(rig.ViewModel.ConversationList.Any(m => m.Text == "Applied 1 free update(s)."));
+    }
+
+    [TestMethod]
+    public async Task AcceptAllCommand_FromShellWriterSaysNo_AppliesAllButProtect()
+    {
+        var rig = await ArrangeAsync(false,
+            new Dictionary<string, string> { ["Premise"] = WriterText },
+            ("Premise", ModelText), ("Concept", ModelText));
+
+        rig.Shell.AcceptAllCommand.Execute(null);
+        await WaitUntil(() => Status(rig, "Concept") == ProposalSessionStatus.Accepted);
+
+        Assert.AreEqual(ModelText, Text(rig, "Concept"));
+        Assert.AreEqual(WriterText, Text(rig, "Premise"));
+        Assert.AreEqual(ProposalSessionStatus.Open, Status(rig, "Premise"), "the Protect row stays open");
+        CollectionAssert.AreEqual(new[] { 1 }, rig.ConfirmAsked);
+    }
+
+    [TestMethod]
+    public async Task ReviewEachCommand_FromShell_TurnsOnReviewMode()
+    {
+        var rig = await ArrangeAsync(true, NoWriterText, ("Premise", ModelText));
+        Assert.IsFalse(rig.ViewModel.IsInReviewMode);
+
+        rig.Shell.ReviewEachCommand.Execute(null);
+
+        Assert.IsTrue(rig.ViewModel.IsInReviewMode);
+    }
+
+    [TestMethod]
+    public async Task TryAgainCommand_FromShell_SendsOpenAndSkippedRows()
+    {
+        var rig = await ArrangeAsync(true, NoWriterText,
+            ("Premise", "accepted text"), ("Concept", "skipped text"), ("Description", "open text"));
+        await rig.ViewModel.AcceptItemAsync(Key("Premise"));
+        await rig.ViewModel.SkipItemAsync(Key("Concept"));
+        rig.ViewModel.ReviewEachCommand.Execute(null);
+        Assert.IsTrue(rig.ViewModel.IsInReviewMode);
+
+        // As in the panel test: no input element, so TryAgainAsync stops before any Worker call.
+        rig.Shell.TryAgainCommand.Execute(null);
+        await WaitUntil(() => rig.Session.Runner?.RejectedProposals != null);
+
+        var rejected = rig.Session.Runner.RejectedProposals;
+        StringAssert.Contains(rejected, "skipped text");
+        StringAssert.Contains(rejected, "open text");
+        Assert.IsFalse(rejected.Contains("accepted text"), "an accepted row is in the outline, not rejected");
+        // The page clears its rows before the run, which ends review mode. The stopped run
+        // keeps the earlier proposals, so the page shows them again.
+        Assert.IsFalse(rig.ViewModel.IsInReviewMode, "the page cleared its rows first");
+        await WaitUntil(() => rig.ViewModel.PendingUpdateItems.Count == 3);
+    }
+
+    [TestMethod]
     public async Task AcceptItem_SecondWriteOfFingerprintedValue_ClassifiesRefresh()
     {
         var rig = await ArrangeAsync(true, NoWriterText, ("Premise", "first draft"));
