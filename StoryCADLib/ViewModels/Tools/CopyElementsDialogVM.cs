@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StoryCADLib.Services.API;
@@ -37,6 +38,13 @@ public class CopyElementsDialogVM : ObservableRecipient
     /// </summary>
     private readonly HashSet<Guid> _copiedElementIds = new();
 
+    /// <summary>
+    /// The source element that waits for an answer in the offer panel (issue #1744).
+    /// </summary>
+    private StoryElement _offerSource;
+    private bool _isOfferOpen;
+    private string _offerMessage;
+
     public CopyElementsDialogVM(
         AppState appState,
         OutlineService outlineService,
@@ -62,6 +70,8 @@ public class CopyElementsDialogVM : ObservableRecipient
         MoveDownCommand = new RelayCommand(MoveDown);
         SaveCommand = new AsyncRelayCommand(SaveAsync);
         CancelCommand = new RelayCommand(Cancel);
+        ConfirmOfferCommand = new RelayCommand(ConfirmOffer);
+        CancelOfferCommand = new RelayCommand(CancelOffer);
 
         // Set initial status message
         StatusMessage = "Select a filter type and browse for a target outline.";
@@ -174,6 +184,40 @@ public class CopyElementsDialogVM : ObservableRecipient
         }
     }
 
+    /// <summary>
+    /// The rows of the offer panel: the linked characters that the target outline does not have.
+    /// </summary>
+    public ObservableCollection<CopyOfferItem> OfferedCharacters { get; } = new();
+
+    /// <summary>
+    /// True while the offer panel is open. The target outline does not change until Copy or Cancel.
+    /// </summary>
+    public bool IsOfferOpen
+    {
+        get => _isOfferOpen;
+        set
+        {
+            if (SetProperty(ref _isOfferOpen, value))
+            {
+                OnPropertyChanged(nameof(IsOfferClosed));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The opposite of IsOfferOpen. The other controls of the dialog bind IsEnabled to it.
+    /// </summary>
+    public bool IsOfferClosed => !IsOfferOpen;
+
+    /// <summary>
+    /// The message at the top of the offer panel.
+    /// </summary>
+    public string OfferMessage
+    {
+        get => _offerMessage;
+        set => SetProperty(ref _offerMessage, value);
+    }
+
     #endregion
 
     #region Commands
@@ -185,6 +229,8 @@ public class CopyElementsDialogVM : ObservableRecipient
     public IRelayCommand MoveDownCommand { get; }
     public IAsyncRelayCommand SaveCommand { get; }
     public IRelayCommand CancelCommand { get; }
+    public IRelayCommand ConfirmOfferCommand { get; }
+    public IRelayCommand CancelOfferCommand { get; }
 
     #endregion
 
@@ -238,7 +284,7 @@ public class CopyElementsDialogVM : ObservableRecipient
         }
 
         var elements = model.StoryElements
-            .Where(e => e.ElementType == SelectedFilterType);
+            .Where(e => e.ElementType == SelectedFilterType && !_outlineService.IsInTrash(e));
 
         foreach (var element in elements)
         {
@@ -290,6 +336,8 @@ public class CopyElementsDialogVM : ObservableRecipient
     /// <param name="path">Path to the target .stbx file</param>
     public async Task LoadTargetFileAsync(string path)
     {
+        CloseOffer();   // an open offer belongs to the old target (#1744)
+
         try
         {
             // Validate path exists
@@ -397,6 +445,7 @@ public class CopyElementsDialogVM : ObservableRecipient
         StatusMessage = "Select a filter type and browse for a target outline.";
         CopiedCount = 0;
         _copiedElementIds.Clear();
+        CloseOffer();
     }
 
     private async Task BrowseTargetAsync()
@@ -459,6 +508,16 @@ public class CopyElementsDialogVM : ObservableRecipient
             }
         }
 
+        // The target outline has the source element already: in its trash, or not (#1744).
+        if (TargetModel.StoryElements.StoryElementGuids.TryGetValue(SelectedSourceElement.Uuid, out var existing))
+        {
+            StatusMessage = _outlineService.IsInTrash(existing)
+                ? $"Copy failed: restore {SelectedSourceElement.Name} from the trash of the target outline first"
+                : $"Copy failed: {SelectedSourceElement.Name} is already in the target outline";
+            _logger.Log(LogLevel.Warn, StatusMessage);
+            return;
+        }
+
         // Get the Overview element as parent for the new element
         var targetOverview = TargetModel.StoryElements
             .FirstOrDefault(e => e.ElementType == StoryItemType.StoryOverview);
@@ -477,113 +536,140 @@ public class CopyElementsDialogVM : ObservableRecipient
             return;
         }
 
-        // API.CurrentModel was set by LoadTargetFileAsync via OpenOutline
-        // Step 1: Create the element - preserving original GUID across the fictional universe
-        var result = _api.AddElement(
-            SelectedSourceElement.ElementType,
-            targetOverview.Uuid.ToString(),
-            SelectedSourceElement.Name,
-            GUIDOverride: SelectedSourceElement.Uuid.ToString());
-
-        if (!result.IsSuccess)
+        var linked = FindLinkedCharacters(SelectedSourceElement);
+        if (linked.Count == 0)
         {
-            StatusMessage = $"Copy failed: {result.ErrorMessage}";
-            _logger.Log(LogLevel.Error, $"Copy failed: {result.ErrorMessage}");
+            CopyCharacters(SelectedSourceElement, linked);
             return;
         }
 
-        var copiedUuid = result.Payload;
-        _logger.Log(LogLevel.Info, $"Created element {SelectedSourceElement.Name} with GUID {copiedUuid}");
+        // Open the offer panel. The target outline does not change until Copy or Cancel.
+        _offerSource = SelectedSourceElement;
+        foreach (var character in linked)
+        {
+            OfferedCharacters.Add(new CopyOfferItem(character));
+        }
+        OfferMessage = $"{_offerSource.Name} links to characters that the target outline does not have. " +
+                       "Copy the checked characters too?";
+        IsOfferOpen = true;
+        _logger.Log(LogLevel.Info, $"Offer panel opened for {_offerSource.Name} with {linked.Count} characters");
+    }
 
-        // Step 2: Copy properties from source to the new element
+    /// <summary>
+    /// Adds a copy of source to the target outline with the same GUID, and copies every
+    /// value that the outline file saves (issue #1744). Returns null if AddElement fails.
+    /// API.CurrentModel is already set to the target by LoadTargetFileAsync.
+    /// </summary>
+    private StoryElement CopyOne(StoryElement source)
+    {
+        var targetOverview = TargetModel.StoryElements
+            .First(e => e.ElementType == StoryItemType.StoryOverview);
+        var result = _api.AddElement(source.ElementType, targetOverview.Uuid.ToString(),
+            source.Name, GUIDOverride: source.Uuid.ToString());
+        if (!result.IsSuccess)
+        {
+            StatusMessage = $"Copy failed: {result.ErrorMessage}";
+            _logger.Log(LogLevel.Error, StatusMessage);
+            return null;
+        }
+
+        var target = TargetModel.StoryElements.First(e => e.Uuid == result.Payload);
         try
         {
-            // Serialize source element to get all properties
-            var sourceJson = SelectedSourceElement.Serialize();
-            var properties = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(sourceJson);
-
-            // Get the target element to access property types for deserialization
-            var targetElement = TargetModel.StoryElements.FirstOrDefault(e => e.Uuid == copiedUuid);
-            if (targetElement == null)
+            // The list of saved members comes from the same rules that write the outline file:
+            // properties and C# fields, with or without [JsonInclude], and nothing with [JsonIgnore].
+            var sourceCopy = StoryElement.Deserialize(source.Serialize());
+            foreach (JsonPropertyInfo member in JsonSerializerOptions.Default
+                         .GetTypeInfo(target.GetType()).Properties)
             {
-                _logger.Log(LogLevel.Warn, "Could not find copied element for property update");
-                return;
+                if (member.Name is "GUID" or "Name" or "Type") continue;   // AddElement set these
+                if (member.Get == null || member.Set == null) continue;
+                member.Set(target, member.Get(sourceCopy));
             }
 
-            // Convert to Dictionary<string, object> for UpdateElementProperties
-            // Skip properties that shouldn't be copied (structural/system properties)
-            var propertiesToCopy = new Dictionary<string, object>();
-            var skipProperties = new HashSet<string>
-            {
-                "Uuid", "Type", "Name", "Node", "Children", "Parent",
-                "ElementType", "IsSelected", "IsExpanded"
-            };
-
-            foreach (var kvp in properties)
-            {
-                if (skipProperties.Contains(kvp.Key))
-                    continue;
-
-                // Convert JsonElement to appropriate type
-                object value = null;
-                switch (kvp.Value.ValueKind)
-                {
-                    case JsonValueKind.String:
-                        value = kvp.Value.GetString();
-                        break;
-                    case JsonValueKind.Number:
-                        value = kvp.Value.GetInt32();
-                        break;
-                    case JsonValueKind.True:
-                        value = true;
-                        break;
-                    case JsonValueKind.False:
-                        value = false;
-                        break;
-                    case JsonValueKind.Array:
-                    case JsonValueKind.Object:
-                        // Deserialize to the actual property type
-                        var propInfo = targetElement.GetType().GetProperty(kvp.Key);
-                        if (propInfo != null)
-                        {
-                            var jsonText = kvp.Value.GetRawText();
-                            value = JsonSerializer.Deserialize(jsonText, propInfo.PropertyType);
-                        }
-                        break;
-                }
-
-                if (value != null)
-                    propertiesToCopy[kvp.Key] = value;
-            }
-
-            if (propertiesToCopy.Count > 0)
-            {
-                var updateResult = _api.UpdateElementProperties(copiedUuid, propertiesToCopy);
-                if (!updateResult.IsSuccess)
-                {
-                    _logger.Log(LogLevel.Warn, $"Failed to copy some properties: {updateResult.ErrorMessage}");
-                }
-                else
-                {
-                    _logger.Log(LogLevel.Info, $"Copied {propertiesToCopy.Count} properties to {SelectedSourceElement.Name}");
-                }
-            }
+            TargetModel.Changed = true;
         }
         catch (Exception ex)
         {
             _logger.LogException(LogLevel.Warn, ex, "Error copying properties - element created but may be incomplete");
         }
 
-        // Track the copied element and add to target list directly
-        _copiedElementIds.Add(copiedUuid);
+        _copiedElementIds.Add(target.Uuid);
         CopiedCount++;
-        var copiedElement = TargetModel.StoryElements.FirstOrDefault(e => e.Uuid == copiedUuid);
-        if (copiedElement != null)
+        TargetElements.Add(target);
+        _logger.Log(LogLevel.Info, $"Copied {source.Name} to target with GUID {target.Uuid}");
+        return target;
+    }
+
+    /// <summary>
+    /// True when the target outline has the element and the element is not in its trash.
+    /// </summary>
+    private bool IsInTarget(Guid guid) =>
+        guid != Guid.Empty
+        && TargetModel.StoryElements.StoryElementGuids.TryGetValue(guid, out var element)
+        && !_outlineService.IsInTrash(element);
+
+    /// <summary>
+    /// The rules for the references of a copy (issue #1744): a reference stays only when the
+    /// other element is in the target outline, and a copied Problem takes no structure.
+    /// </summary>
+    private void ApplyLinkRules(StoryElement target)
+    {
+        switch (target)
         {
-            TargetElements.Add(copiedElement);
+            case CharacterModel character:
+                character.RelationshipList.RemoveAll(r => !IsInTarget(r.PartnerUuid));
+                break;
+            case ProblemModel problem:
+                if (!IsInTarget(problem.Protagonist)) problem.Protagonist = Guid.Empty;
+                if (!IsInTarget(problem.Antagonist)) problem.Antagonist = Guid.Empty;
+                problem.BoundStructure = Guid.Empty;          // a copy takes no structure,
+                problem.StructureElements.Clear();            // up or down
+                foreach (var beat in problem.StructureBeats)
+                {
+                    beat.Guid = Guid.Empty;                   // shows "Unassigned"
+                }
+                StoryRoleRule.ApplySeats(TargetModel, problem);
+                break;
         }
-        StatusMessage = $"Copied: {SelectedSourceElement.Name}";
-        _logger.Log(LogLevel.Info, $"Copied {SelectedSourceElement.Name} to target with GUID {copiedUuid}");
+    }
+
+    /// <summary>
+    /// The characters for the offer panel: linked from source, not in the target outline at all,
+    /// in the source outline and not in its trash, each one time.
+    /// </summary>
+    private List<StoryElement> FindLinkedCharacters(StoryElement source)
+    {
+        IEnumerable<Guid> links = source switch
+        {
+            CharacterModel c => c.RelationshipList.Select(r => r.PartnerUuid),
+            ProblemModel p => new[] { p.Protagonist, p.Antagonist },
+            _ => []
+        };
+        var sourceGuids = _appState.CurrentDocument.Model.StoryElements.StoryElementGuids;
+        return links.Distinct()
+            .Where(g => g != Guid.Empty && !TargetModel.StoryElements.StoryElementGuids.ContainsKey(g))
+            .Select(g => sourceGuids.GetValueOrDefault(g))
+            .Where(e => e is CharacterModel && !_outlineService.IsInTrash(e))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Copies source and the linked characters, then applies the rules to all the copies,
+    /// so that a relationship between two of them stays.
+    /// </summary>
+    private void CopyCharacters(StoryElement source, IEnumerable<StoryElement> linked)
+    {
+        var first = CopyOne(source);
+        if (first == null) return;                            // StatusMessage shows the error
+
+        var copies = new List<StoryElement> { first };
+        copies.AddRange(linked.Select(CopyOne).Where(c => c != null));
+        foreach (var copy in copies)
+        {
+            ApplyLinkRules(copy);
+        }
+        StatusMessage = $"Copied: {string.Join(", ", copies.Select(c => c.Name))}";
     }
 
     /// <summary>
@@ -620,6 +706,7 @@ public class CopyElementsDialogVM : ObservableRecipient
 
         // Remove from StoryElements collection
         TargetModel.StoryElements.Remove(elementToRemove);
+        _outlineService.RemoveReferenceToElement(elementToRemove.Uuid, TargetModel);   // as the trash does (#1744)
 
         // Remove from parent's children if has node
         if (elementToRemove.Node?.Parent != null)
@@ -713,6 +800,36 @@ public class CopyElementsDialogVM : ObservableRecipient
             _logger.LogException(LogLevel.Error, ex, $"Error saving target file: {TargetFilePath}");
             StatusMessage = $"Save failed: {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// The Copy button of the offer panel: copies the source element and each checked character.
+    /// </summary>
+    public void ConfirmOffer()
+    {
+        var source = _offerSource;
+        var linked = OfferedCharacters.Where(i => i.IsChecked).Select(i => i.Character).ToList();
+        CloseOffer();
+        if (source != null)
+        {
+            CopyCharacters(source, linked);
+        }
+    }
+
+    /// <summary>
+    /// The Cancel button of the offer panel: copies nothing.
+    /// </summary>
+    public void CancelOffer()
+    {
+        StatusMessage = $"Not copied: {_offerSource?.Name}";
+        CloseOffer();
+    }
+
+    private void CloseOffer()
+    {
+        IsOfferOpen = false;
+        OfferedCharacters.Clear();
+        _offerSource = null;
     }
 
     /// <summary>
