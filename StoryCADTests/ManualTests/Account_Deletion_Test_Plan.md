@@ -152,17 +152,29 @@ SELECT @deleted;
 - [ ] On next launch, setup wizard appears (PreferencesInitialized = false)
 - [ ] Backend database: user, preferences, versions rows are gone
 
-### T9: Delete My Data — Success (backend NOT configured)
+### T9: Delete My Data with no backend and no user ID
 
-**Prerequisite**: App running without Doppler keys (no .env file, or keys empty).
+**Before the test**:
 
-1. Go to Preferences > Account
-2. Click "Delete My Data"
-3. Click "Delete My Data" in confirmation dialog
+1. Change the name of the file `.env` in the output folder of the build.
+2. Change the value of `UserId` in `Preferences.json` to 0.
+3. Start StoryCAD.
+4. Make sure that the log of StoryCAD has the line `Backend not configured - no Doppler CONNECTION value`.
 
-- [ ] Success dialog appears (no remote data to delete)
-- [ ] App closes
-- [ ] Local Preferences.json cleared
+**The test**:
+
+1. Open the `Preferences`. Select the `Account` tab.
+2. Select `Delete My Data`.
+3. In the dialog, select `Delete My Data`.
+
+- [ ] Make sure that StoryCAD shows this text:
+
+```
+Your data has been deleted. Thank you for using StoryCAD.
+```
+
+- [ ] Make sure that StoryCAD closes.
+- [ ] Make sure that the name and the email in `Preferences.json` are empty.
 
 ### T10: Delete My Data — Backend failure
 
@@ -172,10 +184,36 @@ SELECT @deleted;
 2. Click "Delete My Data"
 3. Click "Delete My Data" in confirmation dialog
 
-- [ ] Failure dialog: "We could not reach our server..."
+- [ ] StoryCAD shows `Deletion failed. Please try again later, or contact support@storybuilder.org.`
 - [ ] Local data is NOT cleared
 - [ ] App remains running
 - [ ] User can retry later
+
+### T11: Delete My Data with no backend and a user ID
+
+**Before the test**:
+
+1. Change the name of the file `.env` in the output folder of the build.
+2. Change the value of `UserId` in `Preferences.json` to 42. Make sure that the name and the email in `Preferences.json` are not empty.
+3. Start StoryCAD.
+4. Make sure that the log of StoryCAD has the line `Backend not configured - no Doppler CONNECTION value`.
+
+**The test**:
+
+1. Open the `Preferences`. Select the `Account` tab.
+2. Select `Delete My Data`.
+3. In the dialog, select `Delete My Data`.
+
+- [ ] Make sure that StoryCAD shows this text:
+
+```
+Deletion failed. Please try again later, or contact support@storybuilder.org.
+```
+
+- [ ] Make sure that StoryCAD stays open.
+- [ ] Make sure that `UserId` in `Preferences.json` is 42.
+- [ ] Make sure that the name in `Preferences.json` does not change.
+- [ ] Make sure that the email in `Preferences.json` does not change.
 
 ## Apple Screen Recording (macOS)
 

@@ -755,6 +755,7 @@ public class PreferencesViewModelTests
         preferenceService.Model.LastName = "User";
         preferenceService.Model.Email = "test@example.com";
         preferenceService.Model.PreferencesInitialized = true;
+        preferenceService.Model.UserId = 0;
         vm.CurrentModel = preferenceService.Model;
         vm.LoadModel();
 
@@ -766,6 +767,80 @@ public class PreferencesViewModelTests
         Assert.AreEqual(string.Empty, preferenceService.Model.FirstName);
         Assert.AreEqual(string.Empty, preferenceService.Model.Email);
         Assert.IsFalse(preferenceService.Model.PreferencesInitialized);
+    }
+
+    /// <summary>
+    ///     #1749: with no Doppler secrets and a stored UserId, the server may still
+    ///     hold the user's data, so Delete My Data fails and keeps the local data.
+    /// </summary>
+    [TestMethod]
+    public async Task DeleteMyDataAsync_AfterEmptyDopplerConnectionWithUserId_KeepsLocalDataAndReturnsFalse()
+    {
+        // Arrange
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testLogger = new TestLogService();
+        var testSqlIo = new TestMySqlIo();
+        var backendService = new BackendService(testLogger,
+            Ioc.Default.GetRequiredService<AppState>(), preferenceService, testSqlIo);
+        await backendService.SetConnectionString(new Doppler());
+        var vm = new PreferencesViewModel(preferenceService, backendService,
+            Ioc.Default.GetRequiredService<RatingService>(),
+            Ioc.Default.GetRequiredService<Windowing>());
+
+        preferenceService.Model.FirstName = "Test";
+        preferenceService.Model.LastName = "User";
+        preferenceService.Model.Email = "test@example.com";
+        preferenceService.Model.UserId = 42;
+        preferenceService.Model.PreferencesInitialized = true;
+        vm.CurrentModel = preferenceService.Model;
+        vm.LoadModel();
+
+        // Act
+        var result = await vm.DeleteMyDataAsync();
+
+        // Assert
+        Assert.IsFalse(result);
+        Assert.AreEqual("Test", preferenceService.Model.FirstName);
+        Assert.AreEqual("User", preferenceService.Model.LastName);
+        Assert.AreEqual("test@example.com", preferenceService.Model.Email);
+        Assert.AreEqual(42, preferenceService.Model.UserId);
+        Assert.AreEqual(0, testSqlIo.DeleteUserCalls.Count);
+    }
+
+    /// <summary>
+    ///     #1749: with no Doppler secrets and no stored UserId, there is no remote
+    ///     data, so Delete My Data clears the local data and succeeds.
+    /// </summary>
+    [TestMethod]
+    public async Task DeleteMyDataAsync_AfterEmptyDopplerConnectionWithNoUserId_ClearsLocalDataAndReturnsTrue()
+    {
+        // Arrange
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testLogger = new TestLogService();
+        var testSqlIo = new TestMySqlIo();
+        var backendService = new BackendService(testLogger,
+            Ioc.Default.GetRequiredService<AppState>(), preferenceService, testSqlIo);
+        await backendService.SetConnectionString(new Doppler());
+        var vm = new PreferencesViewModel(preferenceService, backendService,
+            Ioc.Default.GetRequiredService<RatingService>(),
+            Ioc.Default.GetRequiredService<Windowing>());
+
+        preferenceService.Model.FirstName = "Test";
+        preferenceService.Model.LastName = "User";
+        preferenceService.Model.Email = "test@example.com";
+        preferenceService.Model.UserId = 0;
+        preferenceService.Model.PreferencesInitialized = true;
+        vm.CurrentModel = preferenceService.Model;
+        vm.LoadModel();
+
+        // Act
+        var result = await vm.DeleteMyDataAsync();
+
+        // Assert
+        Assert.IsTrue(result);
+        Assert.AreEqual(string.Empty, preferenceService.Model.FirstName);
+        Assert.AreEqual(string.Empty, preferenceService.Model.LastName);
+        Assert.AreEqual(string.Empty, preferenceService.Model.Email);
     }
 
     #endregion

@@ -476,7 +476,7 @@ public class BackendService
     ///     Returns true only if the stored procedure confirmed deletion.
     ///     Local data cleanup is the caller's responsibility and should
     ///     only happen if this method returns true (or if the backend
-    ///     was never configured, meaning no remote data exists).
+    ///     is not configured and no UserId is stored).
     /// </summary>
     public async Task<bool> DeleteUserData()
     {
@@ -534,6 +534,12 @@ public class BackendService
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(keys?.CONNECTION))
+            {
+                _logService.Log(LogLevel.Warn, "Backend not configured - no Doppler CONNECTION value");
+                return;
+            }
+
             _logService.Log(LogLevel.Info, "SetConnectionString");
             var tempFolder = await StorageFolder.GetFolderFromPathAsync(Path.GetTempPath());
             var tempFile =
@@ -570,6 +576,9 @@ public class BackendService
     /// </summary>
     public async Task DeleteWorkFile()
     {
+        if (string.IsNullOrEmpty(_sslCaPath))
+            return;
+
         try
         {
             _logService.Log(LogLevel.Info, "DeleteWorkFile");

@@ -1081,6 +1081,83 @@ public class BackendTests
 
     #endregion
 
+    #region No Doppler Secrets (#1749)
+
+    /// <summary>
+    ///     #1749: a failed Doppler fetch returns a Doppler whose values are null.
+    ///     The backend must then stay not configured.
+    /// </summary>
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public async Task SetConnectionString_WithEmptyDopplerConnection_LeavesBackendNotConfigured(string connection)
+    {
+        // Arrange
+        var testLogger = new TestLogService();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backendService = new BackendService(testLogger, appState, preferenceService, new MySqlIo());
+
+        // Act
+        await backendService.SetConnectionString(new Doppler { CONNECTION = connection });
+
+        // Assert
+        Assert.IsFalse(backendService.IsConnectionConfigured);
+    }
+
+    /// <summary>
+    ///     #1749: with no Doppler secrets, a Preferences Save makes no MySQL call
+    ///     and logs no MySQL error.
+    /// </summary>
+    [TestMethod]
+    public async Task PostPreferences_AfterEmptyDopplerConnection_MakesNoMySqlCall()
+    {
+        // Arrange
+        var testLogger = new TestLogService();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var testSqlIo = new TestMySqlIo();
+        testSqlIo.ExceptionToThrow = CreateMySqlException(1042,
+            "Unable to connect to any of the specified MySQL hosts");
+        var backendService = new BackendService(testLogger, appState, preferenceService, testSqlIo);
+        await backendService.SetConnectionString(new Doppler());
+        preferenceService.Model.Email = "storycad-tests@example.org";
+
+        // Act
+        await backendService.PostPreferences(preferenceService.Model);
+
+        // Assert
+        Assert.AreEqual(0, testSqlIo.AddOrUpdateUserCalls.Count);
+        Assert.AreEqual(0, testSqlIo.AddOrUpdatePreferencesCalls.Count);
+        Assert.IsFalse(testLogger.LogCalls.Any(x => x.message.Contains("MySQL error")),
+            "No MySQL error line at any level");
+        Assert.IsFalse(testLogger.ExceptionCalls.Any(x => x.message.Contains("MySQL error")),
+            "No MySQL error line at any level");
+    }
+
+    /// <summary>
+    ///     #1749: with no Doppler secrets no certificate file is written,
+    ///     so DeleteWorkFile at Exit must not log an error.
+    /// </summary>
+    [TestMethod]
+    public async Task DeleteWorkFile_AfterEmptyDopplerConnection_LogsNoError()
+    {
+        // Arrange
+        var testLogger = new TestLogService();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var preferenceService = Ioc.Default.GetRequiredService<PreferenceService>();
+        var backendService = new BackendService(testLogger, appState, preferenceService, new TestMySqlIo());
+        await backendService.SetConnectionString(new Doppler());
+
+        // Act
+        await backendService.DeleteWorkFile();
+
+        // Assert
+        Assert.AreEqual(0, testLogger.ErrorCount);
+    }
+
+    #endregion
+
     #region Helper Methods
 
     /// <summary>

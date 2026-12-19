@@ -574,9 +574,10 @@ public class PreferencesViewModel : ObservableValidator
     ///     failed — in that case local data is NOT cleared so the user
     ///     can retry.
     ///
-    ///     If the backend was never configured (no Doppler keys), there
-    ///     is no remote data to delete, so local data is cleared and
-    ///     the method returns true.
+    ///     If the backend is not configured and no UserId is stored, there is no
+    ///     remote data to delete, so local data is cleared and the method returns true.
+    ///     If the backend is not configured and a UserId is stored, remote data may
+    ///     exist, so local data is kept and the method returns false.
     /// </summary>
     public async Task<bool> DeleteMyDataAsync()
     {
@@ -586,6 +587,10 @@ public class PreferencesViewModel : ObservableValidator
             bool backendDeleted = await _backendService.DeleteUserData();
             if (!backendDeleted)
                 return false; // Don't clear local data — user can retry
+        }
+        else if (_preferenceService.Model.UserId > 0)
+        {
+            return false; // Remote data may exist — keep the UserId so the user can retry
         }
 
         // Clear local preferences
