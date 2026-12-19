@@ -8,13 +8,13 @@ has_toc: false
 ---
 ## Scrivener Reports
 
-If you use Scrivener, clicking Scrivener Reports will open a file picker to allow you to select a Scrivener .scrivx file from a Scrivener project. The Scrivener project you select is the one you’ll be writing your draft in, and it must have been created before you generate the reports. If that project already has a StoryCAD folder from an earlier export, StoryCAD replaces that folder. You do not need to delete it first.
+If you use Scrivener, clicking Scrivener Reports will open a file picker to allow you to select a Scrivener .scrivx file from a Scrivener project. The Scrivener project you select is the one you’ll be writing your draft in, and it must have been created before you generate the reports. It must be a Scrivener 3 project. If that project already has a StoryCAD folder from an earlier export, StoryCAD replaces that folder. You do not need to delete it first.
 
 ![](../media/Scrivener-Reports-File-Picker.png)
 
 ![](../media/Scrivener-Reports-Generated-Status-Message.png)
 
-You can open your Scrivener project. You'll see a set of nodes added to the Binder, which contain your reports. Each story element from your StoryCAD outline is added to the Scrivener project as an RTF document, preserving any text formatting from Windows. This includes Story World elements, giving you easy access to your worldbuilding notes while drafting.
+When the export is done, the status bar shows "Generate Scrivener reports completed". Open your Scrivener project. The Binder has a StoryCAD folder above the Research folder. It holds ExplorerView and NarratorView, and a Miscellaneous folder with the lists of Problems, Characters, Settings and Scenes and the Story Synopsis. Each story element from your StoryCAD outline is added to the Scrivener project as an RTF document, preserving any text formatting from Windows. This includes Story World elements, giving you easy access to your worldbuilding notes while drafting.
 
 ![](../media/Scrivener-Binder-with-StoryCAD-Outline.png)
 
