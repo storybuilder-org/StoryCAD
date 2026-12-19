@@ -58,6 +58,30 @@ You can change the filter to copy different types of elements. The target list o
 
 ![Dialog showing copied elements in the target list](../media/Copy-Elements-With-Copied.png)
 
+### Copying Linked Characters
+
+Characters and problems are linked to other characters. A character has relationships, and a problem has a protagonist and an antagonist. When you copy one of these elements, the tool checks whether the target outline already has the characters it is linked to.
+
+If it doesn't, a panel opens below the two lists before anything is copied. It names the characters, each with a ticked box:
+
+![The panel that offers to copy linked characters](../media/Copy-Elements-Offer.png)
+
+- Click **Copy** to copy the element and every ticked character. Untick a character to leave it out.
+- Click **Cancel** to copy nothing. The status line says "Not copied:" and the element's name.
+
+While the panel is open, the Browse button, the Filter and the arrow buttons are greyed out. Only characters are offered. A character copied from the panel keeps only its relationships to characters that are in the target outline once the copy is done. The tool doesn't offer that character's own relationships in turn.
+
+A copy never points at something the target outline doesn't have:
+
+| What you copy | What the copy keeps |
+|---|---|
+| A character | Each relationship to a character in the target outline. A relationship to a character you left out is removed. |
+| A problem | Its protagonist and antagonist, if they are in the target outline. A character you left out leaves that box empty. |
+| A problem | Never its structure. The copy isn't part of any other problem, its structure list is empty, and its beats keep their titles and descriptions but show "Unassigned". Copying a problem doesn't copy the problems and scenes above or below it. |
+| A setting, story world, note or web page | Everything. These elements don't link to other elements. |
+
+When you copy two related characters, their relationship comes with them, whether you copy them in one step through the panel or one after the other.
+
 ### Managing Copied Elements
 
 The target list on the right shows all elements you have copied in this session. If you change your mind about an element:
@@ -66,6 +90,8 @@ The target list on the right shows all elements you have copied in this session.
 2. Click the **left arrow** button to remove it.
 
 You can only remove elements that you copied during this session. Elements that already existed in the target file cannot be removed through this dialog.
+
+Removing an element also removes every link to it in the target outline. If you remove a character, the relationships to it disappear and a problem that had it as protagonist or antagonist is left with that box empty. Nothing else is removed: a character you copied along with the removed one stays in the target list until you remove it too.
 
 ### Saving Your Changes
 
@@ -99,6 +125,10 @@ After saving, the dialog closes and your current outline stays open. Open the ta
 **Building a series**: If you are writing a series of stories, you can create a "master" outline containing all your recurring characters and settings. Use Copy Elements to bring these elements into each new story in the series.
 
 **StoryWorld limitation**: Each story can have only one StoryWorld element. If the target outline already has a StoryWorld, you cannot copy another one into it; the status line says "Target already has a StoryWorld. Only one allowed per story."
+
+**The trash**: Elements in your outline's trash don't appear in the source list. Restore an element from the trash before you copy it.
+
+**Elements already in the target**: Each element can be in the target outline once. If you copy an element that is already there, the status line says "Copy failed:" followed by the element's name and "is already in the target outline". If the element is in the target outline's trash, the status line tells you to restore it there first.
 
 **Elements are copies**: When you copy an element to another outline, it becomes an independent copy. Changes you make to the original will not affect the copy, and vice versa.
 
