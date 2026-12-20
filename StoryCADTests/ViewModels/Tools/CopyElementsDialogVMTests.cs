@@ -2108,6 +2108,26 @@ public class CopyElementsDialogVMTests
     // The offer panel
 
     [TestMethod]
+    public async Task LoadTargetFileAsync_Always_KeepsTheOpenOutlinePath()
+    {
+        // Reading the target outline must not give the open outline the target's path:
+        // a save of the open outline would then write it over the target file.
+        var model = await SourceModelAsync();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksKeepsPath.stbx");
+        try
+        {
+            Assert.AreEqual("source.stbx", appState.CurrentDocument.FilePath);
+
+            await vm.LoadTargetFileAsync(path);
+
+            Assert.AreEqual("source.stbx", appState.CurrentDocument.FilePath);
+            Assert.AreEqual("Target loaded: Target Story", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
     public async Task LoadTargetFileAsync_OfferPanelOpen_ClosesOfferPanel()
     {
         var model = await SourceModelAsync();
@@ -2122,6 +2142,8 @@ public class CopyElementsDialogVMTests
 
             await vm.LoadTargetFileAsync(path);
 
+            Assert.IsNotNull(vm.TargetModel, $"The second load should work. Status: {vm.StatusMessage}");
+            Assert.AreEqual("Target loaded: Target Story", vm.StatusMessage);
             Assert.IsFalse(vm.IsOfferOpen);
             Assert.AreEqual(0, vm.OfferedCharacters.Count);
         }
