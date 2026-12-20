@@ -226,11 +226,9 @@ public class StoryIO
             _logService.Log(LogLevel.Info, $"Version created with {_model.FirstVersion ?? "Pre-JSON"}");
             _logService.Log(LogLevel.Info, $"Version last saved with {_model.LastVersion ?? "Error"}");
 
-            //Update file information
-            if (_appState.CurrentDocument != null)
-            {
-                _appState.CurrentDocument.FilePath = StoryFile.Path;
-            }
+            // Reading a file does not change the path of the open outline (#1744). Each Open
+            // command makes a new StoryDocument with its path; Copy Elements and the API read
+            // other files, and the open outline must keep its own path.
 
             if (fromCopy)
             {

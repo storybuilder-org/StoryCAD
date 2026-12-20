@@ -414,7 +414,7 @@ public class OutlineService
     /// <param name="elementToRemove">Element you are removing references to</param>
     /// <param name="model">StoryModel you are updating</param>
     /// <returns>bool indicating success</returns>
-    private bool RemoveReferenceToElement(Guid elementToRemove, StoryModel model)
+    internal bool RemoveReferenceToElement(Guid elementToRemove, StoryModel model)
     {
         _log.Log(LogLevel.Info, $"RemoveReferenceToElement called for element {elementToRemove}.");
         if (elementToRemove == Guid.Empty)

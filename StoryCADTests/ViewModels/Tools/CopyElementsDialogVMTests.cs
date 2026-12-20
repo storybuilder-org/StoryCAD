@@ -1269,4 +1269,888 @@ public class CopyElementsDialogVMTests
     }
 
     #endregion
+
+    #region every saved member is copied
+
+    [TestMethod]
+    public async Task CopyElement_StoryWorld_CopiesEveryField()
+    {
+        await AssertCopyKeepsEverySavedMember(StoryItemType.StoryWorld,
+            model => new StoryWorldModel(model, model.ExplorerView[0]));
+    }
+
+    [TestMethod]
+    public async Task CopyElement_Character_CopiesEveryField()
+    {
+        await AssertCopyKeepsEverySavedMember(StoryItemType.Character,
+            model => new CharacterModel("Source Character", model, model.ExplorerView[0]));
+    }
+
+    [TestMethod]
+    public async Task CopyElement_Setting_CopiesEveryField()
+    {
+        await AssertCopyKeepsEverySavedMember(StoryItemType.Setting,
+            model => new SettingModel("Source Setting", model, model.ExplorerView[0]));
+    }
+
+    [TestMethod]
+    public async Task CopyElement_Problem_CopiesEveryField()
+    {
+        // FillSavedMembers sets no Guid of the element, so Protagonist, Antagonist and
+        // BoundStructure stay empty.
+        await AssertCopyKeepsEverySavedMember(StoryItemType.Problem,
+            model => new ProblemModel("Source Problem", model, model.ExplorerView[0]));
+    }
+
+    [TestMethod]
+    public async Task CopyElement_Notes_CopiesEveryField()
+    {
+        await AssertCopyKeepsEverySavedMember(StoryItemType.Notes,
+            model => new FolderModel("Source Note", model, StoryItemType.Notes, model.ExplorerView[0]));
+    }
+
+    [TestMethod]
+    public async Task CopyElement_Web_CopiesEveryField()
+    {
+        await AssertCopyKeepsEverySavedMember(StoryItemType.Web, model =>
+        {
+            var web = new WebModel(model, model.ExplorerView[0]);
+            web.URL = new Uri("https://storybuilder.org/");
+            web.Timestamp = new DateTime(2026, 1, 1);
+            return web;
+        });
+    }
+
+    /// <summary>
+    /// Fills the source element's saved members, copies it to an empty target outline,
+    /// and checks that the copy serializes to the same JSON as the source.
+    /// </summary>
+    private static async Task AssertCopyKeepsEverySavedMember(StoryItemType type,
+        Func<StoryModel, StoryElement> makeSource)
+    {
+        var outlineService = Ioc.Default.GetRequiredService<OutlineService>();
+        var sourceModel = await outlineService.CreateModel("Source Story", "Test Author", 0);
+        var source = makeSource(sourceModel);
+        FillSavedMembers(source);
+
+        var (vm, targetPath) = await OpenTargetAsync(sourceModel, $"CopyEveryField{type}.stbx");
+        try
+        {
+            Copy(vm, source);
+
+            var copy = TargetElement(vm, source);
+            Assert.IsNotNull(copy, "The copy should be in the target outline");
+            Assert.AreEqual(source.Serialize(), copy.Serialize(),
+                $"The copied {type} should have every saved member of the source");
+        }
+        finally
+        {
+            DeleteFile(targetPath);
+        }
+    }
+
+    /// <summary>
+    /// Puts a distinct value in each saved string and one item in each saved list. The lists
+    /// that hold references (RelationshipList, StructureElements) stay empty, and so does the
+    /// reference in each beat; the reference tests below cover them.
+    /// </summary>
+    private static void FillSavedMembers(StoryElement element)
+    {
+        foreach (var member in SavedMembers(element.GetType()))
+        {
+            if (member.PropertyType == typeof(string))
+            {
+                member.Set(element, $"{member.Name} value");
+            }
+            else if (member.PropertyType.IsGenericType &&
+                     typeof(System.Collections.IList).IsAssignableFrom(member.PropertyType))
+            {
+                if (member.Name is "RelationshipList" or "StructureElements")
+                    continue;
+                var list = (System.Collections.IList)member.Get(element);
+                if (list == null)
+                {
+                    list = (System.Collections.IList)Activator.CreateInstance(member.PropertyType);
+                    member.Set(element, list);
+                }
+                list.Add(MakeItem(member.PropertyType.GetGenericArguments()[0], member.Name));
+            }
+        }
+    }
+
+    private static object MakeItem(Type itemType, string listName)
+    {
+        if (itemType == typeof(string))
+            return $"{listName} item";
+
+        var item = Activator.CreateInstance(itemType);
+        foreach (var member in SavedMembers(itemType))
+        {
+            if (member.PropertyType == typeof(string))
+                member.Set(item, $"{listName} {member.Name}");
+            else if (member.PropertyType == typeof(Guid) && itemType != typeof(StructureBeat))
+                member.Set(item, Guid.NewGuid());   // StoryImage.Id; a beat's element stays empty
+        }
+        return item;
+    }
+
+    /// <summary>The members that the outline file saves, as System.Text.Json lists them.</summary>
+    private static IEnumerable<System.Text.Json.Serialization.Metadata.JsonPropertyInfo> SavedMembers(Type type) =>
+        System.Text.Json.JsonSerializerOptions.Default.GetTypeInfo(type).Properties
+            .Where(p => p.Get != null && p.Set != null);
+
+    #endregion
+
+    #region references, the trash and the left arrow
+
+    // Helpers. Anna, Ben, Carol and Dave are characters of the source outline. Each source
+    // element gets its own Description, and each test that copies checks that the copy kept
+    // it: on dev every copy loses its description, so each of these tests fails there.
+
+    private static async Task<(CopyElementsDialogVM vm, string targetPath)> OpenTargetAsync(
+        StoryModel sourceModel, string fileName)
+    {
+        var vm = Ioc.Default.GetRequiredService<CopyElementsDialogVM>();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var outlineService = Ioc.Default.GetRequiredService<OutlineService>();
+        appState.CurrentDocument = new StoryDocument(sourceModel, "source.stbx");
+
+        var targetModel = await outlineService.CreateModel("Target Story", "Test Author", 0);
+        var targetPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "StoryCAD", fileName);
+        await outlineService.WriteModel(targetModel, targetPath);
+        await vm.LoadTargetFileAsync(targetPath);
+        return (vm, targetPath);
+    }
+
+    private static async Task<StoryModel> SourceModelAsync() =>
+        await Ioc.Default.GetRequiredService<OutlineService>().CreateModel("Source Story", "Test Author", 0);
+
+    private static CharacterModel Character(StoryModel model, string name) =>
+        new(name, model, model.ExplorerView[0]) { Description = $"{name} description" };
+
+    private static ProblemModel Problem(StoryModel model, string name) =>
+        new(name, model, model.ExplorerView[0]) { Description = $"{name} description" };
+
+    private static void Relate(StoryModel model, StoryElement from, StoryElement to, bool mirror = false,
+        string type = "Cousin") =>
+        Ioc.Default.GetRequiredService<OutlineService>()
+            .AddRelationship(model, from.Uuid, to.Uuid, type, mirror, "trait", "attitude", "notes");
+
+    private static void Copy(CopyElementsDialogVM vm, StoryElement source)
+    {
+        vm.SelectedFilterType = source.ElementType;
+        vm.RefreshSourceElements();
+        vm.SelectedSourceElement = source;
+        vm.CopyElement();
+    }
+
+    private static StoryElement TargetElement(CopyElementsDialogVM vm, StoryElement source) =>
+        vm.TargetModel.StoryElements.FirstOrDefault(e => e.Uuid == source.Uuid);
+
+    private static bool InTarget(CopyElementsDialogVM vm, StoryElement source) =>
+        TargetElement(vm, source) != null;
+
+    private static List<RelationshipModel> RelationshipsInTarget(CopyElementsDialogVM vm, CharacterModel source) =>
+        ((CharacterModel)TargetElement(vm, source)).RelationshipList;
+
+    /// <summary>Each target element kept the description of its source element.</summary>
+    private static void AssertDescriptionsKept(CopyElementsDialogVM vm, params StoryElement[] sources)
+    {
+        foreach (var source in sources)
+        {
+            var copy = TargetElement(vm, source);
+            Assert.IsNotNull(copy, $"{source.Name} should be in the target outline");
+            Assert.AreEqual(source.Description, copy.Description, $"{source.Name} should keep its description");
+        }
+    }
+
+    private static void TrashInTarget(CopyElementsDialogVM vm, StoryElement source) =>
+        Ioc.Default.GetRequiredService<OutlineService>().MoveToTrash(TargetElement(vm, source), vm.TargetModel);
+
+    private static void DeleteFile(string path)
+    {
+        if (File.Exists(path))
+            File.Delete(path);
+    }
+
+    // Relationships
+
+    [TestMethod]
+    public async Task CopyElement_PartnerInTarget_KeepsRelationshipWithoutOffer()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksPartnerInTarget.stbx");
+        try
+        {
+            Copy(vm, ben);
+
+            Copy(vm, anna);
+
+            Assert.IsFalse(vm.IsOfferOpen, "Ben is in the target, so no offer");
+            AssertDescriptionsKept(vm, anna, ben);
+            var rel = RelationshipsInTarget(vm, anna).Single();
+            Assert.AreEqual(ben.Uuid, rel.PartnerUuid);
+            Assert.AreEqual("Cousin", rel.RelationType);
+            Assert.AreEqual("trait", rel.Trait);
+            Assert.AreEqual("attitude", rel.Attitude);
+            Assert.AreEqual("notes", rel.Notes);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_PartnerNotInTarget_ShowsPartnerInOfferPanel()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksPartnerOffer.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            Assert.IsTrue(vm.IsOfferOpen);
+            Assert.IsFalse(vm.IsOfferClosed);
+            var item = vm.OfferedCharacters.Single();
+            Assert.AreSame(ben, item.Character);
+            Assert.IsTrue(item.IsChecked, "Each offered character starts checked");
+            Assert.AreEqual("Also copy Ben", item.AutomationName);
+            Assert.IsFalse(InTarget(vm, anna), "Nothing is copied before Copy or Cancel");
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_PartnerChecked_CopiesPartnerAndKeepsBothRelationships()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben, mirror: true);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksConfirmMirror.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, anna, ben);
+            Assert.AreEqual(ben.Uuid, RelationshipsInTarget(vm, anna).Single().PartnerUuid);
+            Assert.AreEqual(anna.Uuid, RelationshipsInTarget(vm, ben).Single().PartnerUuid);
+            Assert.AreEqual("Copied: Anna, Ben", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_OneSidedRelationship_PartnerGetsNoRelationship()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben, mirror: false);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksOneSided.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, anna, ben);
+            Assert.AreEqual(ben.Uuid, RelationshipsInTarget(vm, anna).Single().PartnerUuid);
+            Assert.AreEqual(0, RelationshipsInTarget(vm, ben).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_PartnerNotChecked_RemovesRelationship()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksUnchecked.stbx");
+        try
+        {
+            Copy(vm, anna);
+            vm.OfferedCharacters.Single().IsChecked = false;
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, anna);
+            Assert.IsFalse(InTarget(vm, ben));
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+            Assert.AreEqual("Copied: Anna", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_OfferedCharacter_RemovesRelationshipsToCharactersNotInTarget()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        var carol = Character(model, "Carol");
+        Relate(model, anna, ben);
+        Relate(model, ben, carol);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksOfferedDropsOthers.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, anna, ben);
+            Assert.IsFalse(InTarget(vm, carol), "The offer reaches one level only");
+            Assert.AreEqual(0, RelationshipsInTarget(vm, ben).Count);
+            Assert.IsFalse(vm.IsOfferOpen, "No second offer for Ben's relationships");
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_OfferedCharacter_KeepsRelationshipsToCharactersInTarget()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        var dave = Character(model, "Dave");
+        Relate(model, anna, ben);
+        Relate(model, ben, dave);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksOfferedKeepsInTarget.stbx");
+        try
+        {
+            Copy(vm, dave);
+            Copy(vm, anna);
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, anna, ben, dave);
+            Assert.AreEqual(dave.Uuid, RelationshipsInTarget(vm, ben).Single().PartnerUuid);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CancelOffer_PartnerNotInTarget_CopiesNothing()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksCancel.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            vm.CancelOffer();
+
+            Assert.IsFalse(InTarget(vm, anna));
+            Assert.IsFalse(InTarget(vm, ben));
+            Assert.AreEqual(0, vm.CopiedCount);
+            Assert.IsFalse(vm.IsOfferOpen);
+            Assert.AreEqual("Not copied: Anna", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_PartnerNotInSource_RemovesRelationshipWithoutOffer()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        anna.RelationshipList.Add(new RelationshipModel(Guid.NewGuid(), "Cousin"));   // not AddRelationship
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksPartnerNotInSource.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            Assert.IsFalse(vm.IsOfferOpen);
+            AssertDescriptionsKept(vm, anna);
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_PartnerInSourceTrash_RemovesRelationshipWithoutOffer()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Ioc.Default.GetRequiredService<OutlineService>().MoveToTrash(ben, model);
+        Relate(model, anna, ben);   // after the trash, which clears references when it runs
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksPartnerInSourceTrash.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            Assert.IsFalse(vm.IsOfferOpen);
+            AssertDescriptionsKept(vm, anna);
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_PartnerInTargetTrash_RemovesRelationshipWithoutOffer()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksPartnerInTargetTrash.stbx");
+        try
+        {
+            Copy(vm, ben);
+            TrashInTarget(vm, ben);
+
+            Copy(vm, anna);
+
+            Assert.IsFalse(vm.IsOfferOpen);
+            AssertDescriptionsKept(vm, anna);
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_PartnerCopiedLater_LaterCopyKeepsItsRelationship()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben, mirror: true);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksCopyOrder.stbx");
+        try
+        {
+            Copy(vm, anna);
+            vm.OfferedCharacters.Single().IsChecked = false;
+            vm.ConfirmOffer();
+
+            Copy(vm, ben);
+
+            AssertDescriptionsKept(vm, anna, ben);
+            Assert.AreEqual(anna.Uuid, RelationshipsInTarget(vm, ben).Single().PartnerUuid);
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_TwoRelationshipsToOnePartner_ShowsPartnerOnce()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben, type: "Cousin");
+        Relate(model, anna, ben, type: "Co-worker");
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksTwoRelationships.stbx");
+        try
+        {
+            Copy(vm, anna);
+
+            Assert.AreEqual(1, vm.OfferedCharacters.Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    // Problems
+
+    [TestMethod]
+    public async Task CopyElement_ProblemCastInTarget_KeepsProtagonistAndAntagonist()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        problem.Antagonist = ben.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksCastInTarget.stbx");
+        try
+        {
+            Copy(vm, anna);
+            Copy(vm, ben);
+
+            Copy(vm, problem);
+
+            Assert.IsFalse(vm.IsOfferOpen);
+            AssertDescriptionsKept(vm, problem);
+            var copy = (ProblemModel)TargetElement(vm, problem);
+            Assert.AreEqual(anna.Uuid, copy.Protagonist);
+            Assert.AreEqual(ben.Uuid, copy.Antagonist);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_ProblemCastNotInTarget_ShowsBothInOfferPanel()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        problem.Antagonist = ben.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksCastOffer.stbx");
+        try
+        {
+            Copy(vm, problem);
+
+            CollectionAssert.AreEqual(new[] { "Anna", "Ben" },
+                vm.OfferedCharacters.Select(i => i.Name).ToArray());
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_ProblemCastChecked_CopiesCastAndSetsStoryRole()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        anna.StoryRole = string.Empty;
+        ben.StoryRole = string.Empty;
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        problem.Antagonist = ben.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksCastRole.stbx");
+        try
+        {
+            Copy(vm, problem);
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, problem, anna, ben);
+            // The copy is not the target's story problem, so ApplySeats gives both seats "Major Role".
+            Assert.AreEqual("Major Role", ((CharacterModel)TargetElement(vm, anna)).StoryRole);
+            Assert.AreEqual("Major Role", ((CharacterModel)TargetElement(vm, ben)).StoryRole);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_ProblemCastNotChecked_SetsProtagonistAndAntagonistEmpty()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        problem.Antagonist = ben.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksCastUnchecked.stbx");
+        try
+        {
+            Copy(vm, problem);
+            foreach (var item in vm.OfferedCharacters)
+                item.IsChecked = false;
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, problem);
+            var copy = (ProblemModel)TargetElement(vm, problem);
+            Assert.AreEqual(Guid.Empty, copy.Protagonist);
+            Assert.AreEqual(Guid.Empty, copy.Antagonist);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task ConfirmOffer_ProblemProtagonistChecked_ProtagonistKeepsOnlyRelationshipsInTarget()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var carol = Character(model, "Carol");
+        Relate(model, anna, carol);
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksProtagonistRelationships.stbx");
+        try
+        {
+            Copy(vm, problem);
+
+            vm.ConfirmOffer();
+
+            AssertDescriptionsKept(vm, problem, anna);
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_ProtagonistIsAntagonist_ShowsCharacterOnce()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        problem.Antagonist = anna.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksSameSeat.stbx");
+        try
+        {
+            Copy(vm, problem);
+
+            Assert.AreEqual(1, vm.OfferedCharacters.Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_ProtagonistInTargetTrash_SetsProtagonistEmptyWithoutOffer()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksProtagonistInTrash.stbx");
+        try
+        {
+            Copy(vm, anna);
+            TrashInTarget(vm, anna);
+
+            Copy(vm, problem);
+
+            Assert.IsFalse(vm.IsOfferOpen);
+            AssertDescriptionsKept(vm, problem);
+            Assert.AreEqual(Guid.Empty, ((ProblemModel)TargetElement(vm, problem)).Protagonist);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_Problem_ClearsStructureLinks()
+    {
+        var model = await SourceModelAsync();
+        var problemA = Problem(model, "Problem A");
+        var problemB = Problem(model, "Problem B");
+        problemA.BoundStructure = Guid.NewGuid();
+        problemA.StructureElements.Add(problemB.Uuid);
+        problemA.StructureElements.Add(Guid.NewGuid());
+        problemA.StructureBeats.Add(new StructureBeat("Beat title", "Beat description") { Guid = problemB.Uuid });
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksStructure.stbx");
+        try
+        {
+            Copy(vm, problemB);
+
+            Copy(vm, problemA);
+
+            AssertDescriptionsKept(vm, problemA);
+            var copy = (ProblemModel)TargetElement(vm, problemA);
+            Assert.AreEqual(Guid.Empty, copy.BoundStructure);
+            Assert.AreEqual(0, copy.StructureElements.Count);
+            var beat = copy.StructureBeats.Single();
+            Assert.AreEqual("Beat title", beat.Title);
+            Assert.AreEqual("Beat description", beat.Description);
+            Assert.AreEqual(Guid.Empty, beat.Guid);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    // The trash and the GUID of the source element
+
+    [TestMethod]
+    public async Task RefreshSourceElements_ElementInTrash_IsNotInSourceList()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Ioc.Default.GetRequiredService<OutlineService>().MoveToTrash(ben, model);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksSourceTrash.stbx");
+        try
+        {
+            vm.SelectedFilterType = StoryItemType.Character;
+            vm.RefreshSourceElements();
+
+            CollectionAssert.Contains(vm.SourceElements, anna);
+            CollectionAssert.DoesNotContain(vm.SourceElements, ben);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_ElementInTargetTrash_ShowsTrashMessage()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksTargetTrash.stbx");
+        try
+        {
+            Copy(vm, anna);
+            AssertDescriptionsKept(vm, anna);
+            TrashInTarget(vm, anna);
+            var countBefore = vm.CopiedCount;   // Anna's first copy counts, so the design's "0" can't hold
+
+            Copy(vm, anna);
+
+            Assert.AreEqual("Copy failed: restore Anna from the trash of the target outline first", vm.StatusMessage);
+            Assert.AreEqual(countBefore, vm.CopiedCount);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task CopyElement_ElementAlreadyInTarget_ShowsAlreadyInTargetMessage()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksAlreadyInTarget.stbx");
+        try
+        {
+            Copy(vm, anna);
+            AssertDescriptionsKept(vm, anna);
+
+            Copy(vm, anna);
+
+            Assert.AreEqual("Copy failed: Anna is already in the target outline", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    // The left arrow
+
+    [TestMethod]
+    public async Task RemoveElement_CopiedPartner_RemovesRelationshipToIt()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben, mirror: true);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksRemovePartner.stbx");
+        try
+        {
+            Copy(vm, anna);
+            vm.ConfirmOffer();
+            AssertDescriptionsKept(vm, anna, ben);
+
+            vm.SelectedTargetElement = TargetElement(vm, ben);
+            vm.RemoveElement();
+
+            Assert.AreEqual(0, RelationshipsInTarget(vm, anna).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task RemoveElement_CopiedProtagonist_SetsProtagonistEmpty()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var problem = Problem(model, "Problem");
+        problem.Protagonist = anna.Uuid;
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksRemoveProtagonist.stbx");
+        try
+        {
+            Copy(vm, problem);
+            vm.ConfirmOffer();
+            AssertDescriptionsKept(vm, problem, anna);
+
+            vm.SelectedTargetElement = TargetElement(vm, anna);
+            vm.RemoveElement();
+
+            Assert.AreEqual(Guid.Empty, ((ProblemModel)TargetElement(vm, problem)).Protagonist);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task RemoveElement_CharacterWithOfferedPartner_KeepsPartner()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben, mirror: true);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksRemoveKeepsPartner.stbx");
+        try
+        {
+            Copy(vm, anna);
+            vm.ConfirmOffer();
+            AssertDescriptionsKept(vm, anna, ben);
+
+            vm.SelectedTargetElement = TargetElement(vm, anna);
+            vm.RemoveElement();
+
+            Assert.IsTrue(InTarget(vm, ben));
+            Assert.AreEqual(0, RelationshipsInTarget(vm, ben).Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task RemoveElement_CharacterCopiedByOffer_RemovesIt()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksRemoveOffered.stbx");
+        try
+        {
+            Copy(vm, anna);
+            vm.ConfirmOffer();
+            AssertDescriptionsKept(vm, anna, ben);
+
+            vm.SelectedTargetElement = TargetElement(vm, ben);
+            vm.RemoveElement();
+
+            Assert.IsFalse(InTarget(vm, ben));
+            Assert.AreEqual(1, vm.CopiedCount);
+            Assert.AreEqual("Removed: Ben", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    // The offer panel
+
+    [TestMethod]
+    public async Task LoadTargetFileAsync_Always_KeepsTheOpenOutlinePath()
+    {
+        // Reading the target outline must not give the open outline the target's path:
+        // a save of the open outline would then write it over the target file.
+        var model = await SourceModelAsync();
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksKeepsPath.stbx");
+        try
+        {
+            Assert.AreEqual("source.stbx", appState.CurrentDocument.FilePath);
+
+            await vm.LoadTargetFileAsync(path);
+
+            Assert.AreEqual("source.stbx", appState.CurrentDocument.FilePath);
+            Assert.AreEqual("Target loaded: Target Story", vm.StatusMessage);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    [TestMethod]
+    public async Task LoadTargetFileAsync_OfferPanelOpen_ClosesOfferPanel()
+    {
+        var model = await SourceModelAsync();
+        var anna = Character(model, "Anna");
+        var ben = Character(model, "Ben");
+        Relate(model, anna, ben);
+        var (vm, path) = await OpenTargetAsync(model, "CopyLinksReloadCloses.stbx");
+        try
+        {
+            Copy(vm, anna);
+            Assert.IsTrue(vm.IsOfferOpen, "Setup: the offer panel should be open");
+
+            await vm.LoadTargetFileAsync(path);
+
+            Assert.IsNotNull(vm.TargetModel, $"The second load should work. Status: {vm.StatusMessage}");
+            Assert.AreEqual("Target loaded: Target Story", vm.StatusMessage);
+            Assert.IsFalse(vm.IsOfferOpen);
+            Assert.AreEqual(0, vm.OfferedCharacters.Count);
+        }
+        finally { DeleteFile(path); }
+    }
+
+    #endregion
 }

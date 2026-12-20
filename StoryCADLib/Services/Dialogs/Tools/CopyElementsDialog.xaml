@@ -4,6 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tools="using:StoryCADLib.ViewModels.Tools"
+    xmlns:controls="using:StoryCADLib.Controls"
     mc:Ignorable="d">
 
     <Grid Padding="10" Width="700">
@@ -11,6 +13,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -26,6 +29,7 @@
                  (that control's internal Browse button carries the literal id "BrowseButton"). -->
             <Button Grid.Column="1" Content="Browse..." Margin="0,0,10,0"
                     Command="{x:Bind VM.BrowseTargetCommand}"
+                    IsEnabled="{x:Bind VM.IsOfferClosed, Mode=OneWay}"
                     AutomationProperties.AutomationId="CopyElementsBrowseButton" />
             <!-- No Header, PlaceholderText only; visible label is the sibling "Target:" TextBlock.
                  Founder ruling on PR #1457: a sibling-TextBlock label is mirrored as a literal Name;
@@ -50,6 +54,7 @@
                       ItemsSource="{x:Bind VM.CopyableTypes}"
                       SelectedItem="{x:Bind VM.SelectedFilterType, Mode=TwoWay}"
                       SelectionChanged="FilterComboBox_SelectionChanged"
+                      IsEnabled="{x:Bind VM.IsOfferClosed, Mode=OneWay}"
                       PlaceholderText="Select element type..."
                       MinWidth="200"
                       AutomationProperties.AutomationId="CopyElementsFilterCombo"
@@ -92,21 +97,25 @@
                 <Button Content="&#x2192;" FontFamily="Segoe UI Symbol" Width="40" Height="40"
                         Margin="0,5" ToolTipService.ToolTip="Copy to target"
                         Command="{x:Bind VM.CopyElementCommand}"
+                        IsEnabled="{x:Bind VM.IsOfferClosed, Mode=OneWay}"
                         AutomationProperties.AutomationId="CopyElementsCopyButton"
                         AutomationProperties.Name="Copy to target" />
                 <Button Content="&#x2190;" FontFamily="Segoe UI Symbol" Width="40" Height="40"
                         Margin="0,5" ToolTipService.ToolTip="Remove from target (session only)"
                         Command="{x:Bind VM.RemoveElementCommand}"
+                        IsEnabled="{x:Bind VM.IsOfferClosed, Mode=OneWay}"
                         AutomationProperties.AutomationId="CopyElementsRemoveButton"
                         AutomationProperties.Name="Remove from target (session only)" />
                 <Button Content="&#x2191;" FontFamily="Segoe UI Symbol" Width="40" Height="40"
                         Margin="0,5" ToolTipService.ToolTip="Move up"
                         Command="{x:Bind VM.MoveUpCommand}"
+                        IsEnabled="{x:Bind VM.IsOfferClosed, Mode=OneWay}"
                         AutomationProperties.AutomationId="CopyElementsMoveUpButton"
                         AutomationProperties.Name="Move up" />
                 <Button Content="&#x2193;" FontFamily="Segoe UI Symbol" Width="40" Height="40"
                         Margin="0,5" ToolTipService.ToolTip="Move down"
                         Command="{x:Bind VM.MoveDownCommand}"
+                        IsEnabled="{x:Bind VM.IsOfferClosed, Mode=OneWay}"
                         AutomationProperties.AutomationId="CopyElementsMoveDownButton"
                         AutomationProperties.Name="Move down" />
             </StackPanel>
@@ -132,8 +141,37 @@
             </Grid>
         </Grid>
 
-        <!-- Row 3: Status Bar -->
-        <Grid Grid.Row="3">
+        <!-- Row 3: Offer panel (issue #1744). It shows only while VM.IsOfferOpen is true.
+             AutomationGroup, not StackPanel: a panel has no automation peer, and the script finds it by its id. -->
+        <controls:AutomationGroup Grid.Row="3" Margin="0,0,0,10"
+                    Visibility="{x:Bind VM.IsOfferOpen, Mode=OneWay}"
+                    AutomationProperties.AutomationId="CopyElementsOfferGroup">
+            <TextBlock Text="{x:Bind VM.OfferMessage, Mode=OneWay}" TextWrapping="Wrap" />
+            <!-- An ItemsControl, not a ListView: a ListViewItem takes the CheckBox's name, so a
+                 script that looks for "Also copy <name>" finds the row, which has no Toggle. -->
+            <ScrollViewer MaxHeight="150">
+                <ItemsControl ItemsSource="{x:Bind VM.OfferedCharacters, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="tools:CopyOfferItem">
+                            <!-- No AutomationId: the template makes one CheckBox for each row.
+                                 AutomationName "Also copy <name>" keeps it apart from the source-list row. -->
+                            <CheckBox Content="{x:Bind Name}"
+                                      IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                                      AutomationProperties.Name="{x:Bind AutomationName}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Content="Copy" Command="{x:Bind VM.ConfirmOfferCommand}"
+                        AutomationProperties.AutomationId="CopyElementsOfferCopyButton" />
+                <Button Content="Cancel" Command="{x:Bind VM.CancelOfferCommand}"
+                        AutomationProperties.AutomationId="CopyElementsOfferCancelButton" />
+            </StackPanel>
+        </controls:AutomationGroup>
+
+        <!-- Row 4: Status Bar -->
+        <Grid Grid.Row="4">
             <TextBlock Text="{x:Bind VM.StatusMessage, Mode=OneWay}"
                        VerticalAlignment="Center" />
         </Grid>

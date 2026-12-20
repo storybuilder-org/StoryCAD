@@ -142,7 +142,7 @@
    **Expected:** Data matches the source outline
 
 5. Check StoryWorld has its Physical World entries
-   **Expected:** World entries preserved with content. Fails today: the copy has no Physical Worlds entries (#1744)
+   **Expected:** World entries preserved with content
 
 **Pass/Fail:** ______
 
@@ -169,7 +169,67 @@
 
 ---
 
-## COPY ELEMENTS RESULT: _____ / 7 Passed
+### CP-008: Copy a Character with its Linked Character
+**Priority:** Critical
+**Time:** ~4 minutes
+
+**Steps:**
+1. Open "CopySource.stbx". Add the Characters "Dave", "Frank", "Carol" and "Erin"
+   **Expected:** The four Characters are in the tree
+
+2. Open Carol, Relationships tab, click "Create a new relationship". Choose Dave and "Cousin", check the inverse relationship box and choose "Cousin" again, then click the primary button
+   **Expected:** Carol has a relationship row for Dave
+
+3. In the same way, give Erin a "Cousin" relationship to Frank, with the inverse relationship. Save
+   **Expected:** Erin has a relationship row for Frank
+
+4. Open the Copy Elements dialog and browse to "CopyTarget.stbx". Set Filter to Character, select Carol, click the right arrow
+   **Expected:** A panel opens below the lists: "Carol links to characters that the target outline does not have. Copy the checked characters too?" It lists Dave with a ticked box. Browse, Filter and the arrow buttons are greyed out
+
+5. Click "Copy" in the panel
+   **Expected:** The panel closes; the status line says "Copied: Carol, Dave"; both appear in the target list
+
+**Pass/Fail:** ______
+
+---
+
+### CP-009: Copy a Character without its Linked Character
+**Priority:** Critical
+**Time:** ~1 minute
+
+**Steps:**
+1. Select Erin, click the right arrow
+   **Expected:** The panel lists Frank with a ticked box
+
+2. Untick Frank, click "Copy"
+   **Expected:** The status line says "Copied: Erin"; Frank is not in the target list
+
+**Pass/Fail:** ______
+
+---
+
+### CP-010: Check the Links in the Target Outline
+**Priority:** Critical
+**Time:** ~2 minutes
+
+**Steps:**
+1. Click "Save" on the dialog, then open "CopyTarget.stbx"
+   **Expected:** The tree has Carol, Dave and Erin, and no Frank
+
+2. Open Carol, Relationships tab
+   **Expected:** One relationship, to Dave
+
+3. Open Dave, Relationships tab
+   **Expected:** One relationship, to Carol
+
+4. Open Erin, Relationships tab
+   **Expected:** No relationships
+
+**Pass/Fail:** ______
+
+---
+
+## COPY ELEMENTS RESULT: _____ / 10 Passed
 
 **Critical Issues**: ________________
 

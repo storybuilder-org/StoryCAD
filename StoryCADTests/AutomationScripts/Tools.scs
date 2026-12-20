@@ -262,7 +262,7 @@ tab RoleTab
 expect StoryRoleCombo text "Major Role"
 open-node tree "Copy Target/Story World"
 tab PhysicalWorldsTab
-expect PhysicalWorldNameTextBox text ""  # #1744: the copy drops the Physical Worlds entries; the plan expects "Northern Isles"
+expect PhysicalWorldNameTextBox text "Northern Isles"
 click tree "Copy Target"                 # a root row takes a click, not open-node
 screenshot "Copy-Elements-Result.png"
 
@@ -292,3 +292,92 @@ dialog "Save changes?" click name:"No" if-shown
 expect window "StoryCAD - Currently editing CopyTarget"
 expect tree contains "Copy Target/Alice"
 expect-no tree "Copy Target/Bob"
+
+step "CP-008: Copy a Character with its linked character"
+menu OpenCreateFileMenuItem
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CopySource.stbx"
+dialog "Save changes?" click name:"No" if-shown
+expect window "StoryCAD - Currently editing CopySource"
+wait TitleTextBox                         # the open ends by selecting and expanding the root
+click tree "Copy Source"
+menu AddCharacterMenuItem
+open-node tree "Copy Source/New Character"
+set CharacterNameTextBox "Dave"
+expect tree contains "Copy Source/Dave"
+click tree "Copy Source"
+menu AddCharacterMenuItem
+open-node tree "Copy Source/New Character"
+set CharacterNameTextBox "Frank"
+expect tree contains "Copy Source/Frank"
+click tree "Copy Source"
+menu AddCharacterMenuItem
+open-node tree "Copy Source/New Character"
+set CharacterNameTextBox "Carol"
+expect tree contains "Copy Source/Carol"
+tab RelationshipsTab
+click AddRelationshipButton
+select PartnerCombo "Dave"
+select RelationshipTypeCombo "Cousin"     # no type, no relationship
+toggle InverseRelationshipCheck on
+select InverseRelationshipTypeCombo "Cousin"   # no inverse type, no relationship back
+click PrimaryButton
+expect name:"Delete relationship" exists
+click tree "Copy Source"
+menu AddCharacterMenuItem
+open-node tree "Copy Source/New Character"
+set CharacterNameTextBox "Erin"
+expect tree contains "Copy Source/Erin"
+tab RelationshipsTab
+click AddRelationshipButton
+select PartnerCombo "Frank"
+select RelationshipTypeCombo "Cousin"
+toggle InverseRelationshipCheck on
+select InverseRelationshipTypeCombo "Cousin"
+click PrimaryButton
+expect name:"Delete relationship" exists
+press "Primary+S"
+expect window "StoryCAD - Currently editing CopySource"
+collapse tree "Copy Source"
+menu CopyElementsToAnotherOutlineMenuItem
+click CopyElementsBrowseButton
+open-file-dialog "{scratch}/outlines/CopyTarget.stbx"
+expect name:"Target loaded: Copy Target" exists
+select CopyElementsFilterCombo "Character"
+click name:"Carol" pointer
+click CopyElementsCopyButton
+expect CopyElementsOfferGroup exists
+expect name:"Also copy Dave" exists       # the checkbox; "Dave" alone is also the source-list row
+screenshot dialog "Copy-Elements-Offer.png"
+click CopyElementsOfferCopyButton
+expect name:"Copied: Carol, Dave" exists
+
+step "CP-009: Copy a Character without its linked character"
+click name:"Erin" pointer
+click CopyElementsCopyButton
+expect name:"Also copy Frank" exists
+toggle name:"Also copy Frank" off          # a plain click leaves the mark on
+click CopyElementsOfferCopyButton
+expect name:"Copied: Erin" exists
+
+step "CP-010: Check the links in the target outline"
+click PrimaryButton                       # "Save"
+expect window "StoryCAD - Currently editing CopySource"
+menu OpenCreateFileMenuItem
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CopyTarget.stbx"
+dialog "Save changes?" click name:"No" if-shown
+expect window "StoryCAD - Currently editing CopyTarget"
+expect tree contains "Copy Target/Carol"
+expect tree contains "Copy Target/Dave"
+expect tree contains "Copy Target/Erin"
+expect-no tree "Copy Target/Frank"
+open-node tree "Copy Target/Carol"
+tab RelationshipsTab
+expect name:"Delete relationship" exists  # Carol's relationship to Dave
+open-node tree "Copy Target/Dave"
+tab RelationshipsTab
+expect name:"Delete relationship" exists  # Dave's relationship back to Carol
+open-node tree "Copy Target/Erin"
+tab RelationshipsTab
+expect-no name:"Delete relationship"      # Frank was not copied, so Erin keeps no relationship

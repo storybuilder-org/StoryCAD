@@ -75,10 +75,12 @@ public partial class StoryIOTests
     }
 
     [TestMethod]
-    public void ReadStory_UpdatesCurrentDocumentFilePath()
+    public void Constructor_WithLogServiceAndAppState_Builds()
     {
         // This test verifies that StoryIO no longer depends on OutlineViewModel
-        // and can be constructed with just ILogService and AppState
+        // and can be constructed with just ILogService and AppState.
+        // ReadStory no longer changes CurrentDocument.FilePath (#1744); see
+        // CopyElementsDialogVMTests.LoadTargetFileAsync_Always_KeepsTheOpenOutlinePath.
 
         // Act - verify it compiles with new constructor
         var storyIO = new StoryIO(_logService, _appState);
