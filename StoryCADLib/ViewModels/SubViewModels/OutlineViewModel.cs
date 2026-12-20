@@ -808,10 +808,10 @@ public class OutlineViewModel : ObservableRecipient
                 // Load the Scrivener project file's model
                 ScrivenerReports rpt = new(file, appState);
                 await rpt.GenerateReports();
-            }
 
-            Messenger.Send(new StatusChangedMessage(new StatusMessage("Generate Scrivener reports completed",
-                LogLevel.Info, true)));
+                Messenger.Send(new StatusChangedMessage(new StatusMessage("Generate Scrivener reports completed",
+                    LogLevel.Info, true)));
+            }
         }
     }
 
