@@ -80,7 +80,7 @@ A copy never points at something the target outline doesn't have:
 | A problem | Never its structure. The copy isn't part of any other problem, its structure list is empty, and its beats keep their titles and descriptions but show "Unassigned". Copying a problem doesn't copy the problems and scenes above or below it. |
 | A setting, story world, note or web page | Everything. These elements don't link to other elements. |
 
-When you copy two related characters, their relationship comes with them, whether you copy them in one step through the panel or one after the other.
+When you copy two related characters in one step, through the panel, both keep the relationship. If you copy them one at a time instead, leaving the other one unticked the first time, only the character you copy second keeps its side of the relationship: when you copied the first one, the other wasn't in the target outline yet.
 
 ### Managing Copied Elements
 

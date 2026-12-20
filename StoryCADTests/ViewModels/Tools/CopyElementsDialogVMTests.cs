@@ -1984,8 +1984,9 @@ public class CopyElementsDialogVMTests
         try
         {
             Copy(vm, anna);
+            AssertDescriptionsKept(vm, anna);
             TrashInTarget(vm, anna);
-            var countBefore = vm.CopiedCount;
+            var countBefore = vm.CopiedCount;   // Anna's first copy counts, so the design's "0" can't hold
 
             Copy(vm, anna);
 
@@ -2004,6 +2005,7 @@ public class CopyElementsDialogVMTests
         try
         {
             Copy(vm, anna);
+            AssertDescriptionsKept(vm, anna);
 
             Copy(vm, anna);
 
