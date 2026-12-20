@@ -19,6 +19,7 @@ public sealed partial class PrintReportsDialog : Page
         PrintVM.SelectAllProblems = false;
         PrintVM.SelectAllScenes = false;
         PrintVM.SelectAllSettings = false;
+        PrintVM.SelectAllWeb = false;
         PrintVM.CreateOverview = false;
         PrintVM.CreateSummary = false;
         PrintVM.SelectedNodes.Clear();
