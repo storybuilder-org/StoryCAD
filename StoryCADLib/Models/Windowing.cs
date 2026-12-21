@@ -333,6 +333,13 @@ public class Windowing : ObservableRecipient
     {
 	    ILogService logger = _logService;
 
+	    // No window owns the picker, as in the unit test host. Act as a cancel.
+	    if (MainWindow == null)
+	    {
+		    logger.Log(LogLevel.Warn, "File picker not shown: there is no main window.");
+		    return null;
+	    }
+
 		try
 		{
 			logger.Log(LogLevel.Info, $"Trying to open a file picker with filter: {string.Join(", ", filters)}");

@@ -1,9 +1,11 @@
 ﻿using System.Reflection;
 using CommunityToolkit.Mvvm.DependencyInjection;
+using CommunityToolkit.Mvvm.Messaging;
 using StoryCADLib.Models;
 using StoryCADLib.Services;
 using StoryCADLib.Services.Backup;
 using StoryCADLib.Services.Logging;
+using StoryCADLib.Services.Messages;
 using StoryCADLib.Services.Outline;
 using StoryCADLib.ViewModels;
 using StoryCADLib.ViewModels.SubViewModels;
@@ -934,6 +936,33 @@ public class OutlineViewModelTests
         // Cleanup
         if (File.Exists(filePath))
             File.Delete(filePath);
+    }
+
+    /// <summary>
+    ///     Canceling the file picker must not report success.
+    ///     The test host has no main window, so the file picker returns null, as it does on a cancel.
+    ///     https://github.com/storybuilder-org/StoryCAD/issues/1752
+    /// </summary>
+    [TestMethod]
+    public async Task GenerateScrivenerReports_FilePickerCanceled_DoesNotSendCompletedMessage()
+    {
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var model = await outlineService.CreateModel("TestScrivenerCancel", "StoryBuilder", 0);
+        appState.CurrentDocument = new StoryDocument(model, Path.Combine(App.ResultsDir, "TestScrivenerCancel.stbx"));
+        outlineService.SetCurrentView(model, StoryViewType.ExplorerView);
+        var messages = new List<string>();
+        WeakReferenceMessenger.Default.Register<StatusChangedMessage>(this, (_, m) => messages.Add(m.Value.Status));
+
+        try
+        {
+            await outlineVM.GenerateScrivenerReports();
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(this);
+        }
+
+        CollectionAssert.DoesNotContain(messages, "Generate Scrivener reports completed");
     }
 
     #region Save changes? (issue #1636)

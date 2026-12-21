@@ -150,9 +150,6 @@
 7. Open the .scriv project in Scrivener
    **Expected:** Binder has one StoryCAD folder (the previous folder was replaced). Scrivener does not report duplicate keys.
 
-8. Click Reports > Scrivener Reports. In the file picker, click Cancel
-   **Expected:** The file picker closes. The status bar does not show "Generate Scrivener reports completed" (#1752)
-
 **Pass/Fail:** ______
 
 ---
