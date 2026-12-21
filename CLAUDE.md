@@ -1,6 +1,6 @@
 # StoryCAD Development Guide
 
-The facts about the StoryCAD repo for an AI coding session: its parts, the rules for its code, and the commands that build and test it. The development process is not in this file.
+The facts about the StoryCAD repo for an AI coding session: its parts, the rules for its code, and the commands that build and test it. The development process is `process.md` in the repo `storybuilder-org/process`.
 
 ## About StoryCAD
 
@@ -10,21 +10,6 @@ StoryCAD is a free, open-source outlining application for fiction writers, relea
 
 - `dev` is the default branch. It holds the work for the next release. Scheduled work branches from `dev` and its PR goes into `dev`.
 - `main` holds released code. A production problem that must be fixed at once branches from `main`.
-- Name a branch `issue-{number}-{description}`, for example `issue-1069-test-coverage`.
-- A PR names its issue. Use the pull request template.
-
-## Solution
-
-`StoryCAD.sln` holds six projects:
-
-| Project | Purpose |
-|---------|---------|
-| StoryCAD | The application (views, assets, manifests) |
-| StoryCADLib | Models, data access, services, ViewModels. Ships as a NuGet package, so its public API has users outside this repo |
-| CollaboratorLib | The AI Collaborator, compiled into the application |
-| StoryCADTests | MSTest tests, manual test plans, automation scripts |
-| StoryCADAutomation | The runner for the `.scs` automation scripts |
-| StoryCADXamlScan | Static scan of XAML, used by the tests and by the automation runner |
 
 ## Targets
 
@@ -69,13 +54,8 @@ A debugger on Windows cannot attach to the app on a Mac. Debug Mac problems on t
 
 ## Tests
 
-- Test file: `[SourceFileName]Tests.cs`, one test class for each source class.
-- Test method: `MethodName_Scenario_ExpectedResult`, for example `OpenFile_WhenFileNotFound_ThrowsException`.
 - Arrange, Act, Assert inside each test. `[TestInitialize]` for setup, `[TestCleanup]` for teardown.
 - Get services from the container with `Ioc.Default.GetRequiredService<T>()`. Do not build them by hand.
-- Use `Assert.ThrowsExactly`, not `Assert.ThrowsException`.
-- Use real implementations. A mock needs explicit approval for the case.
-- A bug fix comes with a test that fails before the fix. Where no automated test is possible, the PR says why and adds a step to a manual test plan.
 - Each public method of the API and of `OutlineService` has tests for its success path and its failure paths.
 - Unit tests do not drive the UI. UI behavior is covered by the automation scripts in `StoryCADTests/AutomationScripts/` and the manual test plans in `StoryCADTests/ManualTests/`.
 
@@ -86,10 +66,6 @@ A debugger on Windows cannot attach to the app on a Mac. Debug Mac problems on t
 ## User manual
 
 The manual's source is in `docs/` (Jekyll, Just the Docs theme). It is published at https://manual.storybuilder.org/ and, for the `dev` branch, at https://beta.manual.storybuilder.org/. Its readers are fiction writers, not programmers. The code and the manual should agree: when a change alters what a user sees, change the manual page in the same PR.
-
-## Older notes
-
-`.claude/docs/` holds older reference notes: architecture, dependencies, examples, templates and troubleshooting. They are not kept current. Where one disagrees with the code, the code is right.
 
 ## Keep private material out of this repo
 
