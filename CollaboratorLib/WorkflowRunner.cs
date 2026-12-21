@@ -3852,8 +3852,8 @@ namespace StoryCollaborator
         /// stream that came back incomplete even after PostToProxyAsync's one truncation retry. The
         /// partial text is preserved in RawResponse for diagnostics; it never reaches ExtractOutputs
         /// or a Success result. internal static and pinned directly by its own test (driving RunAsync
-        /// end-to-end here would require faking HTTP), per the NO MOCKS rule in
-        /// Collaborator/CLAUDE.md.
+        /// end-to-end here would require faking HTTP), per the no-mocks rule in
+        /// the process repo's test skill.
         /// </summary>
         internal static WorkflowResult BuildTruncationFailureResult(string partialContent)
         {

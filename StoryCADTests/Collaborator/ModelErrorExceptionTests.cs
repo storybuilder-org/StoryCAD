@@ -14,7 +14,7 @@ namespace StoryCADTests.Collaborator;
 /// on the three client paths: a 502 or 503 body on /workflow, an error event on an open stream
 /// (the steps path, design 6.4), and chat's HttpOperationException. Real HttpResponseMessage,
 /// StringContent and HttpOperationException objects with the Worker's real body shapes
-/// (proxy/src/workers-ai.js modelErrorReply), per the NO MOCKS rule in Collaborator/CLAUDE.md.
+/// (proxy/src/workers-ai.js modelErrorReply), per the no-mocks rule in the process repo's test skill.
 /// </summary>
 [TestClass]
 public class ModelErrorExceptionTests
