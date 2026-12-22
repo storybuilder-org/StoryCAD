@@ -74,7 +74,7 @@ public class FileOpenServiceTests
     }
 
     [TestMethod]
-    public async Task OpenFile_WithNullPath_ShowsFilePicker()
+    public async Task OpenFile_NullPathAndPickerCanceled_SendsNoStatusMessage()
     {
         // Arrange
         var messageReceived = false;
@@ -84,8 +84,9 @@ public class FileOpenServiceTests
         await _fileOpenService.OpenFile();
 
         // Assert
-        // File picker would be shown, but cancelled in headless mode
-        Assert.IsTrue(messageReceived);
+        // The test host has no main window, so the file picker returns null, as it does on a cancel.
+        // A canceled open changes nothing and reports nothing.
+        Assert.IsFalse(messageReceived);
 
         // Cleanup
         WeakReferenceMessenger.Default.UnregisterAll(this);
