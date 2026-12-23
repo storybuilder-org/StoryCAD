@@ -1,6 +1,6 @@
-# StoryCAD Development Guide
+# StoryCAD repository facts
 
-The facts about the StoryCAD repo for an AI coding session: its parts, the rules for its code, and the commands that build and test it. The development process is `process.md` in the repo `storybuilder-org/process`.
+Read the [StoryBuilder development process](https://github.com/storybuilder-org/process/blob/main/process.md) before starting work.
 
 ## About StoryCAD
 
@@ -8,8 +8,7 @@ StoryCAD is a free, open-source outlining application for fiction writers, relea
 
 ## Branches
 
-- `dev` is the default branch. It holds the work for the next release. Scheduled work branches from `dev` and its PR goes into `dev`.
-- `main` holds released code. A production problem that must be fixed at once branches from `main`.
+`dev` is the default branch and holds work for the next release. `main` holds released code.
 
 ## Targets
 
@@ -19,13 +18,6 @@ StoryCAD is a free, open-source outlining application for fiction writers, relea
 | `net10.0-desktop` (desktop head) | macOS, and also Windows |
 
 A Windows machine builds both targets. A Mac builds `net10.0-desktop` only. The .NET SDK and Uno.Sdk versions are pinned in `global.json`.
-
-Write shared code first. Where code must differ by platform, follow what the code base already does:
-
-- For macOS against Windows on the desktop head, use a run-time check: `OperatingSystem.IsMacOS()`. The desktop head is one build for both systems, so a compile-time symbol cannot separate them.
-- For the WinAppSDK head against the desktop head, use the compile-time symbols `HAS_UNO` and `WINDOWS`, for example `#if HAS_UNO`.
-
-Use paths and keyboard shortcuts that work on both platforms. A change that touches platform-specific code needs a test on that platform before it is merged.
 
 ## Build and test
 
@@ -50,23 +42,16 @@ Run on macOS, from the `StoryCAD/` project folder:
 dotnet run -f net10.0-desktop
 ```
 
-A debugger on Windows cannot attach to the app on a Mac. Debug Mac problems on the Mac, or use the logs.
+A Windows debugger cannot attach to the app on a Mac.
 
-## Tests
+## Test locations
 
-- Arrange, Act, Assert inside each test. `[TestInitialize]` for setup, `[TestCleanup]` for teardown.
-- Get services from the container with `Ioc.Default.GetRequiredService<T>()`. Do not build them by hand.
-- Each public method of the API and of `OutlineService` has tests for its success path and its failure paths.
-- Unit tests do not drive the UI. UI behavior is covered by the automation scripts in `StoryCADTests/AutomationScripts/` and the manual test plans in `StoryCADTests/ManualTests/`.
+UI automation scripts are in `StoryCADTests/AutomationScripts/`. Manual test plans are in `StoryCADTests/ManualTests/`.
 
-## The API has outside users
+## Published API
 
-`StoryCADLib` is published, and other programs call its API. A change to a public API signature can break a program that the maintainers cannot see. Keep existing signatures; add, do not change. The contracts between the application and the Collaborator are in `StoryCADLib/Services/Collaborator/Contracts/` (`ICollaborator`, `IStoryCADAPI`).
+`StoryCADLib` is published and called by other programs. The Collaborator contracts (`ICollaborator`, `IStoryCADAPI`) are in `StoryCADLib/Services/Collaborator/Contracts/`.
 
 ## User manual
 
-The manual's source is in `docs/` (Jekyll, Just the Docs theme). It is published at https://manual.storybuilder.org/ and, for the `dev` branch, at https://beta.manual.storybuilder.org/. Its readers are fiction writers, not programmers. The code and the manual should agree: when a change alters what a user sees, change the manual page in the same PR.
-
-## Keep private material out of this repo
-
-This repo is public. Do not add review findings, cost figures, account identifiers, or notes about the Foundation's private repos.
+The manual source is in `docs/` and uses Jekyll with the Just the Docs theme. The released manual is at <https://manual.storybuilder.org/>. The manual for `dev` is at <https://beta.manual.storybuilder.org/>.
