@@ -24,7 +24,7 @@
 
 	<!-- on Windows, build both desktop + WinUI (desktop first for UNOB0012) -->
 	<PropertyGroup Condition="'$(OS)'=='Windows_NT'">
-		<TargetFrameworks>net10.0-desktop;net10.0-windows10.0.22621</TargetFrameworks>
+		<TargetFrameworks>net10.0-desktop;net10.0-windows10.0.26100</TargetFrameworks>
 	</PropertyGroup>
 
 	<!-- on non-Windows, only build desktop -->

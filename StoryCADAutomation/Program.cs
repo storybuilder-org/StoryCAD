@@ -415,7 +415,7 @@ internal static class Program
         }
 
         return Path.Combine(dir.FullName, "StoryCAD", "bin", "x64", "Debug",
-            "net10.0-windows10.0.22621", "win-x64", "StoryCAD.exe");
+            "net10.0-windows10.0.26100", "win-x64", "StoryCAD.exe");
     }
 
     /// <summary>Parses "1920x1080"; both sides must be positive.</summary>

@@ -773,7 +773,7 @@ public class Windowing : ObservableRecipient
         ILogService logger = _logService;
 
 #if WINDOWS && !HAS_UNO
-        // WinAppSDK (net10.0-windows10.0.22621) - use P/Invoke
+        // WinAppSDK (net10.0-windows10.0.26100) - use P/Invoke
         var dpi = GetDpiForWindow(new IntPtr((long)window.AppWindow.Id.Value));
         double scaleFactor = dpi / 96.0;
         logger.Log(LogLevel.Trace, $"Scale factor from WinAppSDK P/Invoke: {scaleFactor:F2} (DPI: {dpi})");
