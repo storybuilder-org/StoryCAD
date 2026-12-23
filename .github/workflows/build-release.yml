@@ -188,19 +188,19 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
-            fw: net10.0-windows10.0.22621.0
+            fw: net10.0-windows10.0.26100.0
             art: win-x64
             platform: x64
             binary_name: StoryCAD.exe
           - os: windows-latest
             rid: win-arm64
-            fw: net10.0-windows10.0.22621.0
+            fw: net10.0-windows10.0.26100.0
             art: win-arm64
             platform: ARM64
             binary_name: StoryCAD.exe
           - os: windows-latest
             rid: win-x86
-            fw: net10.0-windows10.0.22621.0
+            fw: net10.0-windows10.0.26100.0
             art: win-x86
             platform: x86
             binary_name: StoryCAD.exe
@@ -525,7 +525,7 @@ jobs:
           if-no-files-found: error
 
       # Pack StoryCADLib as a NuGet on Windows x64 only — the csproj already
-      # multi-targets net10.0-desktop + net10.0-windows10.0.22621 on Windows.
+      # multi-targets net10.0-desktop + net10.0-windows10.0.26100 on Windows.
       # We don't pass -p:TargetFrameworks: `dotnet pack` mistakenly applies it
       # to the singular TargetFramework too, tripping NETSDK1046. The verify
       # step below is the regression guard if the csproj is ever changed.
@@ -612,12 +612,12 @@ jobs:
           $vstest = & $vswhere -latest -products * -find "**/vstest.console.exe" | Select-Object -First 1
           # DopplerTests read secrets from .env, which this secret-free job never writes; the
           # build job runs them with secrets. First run (#1601) failed only these two.
-          & $vstest "StoryCADTests/bin/x64/Debug/net10.0-windows10.0.22621/StoryCADTests.dll" "/TestCaseFilter:FullyQualifiedName!~DopplerTests"
+          & $vstest "StoryCADTests/bin/x64/Debug/net10.0-windows10.0.26100/StoryCADTests.dll" "/TestCaseFilter:FullyQualifiedName!~DopplerTests"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Script lint
         shell: pwsh
-        run: ./StoryCADAutomation/bin/x64/Debug/net10.0-windows10.0.22621/StoryCADAutomation.exe check StoryCADTests
+        run: ./StoryCADAutomation/bin/x64/Debug/net10.0-windows10.0.26100/StoryCADAutomation.exe check StoryCADTests
 
       # Hosted runners start at 1024x768; the smoke script's --ci check needs 1920x1080 at 100%.
       # Advisory like the smoke step: if the runner has no desktop session at all (the reason
@@ -665,7 +665,7 @@ jobs:
       - name: Smoke script
         id: smoke
         shell: pwsh
-        run: ./StoryCADAutomation/bin/x64/Debug/net10.0-windows10.0.22621/StoryCADAutomation.exe run StoryCADTests/ManualTests/Smoke_Test.scs --ci
+        run: ./StoryCADAutomation/bin/x64/Debug/net10.0-windows10.0.26100/StoryCADAutomation.exe run StoryCADTests/ManualTests/Smoke_Test.scs --ci
 
       # After a smoke failure: the app's crash records and its own logs (--ci keeps the scratch folder).
       - name: Smoke failure diagnostics

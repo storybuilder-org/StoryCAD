@@ -11,7 +11,7 @@ dotnet add package StoryCADLib
 ## Target frameworks
 
 - `net10.0-desktop` — cross-platform (Windows, macOS, Linux) via UNO Platform.
-- `net10.0-windows10.0.22621` — Windows-specific, links the WinAppSDK head.
+- `net10.0-windows10.0.26100` — Windows-specific, links the WinAppSDK head.
 
 ## Quick start
 

@@ -88,7 +88,7 @@ Add cross-platform runtime identifiers to the `net10.0-desktop` target framework
 #### Step 1.2: Add Windows-Specific Build Constant
 Add `WINDOWS_HEAD` define to the existing Windows section:
 ```xml
-<PropertyGroup Condition="'$(TargetFramework)'=='net10.0-windows10.0.22621'">
+<PropertyGroup Condition="'$(TargetFramework)'=='net10.0-windows10.0.26100'">
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>false</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -204,7 +204,7 @@ jobs:
       - uses: actions/setup-dotnet@v3
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet test -f net10.0-windows10.0.22621
+      - run: dotnet test -f net10.0-windows10.0.26100
 
   test-macos:
     runs-on: macos-latest

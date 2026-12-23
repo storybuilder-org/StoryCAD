@@ -33,23 +33,9 @@
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'">
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-    <!--
-    If you encounter this error message:
-
-      error NETSDK1148: A referenced assembly was compiled using a newer version of Microsoft.Windows.SDK.NET.dll.
-      Please update to a newer .NET SDK in order to reference this assembly.
-
-    This means that the two packages below must be aligned with the "build" version number of
-    the "Microsoft.Windows.SDK.BuildTools" package above, and the "revision" version number
-    must be the highest found in https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref.
-    -->
-    <!-- <FrameworkReference Update="Microsoft.Windows.SDK.NET.Ref" RuntimeFrameworkVersion="10.0.22621.28" />
-    <FrameworkReference Update="Microsoft.Windows.SDK.NET.Ref" TargetingPackVersion="10.0.22621.28" /> -->
-  </ItemGroup>
   <!-- on Windows, build both desktop + WinUI -->
   <PropertyGroup Condition="'$(OS)'=='Windows_NT'">
-    <TargetFrameworks>net10.0-desktop;net10.0-windows10.0.22621</TargetFrameworks>
+    <TargetFrameworks>net10.0-desktop;net10.0-windows10.0.26100</TargetFrameworks>
   </PropertyGroup>
   <!-- on non-Windows, only build desktop -->
   <PropertyGroup Condition="'$(OS)'!='Windows_NT'">
@@ -69,7 +55,7 @@
        build CollaboratorLib (Release) first, or a stale DLL from an older build is packed. -->
   <ItemGroup Condition="'$(IsPackable)'=='true'">
     <None Include="../CollaboratorLib/bin/$(Configuration)/net10.0-desktop/CollaboratorLib.dll" Pack="true" PackagePath="lib/net10.0-desktop1.0/" Visible="false" />
-    <None Include="../CollaboratorLib/bin/$(Configuration)/net10.0-windows10.0.22621/CollaboratorLib.dll" Pack="true" PackagePath="lib/net10.0-windows10.0.22621/" Visible="false" />
+    <None Include="../CollaboratorLib/bin/$(Configuration)/net10.0-windows10.0.26100/CollaboratorLib.dll" Pack="true" PackagePath="lib/net10.0-windows10.0.26100/" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.SemanticKernel" />
