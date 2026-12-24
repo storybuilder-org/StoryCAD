@@ -20,6 +20,8 @@ The name fields are used as the default Author on the Story Overview form on new
 
 The name and your email address are used as your StoryCAD userid. The email address is also used with the elmah.io and newsletter options if you select those.
 
+If you change your email address, type it again in Confirm your email. When you click **Save**, StoryCAD checks that the address is complete, that the two fields match, and that the domain has mail servers. If the address is incomplete or the fields differ, StoryCAD shows a message and does not save. If the domain looks like a misspelling of a common one, such as gmial.com, or StoryCAD cannot find its mail servers, for example because you are offline, it shows a warning; you can correct the address, or click Save again to keep it as you typed it. StoryCAD never changes the address for you. If you do not change your email address, it is not checked, so you can save your other preferences as before.
+
 Delete My Data permanently deletes your account, your error reporting preferences, and your version tracking history from our servers. Your story files on your own computer are not deleted. It does not remove you from our email list; to stop receiving emails, use the Unsubscribe link at the foot of any email we send you. StoryCAD closes after the deletion.
 
 Save Locations tab:

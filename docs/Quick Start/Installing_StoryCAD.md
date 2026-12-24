@@ -38,4 +38,6 @@ Windows and macOS versions have identical outlining functionality. See [Platform
 
 ### Getting Started
 
+The first time StoryCAD starts, it shows the Welcome to StoryCAD page, which asks for your name, your email address and your folders. Type your email address again in Confirm your email address. When you click **Continue**, StoryCAD checks the address in the same way as the Account tab of [Preferences](../Preferences/Preferences.html); if it shows a warning, you can correct the address or click Continue again to keep it.
+
 After installation, see [Starting and Stopping StoryCAD](Starting_and_Stopping_StoryCAD.html) for information on launching the application and [Reading and Writing Outlines](Reading_and_Writing_Outlines.html) for creating your first story outline.
