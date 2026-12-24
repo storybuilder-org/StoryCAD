@@ -15,7 +15,7 @@ Visit [storybuilder.org](https://storybuilder.org) to download StoryCAD. The web
 ### Windows Installation
 
 **System Requirements:**
-- Windows 10 (version 19041.0 or higher) or Windows 11
+- Windows 10 or Windows 11. The [Microsoft Store page](https://apps.microsoft.com/detail/9PLBNHZV1XM2) gives the oldest version that StoryCAD runs on.
 - x64 or ARM64 processor
 - Internet connection for installation
 
@@ -25,7 +25,7 @@ After installation, find StoryCAD in your Start Menu and launch it.
 ### macOS Installation
 
 **System Requirements:**
-- macOS 10.15 (Catalina) or later
+- macOS. The [Mac App Store page](https://apps.apple.com/gb/app/storycad/id6756433272) gives the oldest version that StoryCAD runs on.
 - Apple Silicon (M1 or newer)
 - Internet connection for installation
 
