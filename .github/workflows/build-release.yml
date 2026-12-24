@@ -7,12 +7,10 @@ on:
       - "**/*.md"
       - "docs/**"
       - "**/*.{png,jpg,jpeg,svg,gif}"
+  # No paths-ignore on pull requests: ui-smoke is a required check, so it must report on every
+  # pull request. The changes job below skips the work when only docs, .md files or images change.
   pull_request:
     branches: [main, dev]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "**/*.{png,jpg,jpeg,svg,gif}"
   workflow_dispatch:
     inputs:
       version:
@@ -37,6 +35,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On a pull request, decides whether anything besides docs, .md files or images changed.
+  # The output is 'false' only for a docs-only pull request; if this job fails, the output is
+  # empty and the other jobs run.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: Look for changes besides docs
+        id: files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          code=false
+          while IFS= read -r f; do
+            case "$f" in
+              docs/*|*.md|*.png|*.jpg|*.jpeg|*.svg|*.gif) ;;
+              *) code=true ;;
+            esac
+          done < <(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   generate-changelog:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' && !inputs.skip_release
@@ -172,8 +198,8 @@ jobs:
           echo "changelog_b64=$(echo "$FINAL" | base64 -w 0)" >> $GITHUB_OUTPUT
 
   build:
-    needs: [generate-changelog]
-    if: always() && (needs.generate-changelog.result == 'success' || needs.generate-changelog.result == 'skipped')
+    needs: [generate-changelog, changes]
+    if: always() && (needs.generate-changelog.result == 'success' || needs.generate-changelog.result == 'skipped') && (github.event_name != 'pull_request' || needs.changes.outputs.code != 'false')
     runs-on: ${{ matrix.os }}
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -576,7 +602,9 @@ jobs:
   # All three steps are required: "WinAppSDK unit tests" and "Script lint" from 2026-10-04, and
   # "Smoke script" from 2026-10-14 (Terry), after it passed the required number of PR runs.
   ui-smoke:
-    if: github.event_name == 'pull_request'
+    # Skipped on a docs-only pull request; a skipped job meets the required check.
+    needs: [changes]
+    if: always() && github.event_name == 'pull_request' && needs.changes.outputs.code != 'false'
     runs-on: windows-latest
     timeout-minutes: 45
     env:
@@ -693,6 +721,8 @@ jobs:
   # `release` job downloads these artifacts and attaches them to the GitHub
   # Release when one is being cut.
   python-wheels:
+    needs: [changes]
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.code != 'false')
     strategy:
       fail-fast: false
       # Push and PR runs only smoke-test on win-x64 — Windows is StoryCAD's
