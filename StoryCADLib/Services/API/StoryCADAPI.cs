@@ -2148,7 +2148,7 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
                  To change a column, pass its ProblemGuid to ApplyBeatSheetToProblem, AssignElementToBeat
                  or another beat call. Do not use Number to find a column again: a change to the beats
                  can change the order. Read the tree again when you need the new order, or after beats are
-                 added, moved or deleted. Putting an element on a beat changes no GUID and no beat Index.
+                 added, moved, deleted or replaced by a beat sheet. Putting an element on a beat changes no GUID and no beat Index.
                  Level is the depth at which the tree first reaches the Problem.
                  In an old outline, a beat can still name an element that is in the trash. It is
                  returned on the beat, and a Problem in the trash has no column.
