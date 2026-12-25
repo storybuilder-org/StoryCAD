@@ -31,6 +31,8 @@ __all__ = [
     "KeyQuestion",
     "PlotScene",
     "BeatSheet",
+    "BeatTreeBeat",
+    "BeatTreeColumn",
 ]
 
 # ─── runtime bootstrap ──────────────────────────────────────────────────────
@@ -217,6 +219,27 @@ class PlotScene:
 class BeatSheet:
     description: str
     beats: list[Beat]  # linked_element is always None for templates
+
+
+@dataclass(frozen=True)
+class BeatTreeBeat:
+    index: int
+    title: str
+    description: str
+    element: ElementSummary | None
+
+
+@dataclass(frozen=True)
+class BeatTreeColumn:
+    """One Problem of the beat tree. Use problem_guid, not number, to change it:
+    a change to the beats can change the order of the columns."""
+    number: int
+    level: int
+    problem_guid: uuid.UUID
+    problem_name: str
+    beat_sheet_name: str
+    beats: list[BeatTreeBeat]
+    elements_on_no_beat: list[ElementSummary]
 
 
 # ─── facade ─────────────────────────────────────────────────────────────────
@@ -558,6 +581,32 @@ class StoryCAD:
         return [
             ElementSummary(uuid=_from_net_guid(e.Item1), name=str(e.Item2), element_type=str(e.Item3))
             for e in raw
+        ]
+
+    def get_beat_tree(self) -> list[BeatTreeColumn]:
+        """The Story Problem and every Problem under it, in the order of the Beat Tree window."""
+        def element(e: Any) -> ElementSummary:
+            return ElementSummary(uuid=_from_net_guid(e.Guid), name=str(e.Name), element_type=str(e.Type))
+
+        return [
+            BeatTreeColumn(
+                number=c.Number,
+                level=c.Level,
+                problem_guid=_from_net_guid(c.ProblemGuid),
+                problem_name=str(c.ProblemName),
+                beat_sheet_name=str(c.BeatSheetName),
+                beats=[
+                    BeatTreeBeat(
+                        index=b.Index,
+                        title=str(b.Title),
+                        description=str(b.Description),
+                        element=element(b.Element) if b.Element is not None else None,
+                    )
+                    for b in c.Beats
+                ],
+                elements_on_no_beat=[element(e) for e in c.ElementsOnNoBeat],
+            )
+            for c in _unwrap(self._api.GetBeatTree(), "get_beat_tree")
         ]
 
     def move_beat_element(self, problem_guid: uuid.UUID, from_beat_index: int, to_beat_index: int) -> None:

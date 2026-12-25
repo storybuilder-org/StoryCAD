@@ -233,6 +233,23 @@ sc.save_beat_sheet(problem, "/tmp/beats.json")
 sc.load_beat_sheet(other_problem, "/tmp/beats.json")
 ```
 
+To read the whole beat tree in one call, use `get_beat_tree()`. It returns one
+column for each Problem, in the order of the Beat Tree window. The first column
+is the Story Problem:
+
+```python
+for column in sc.get_beat_tree():
+    print(column.number, column.problem_name, column.beat_sheet_name)
+    for beat in column.beats:
+        print("  ", beat.index, beat.title, beat.element.name if beat.element else "")
+
+story = sc.get_beat_tree()[0]                    # the Story Problem
+sc.apply_beat_sheet_to_problem(story.problem_guid, "Save The Cat")
+```
+
+Use `problem_guid` to change a column. The column numbers can change when you
+change the beats. An outline with no Story Problem raises `StoryCADError`.
+
 A Scene or a Problem can belong to a Problem without being on a beat:
 
 ```python

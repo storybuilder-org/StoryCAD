@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from storycad import StoryCADError
+from storycad import ElementSummary, StoryCADError
 from conftest import requires_dll
 
 pytestmark = requires_dll
@@ -255,6 +255,35 @@ def test_get_elements_on_no_beat(outline):
     assert elements[0].uuid == on_no_beat
     assert elements[0].name == "On no beat"
     assert elements[0].element_type == "Scene"
+
+
+def test_get_beat_tree(outline):
+    sc, overview = outline
+    story = sc.add_element(sc.item_type.Problem, overview.uuid, "Story")
+    child = sc.add_element(sc.item_type.Problem, overview.uuid, "Child")
+    scene = sc.add_element(sc.item_type.Scene, overview.uuid, "Waiting")
+    sc.update_element_property(overview.uuid, "StoryProblem", str(story))
+    sheet = sc.get_beat_sheet_names()[0]
+    sc.apply_beat_sheet_to_problem(story, sheet)
+    sc.assign_element_to_beat(story, 1, child)
+    sc.add_element_to_problem(story, scene)
+
+    columns = sc.get_beat_tree()
+
+    assert [(c.number, c.level, c.problem_guid, c.problem_name) for c in columns] == [
+        (1, 1, story, "Story"), (2, 2, child, "Child")]
+    assert columns[0].beat_sheet_name == sheet
+    assert [b.index for b in columns[0].beats] == list(range(len(columns[0].beats)))
+    assert columns[0].beats[0].element is None
+    assert columns[0].beats[1].element == ElementSummary(child, "Child", "Problem")
+    assert columns[0].elements_on_no_beat == [ElementSummary(scene, "Waiting", "Scene")]
+    assert (columns[1].beat_sheet_name, columns[1].beats) == ("", [])
+
+
+def test_get_beat_tree_without_story_problem_raises(outline):
+    sc, _ = outline
+    with pytest.raises(StoryCADError, match="no Story Problem"):
+        sc.get_beat_tree()
 
 
 def test_apply_beat_sheet_keeps_members(outline):

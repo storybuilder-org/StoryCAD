@@ -81,6 +81,20 @@ def test_beat_sheet_fields():
     assert bs.beats[0].linked_element is None
 
 
+def test_beat_tree_fields():
+    scene = storycad.ElementSummary(uuid=uuid.uuid4(), name="S", element_type="Scene")
+    beat = storycad.BeatTreeBeat(index=0, title="t", description="d", element=scene)
+    problem = uuid.uuid4()
+    column = storycad.BeatTreeColumn(
+        number=1, level=1, problem_guid=problem, problem_name="P", beat_sheet_name="Sheet",
+        beats=[beat], elements_on_no_beat=[],
+    )
+    assert (beat.index, beat.title, beat.description, beat.element) == (0, "t", "d", scene)
+    assert (column.number, column.level, column.problem_guid) == (1, 1, problem)
+    assert (column.problem_name, column.beat_sheet_name) == ("P", "Sheet")
+    assert (column.beats, column.elements_on_no_beat) == ([beat], [])
+
+
 # ── DLL discovery (_resolve_publish_dir) ─────────────────────────────────────
 
 def _make_fake_publish(tmp_path: Path) -> Path:
