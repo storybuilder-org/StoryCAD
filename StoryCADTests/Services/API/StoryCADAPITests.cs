@@ -3525,5 +3525,43 @@ public class StoryCADApiTests
         Assert.AreEqual(new BeatTreeBeat(0, string.Empty, string.Empty, null), beat);
     }
 
+    [TestMethod]
+    public async Task GetBeatTree_ElementWithNoName_GivesEmptyString()
+    {
+        var story = await CreateStoryProblem();
+        var child = AddTreeProblem("Child");
+        _api.AssignElementToBeat(story.Uuid, 0, child.Uuid);
+        child.Name = null; // a file can leave it out
+
+        var columns = _api.GetBeatTree().Payload;
+
+        Assert.AreEqual(string.Empty, columns[0].Beats[0].Element.Name);
+        Assert.AreEqual(string.Empty, columns[1].ProblemName);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_ApplyBeatSheetToStoryProblem_KeepsGuidAndChildren()
+    {
+        // Arrange - a Problem on a beat, and one on no beat that is first in the list
+        var story = await CreateStoryProblem();
+        var waiting = AddTreeProblem("Waiting");
+        var onBeat = AddTreeProblem("On a beat");
+        _api.AddElementToProblem(story.Uuid, waiting.Uuid);
+        _api.AssignElementToBeat(story.Uuid, 0, onBeat.Uuid);
+        CollectionAssert.AreEqual(new[] { story.Uuid, onBeat.Uuid, waiting.Uuid },
+            _api.GetBeatTree().Payload.Select(c => c.ProblemGuid).ToList());
+
+        // Act - a new sheet takes the Problem off its beat, and the order of the columns changes
+        var apply = _api.ApplyBeatSheetToProblem(story.Uuid, "Save The Cat");
+        var columns = _api.GetBeatTree().Payload;
+
+        // Assert
+        Assert.IsTrue(apply.IsSuccess, apply.ErrorMessage);
+        Assert.AreEqual("Save The Cat", columns[0].BeatSheetName);
+        CollectionAssert.AreEqual(new[] { story.Uuid, waiting.Uuid, onBeat.Uuid },
+            columns.Select(c => c.ProblemGuid).ToList());
+        Assert.IsTrue(columns[0].Beats.All(b => b.Element == null));
+    }
+
     #endregion
 }
