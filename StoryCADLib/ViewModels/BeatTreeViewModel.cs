@@ -23,12 +23,10 @@ public record BeatTreeConnector(Guid ParentGuid, Guid ChildGuid, int BeatIndex);
 [Microsoft.UI.Xaml.Data.Bindable]
 public class BeatTreeViewModel : ObservableRecipient
 {
-    private readonly OutlineService _outlineService;
     private StoryModel _storyModel;
 
     public BeatTreeViewModel()
     {
-        _outlineService = Ioc.Default.GetRequiredService<OutlineService>();
         ElementList = new StructureElementListViewModel();
         Columns = new ObservableCollection<BeatSheetsViewModel>();
 
@@ -122,8 +120,8 @@ public class BeatTreeViewModel : ObservableRecipient
             return;
         }
 
-        var story = FindStoryProblem();
-        if (story == null)
+        var nodes = BeatTreeOrder.Walk(_storyModel);
+        if (nodes.Count == 0)
         {
             Columns.Clear();
             Connectors = new List<BeatTreeConnector>();
@@ -134,11 +132,7 @@ public class BeatTreeViewModel : ObservableRecipient
 
         EmptyText = string.Empty;
         var existing = Columns.ToDictionary(c => c.ProblemGuid);
-        var ordered = new List<BeatSheetsViewModel>();
-        var connectors = new List<BeatTreeConnector>();
-        // The set makes sure that an outline with a loop gets each Problem one time.
-        var seen = new HashSet<Guid>();
-        AddColumn(story, existing, ordered, connectors, seen);
+        var ordered = nodes.Select(n => ColumnFor(n.Problem, existing)).ToList();
 
         if (!ordered.SequenceEqual(Columns))
         {
@@ -149,72 +143,25 @@ public class BeatTreeViewModel : ObservableRecipient
             }
         }
 
-        Connectors = connectors;
+        Connectors = nodes.Skip(1)
+            .Select(n => new BeatTreeConnector(n.Parent.Uuid, n.Problem.Uuid, n.BeatIndex))
+            .ToList();
         if (ActiveColumn == null || !ordered.Contains(ActiveColumn))
         {
             ActiveColumn = ordered[0];
         }
     }
 
-    private void AddColumn(ProblemModel problem, Dictionary<Guid, BeatSheetsViewModel> existing,
-        List<BeatSheetsViewModel> ordered, List<BeatTreeConnector> connectors, HashSet<Guid> seen)
+    private BeatSheetsViewModel ColumnFor(ProblemModel problem, Dictionary<Guid, BeatSheetsViewModel> existing)
     {
-        seen.Add(problem.Uuid);
         if (existing.TryGetValue(problem.Uuid, out var column))
         {
             column.Refresh();
-        }
-        else
-        {
-            column = new BeatSheetsViewModel(ShellViewModel.ShowChange, ElementList) { DialogRoot = _dialogRoot };
-            column.LoadBeats(problem, _storyModel);
+            return column;
         }
 
-        ordered.Add(column);
-
-        // The Problems on the beats, in the sequence of the beats, then the Problems on no beat.
-        var children = new List<(ProblemModel Child, int BeatIndex)>();
-        for (var i = 0; i < problem.StructureBeats.Count; i++)
-        {
-            if (FindProblem(problem.StructureBeats[i].Guid) is { } onBeat)
-            {
-                children.Add((onBeat, i));
-            }
-        }
-
-        foreach (var guid in _outlineService.GetElementsOnNoBeat(problem))
-        {
-            if (FindProblem(guid) is { } onNoBeat)
-            {
-                children.Add((onNoBeat, -1));
-            }
-        }
-
-        foreach (var (child, beatIndex) in children)
-        {
-            if (seen.Contains(child.Uuid))
-            {
-                continue;
-            }
-
-            connectors.Add(new BeatTreeConnector(problem.Uuid, child.Uuid, beatIndex));
-            AddColumn(child, existing, ordered, connectors, seen);
-        }
-    }
-
-    private ProblemModel FindStoryProblem()
-    {
-        var overview = _storyModel.StoryElements.OfType<OverviewModel>().FirstOrDefault();
-        return overview == null ? null : FindProblem(overview.StoryProblem);
-    }
-
-    /// <summary>The Problem with a given GUID, or null when the GUID is empty, is not a Problem, or is in the trash.</summary>
-    private ProblemModel FindProblem(Guid guid)
-    {
-        return guid != Guid.Empty &&
-               _storyModel.StoryElements.StoryElementGuids.TryGetValue(guid, out var element) &&
-               element is ProblemModel problem && !_outlineService.IsInTrash(problem)
-            ? problem
-            : null;
+        column = new BeatSheetsViewModel(ShellViewModel.ShowChange, ElementList) { DialogRoot = _dialogRoot };
+        column.LoadBeats(problem, _storyModel);
+        return column;
     }
 }

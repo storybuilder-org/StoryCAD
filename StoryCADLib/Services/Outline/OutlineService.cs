@@ -1342,11 +1342,7 @@ public class OutlineService
     /// <summary>
     ///     The structure elements of a Problem that none of its beats has, in the sequence of the list.
     /// </summary>
-    internal IReadOnlyList<Guid> GetElementsOnNoBeat(ProblemModel Parent)
-    {
-        var onBeats = new HashSet<Guid>(Parent.StructureBeats.Select(b => b.Guid));
-        return Parent.StructureElements.Where(g => !onBeats.Contains(g)).ToList();
-    }
+    internal IReadOnlyList<Guid> GetElementsOnNoBeat(ProblemModel Parent) => BeatTreeOrder.ElementsOnNoBeat(Parent);
 
     /// <summary>
     ///     Tells how the structure uses an element. A Problem in the trash does not count.

@@ -1,6 +1,7 @@
 using StoryCADLib.Models;
 using StoryCADLib.Services.API;
 using StoryCADLib.Services.Collaborator.Contracts;
+using StoryCADLib.Services.Outline;
 using StoryCADLib.Services.Store;
 using StoryCADLib.ViewModels;
 using StoryCADLib.ViewModels.Tools;
@@ -52,6 +53,7 @@ internal sealed class BeatTreeRun
     private static readonly PropertySpec NoBeatSpec = new("NoBeat", WriteVia.BeatSheet);
 
     private readonly IStoryCADAPI _api;
+    private readonly StoryModel _model;
     private readonly CollaboratorSettings _settings;
     private readonly Func<BeatTreeVisit, Task<VisitResult>> _visitAsync;
     private readonly Action<string> _status;
@@ -70,6 +72,7 @@ internal sealed class BeatTreeRun
         Action<string> status)
     {
         _api = api;
+        _model = model;
         _settings = settings ?? CollaboratorSettings.Default;
         _visitAsync = visitAsync;
         _status = status ?? (_ => { });
@@ -80,7 +83,7 @@ internal sealed class BeatTreeRun
 
     public async Task<WorkflowResult> RunAsync()
     {
-        var story = FindStoryProblem();
+        var story = BeatTreeOrder.StoryProblem(_model);
         if (story == null)
             return WorkflowResult.Failed(NoStoryProblemMessage);
 
@@ -92,7 +95,7 @@ internal sealed class BeatTreeRun
         var owned = OwnedElements();
         var seen = new HashSet<Guid>();
         var queue = new List<Node> { new(story, 1, false, null, Array.Empty<SheetAbove>()) };
-        var total = CountTree(story);
+        var total = BeatTreeOrder.Walk(_model).Count;
         var visitNumber = 0;
         long costMicro = 0;
         int tokensIn = 0, tokensOut = 0;
@@ -270,32 +273,20 @@ internal sealed class BeatTreeRun
             var above = node.Above.ToList();
             if (!string.IsNullOrWhiteSpace(sheetName))
                 above.Add(new SheetAbove(sheetName, beatCount));
-            var children = new List<(int BeatIndex, Node Child)>();
-            if (!node.IsRunKey)
-            {
-                var beats = problem.StructureBeats ?? new();
-                for (var i = 0; i < beats.Count; i++)
-                {
-                    if (FindProblem(beats[i].Guid) is { } onBeat)
-                        children.Add((i, new Node(onBeat, node.Level + 1, false, null, above)));
-                }
-            }
-            children.AddRange(proposedChildren.Select(c => (c.BeatIndex, c.Child with { Above = above })));
-            children = children.OrderBy(c => c.BeatIndex).ToList();
-            if (!node.IsRunKey)
-            {
-                var onNoBeat = _api.GetElementsOnNoBeat(problem.Uuid);
-                if (onNoBeat.IsSuccess && onNoBeat.Payload != null)
-                {
-                    foreach (var (guid, _, _) in onNoBeat.Payload)
-                    {
-                        if (FindProblem(guid) is { } child)
-                            children.Add((int.MaxValue, new Node(child, node.Level + 1, false, null, above)));
-                    }
-                }
-            }
+            var held = node.IsRunKey
+                ? new List<(ProblemModel Child, int BeatIndex)>()
+                : BeatTreeOrder.Children(_model, problem).ToList();
+            Node ChildNode(ProblemModel child) => new(child, node.Level + 1, false, null, above);
 
-            var fresh = children.Where(c => !seen.Contains(c.Child.Problem.Uuid)).Select(c => c.Child).ToList();
+            var children = held.Where(c => c.BeatIndex >= 0)
+                .Select(c => (c.BeatIndex, Child: ChildNode(c.Child)))
+                .Concat(proposedChildren.Select(c => (c.BeatIndex, Child: c.Child with { Above = above })))
+                .OrderBy(c => c.BeatIndex)
+                .Select(c => c.Child)
+                .Concat(held.Where(c => c.BeatIndex < 0).Select(c => ChildNode(c.Child)))
+                .ToList();
+
+            var fresh = children.Where(c => !seen.Contains(c.Problem.Uuid)).ToList();
             total += proposedChildren.Count;
             queue.InsertRange(0, fresh);
         }
@@ -319,18 +310,6 @@ internal sealed class BeatTreeRun
     // The lines go to the window as the run goes on; the result does not repeat them.
     private void Status(WorkflowResult result, string text) => _status(text);
 
-    private ProblemModel? FindStoryProblem()
-    {
-        var overviews = _api.GetElementsByType(StoryItemType.StoryOverview);
-        if (!overviews.IsSuccess || overviews.Payload?.FirstOrDefault() is not OverviewModel overview
-            || overview.StoryProblem == Guid.Empty)
-        {
-            return null;
-        }
-
-        return FindProblem(overview.StoryProblem);
-    }
-
     private ProblemModel? FindProblem(Guid guid)
     {
         if (guid == Guid.Empty)
@@ -341,37 +320,6 @@ internal sealed class BeatTreeRun
 
     private static bool IsInTrash(StoryElement element) =>
         element.Node != null && StoryNodeItem.RootNodeType(element.Node) == StoryItemType.TrashCan;
-
-    /// <summary>The number of Problems in the beat tree before the run proposes any.</summary>
-    private int CountTree(ProblemModel story)
-    {
-        var seen = new HashSet<Guid>();
-        var stack = new Stack<ProblemModel>();
-        stack.Push(story);
-        while (stack.Count > 0)
-        {
-            var problem = stack.Pop();
-            if (!seen.Add(problem.Uuid))
-                continue;
-            foreach (var beat in problem.StructureBeats ?? new())
-            {
-                if (FindProblem(beat.Guid) is { } child)
-                    stack.Push(child);
-            }
-
-            var onNoBeat = _api.GetElementsOnNoBeat(problem.Uuid);
-            if (onNoBeat.IsSuccess && onNoBeat.Payload != null)
-            {
-                foreach (var (guid, _, _) in onNoBeat.Payload)
-                {
-                    if (FindProblem(guid) is { } child)
-                        stack.Push(child);
-                }
-            }
-        }
-
-        return seen.Count;
-    }
 
     /// <summary>Every element that a live Problem holds, on a beat or on no beat.</summary>
     private HashSet<Guid> OwnedElements()

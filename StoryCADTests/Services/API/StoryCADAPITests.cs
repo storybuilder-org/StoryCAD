@@ -3353,4 +3353,215 @@ public class StoryCADApiTests
         Assert.AreEqual("Protagonist", protagonist.StoryRole);
         Assert.AreEqual("Antagonist", antagonist.StoryRole);
     }
+
+    #region GetBeatTree (#1732)
+
+    /// <summary>A Problem under the Overview, with empty beats.</summary>
+    private ProblemModel AddTreeProblem(string name, int beats = 0)
+    {
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var guid = _api.AddElement(StoryItemType.Problem, overviewGuid.ToString(), name).Payload;
+        for (var i = 0; i < beats; i++)
+        {
+            Assert.IsTrue(_api.CreateBeat(guid, $"Beat {i}", $"Notes {i}").IsSuccess);
+        }
+
+        return (ProblemModel)_api.CurrentModel.StoryElements.StoryElementGuids[guid];
+    }
+
+    /// <summary>A new outline whose Story Problem has three empty beats.</summary>
+    private async Task<ProblemModel> CreateStoryProblem()
+    {
+        await _api.CreateEmptyOutline("Beat Tree", "Author", "0");
+        var story = AddTreeProblem("Story Problem", 3);
+        _api.CurrentModel.StoryElements.OfType<OverviewModel>().First().StoryProblem = story.Uuid;
+        return story;
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_SampleOutline_MatchesBeatTreeWindow()
+    {
+        // Arrange
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "StoryCADLib", "StoryCADLib.csproj")))
+            dir = dir.Parent;
+        Assert.IsNotNull(dir, "The StoryCAD repo was not found");
+        var open = await _api.OpenOutline(Path.Combine(dir.FullName, "StoryCADLib", "Assets", "Install", "samples",
+            "The Old Man and the Sea.stbx"));
+        Assert.IsTrue(open.IsSuccess, open.ErrorMessage);
+        Ioc.Default.GetRequiredService<AppState>().CurrentDocument = new StoryDocument(_api.CurrentModel);
+        var window = new BeatTreeViewModel();
+        window.Load(_api.CurrentModel);
+
+        // Act
+        var result = _api.GetBeatTree();
+
+        // Assert
+        Assert.IsTrue(result.IsSuccess, result.ErrorMessage);
+        var columns = result.Payload;
+        Assert.AreEqual(5, columns.Count);
+        CollectionAssert.AreEqual(window.Columns.Select(c => c.ProblemGuid).ToList(),
+            columns.Select(c => c.ProblemGuid).ToList());
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, columns.Select(c => c.Number).ToList());
+        CollectionAssert.AreEqual(new[] { 1, 2, 2, 2, 2 }, columns.Select(c => c.Level).ToList());
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var shown = window.Columns[i];
+            Assert.AreEqual(shown.ProblemName, columns[i].ProblemName);
+            Assert.AreEqual(shown.StructureModelTitle, columns[i].BeatSheetName);
+            CollectionAssert.AreEqual(shown.StructureBeats.Select(b => b.Title).ToList(),
+                columns[i].Beats.Select(b => b.Title).ToList());
+            CollectionAssert.AreEqual(shown.StructureBeats.Select(b => b.Guid).ToList(),
+                columns[i].Beats.Select(b => b.Element?.Guid ?? Guid.Empty).ToList());
+            CollectionAssert.AreEqual(shown.ElementsOnNoBeat.Select(e => e.Uuid).ToList(),
+                columns[i].ElementsOnNoBeat.Select(e => e.Guid).ToList());
+        }
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_ElementsOnNoBeat_AreListed()
+    {
+        // Arrange - a Scene and a Problem on no beat, and a Scene that is then in the trash
+        var story = await CreateStoryProblem();
+        var overviewGuid = _api.CurrentModel.ExplorerView.First().Uuid;
+        var scene = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "Waiting Scene").Payload;
+        var trashed = _api.AddElement(StoryItemType.Scene, overviewGuid.ToString(), "Trashed Scene").Payload;
+        var child = AddTreeProblem("Waiting Problem");
+        _api.AddElementToProblem(story.Uuid, scene);
+        _api.AddElementToProblem(story.Uuid, trashed);
+        _api.AddElementToProblem(story.Uuid, child.Uuid);
+        await _api.DeleteElement(trashed);
+        story.StructureElements.Add(trashed); // an old file can still name it
+
+        // Act
+        var columns = _api.GetBeatTree().Payload;
+
+        // Assert
+        CollectionAssert.AreEqual(new[]
+        {
+            new BeatTreeElement(scene, "Waiting Scene", "Scene"),
+            new BeatTreeElement(child.Uuid, "Waiting Problem", "Problem")
+        }, columns[0].ElementsOnNoBeat.ToList());
+        Assert.AreEqual(child.Uuid, columns[1].ProblemGuid);
+        Assert.AreEqual(string.Empty, columns[1].BeatSheetName);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_ApplyBeatSheetToColumn_NextReadShowsIt()
+    {
+        // Arrange
+        var story = await CreateStoryProblem();
+        var child = AddTreeProblem("Child");
+        _api.AssignElementToBeat(story.Uuid, 1, child.Uuid);
+        var first = _api.GetBeatTree().Payload;
+        Assert.AreEqual(new BeatTreeElement(child.Uuid, "Child", "Problem"), first[0].Beats[1].Element);
+        Assert.AreEqual(1, first[0].Beats[1].Index);
+
+        // Act
+        var apply = _api.ApplyBeatSheetToProblem(first[1].ProblemGuid, "Save The Cat");
+        var second = _api.GetBeatTree().Payload;
+
+        // Assert
+        Assert.IsTrue(apply.IsSuccess, apply.ErrorMessage);
+        Assert.AreEqual(first[1].ProblemGuid, second[1].ProblemGuid);
+        Assert.AreEqual("Save The Cat", second[1].BeatSheetName);
+        Assert.IsTrue(second[1].Beats.Count > 0);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_Loop_GivesEachProblemOnce()
+    {
+        var story = await CreateStoryProblem();
+        var a = AddTreeProblem("A", 1);
+        _api.AssignElementToBeat(story.Uuid, 0, a.Uuid);
+        a.StructureBeats[0].Guid = story.Uuid; // a loop, as an old file can hold it
+
+        var columns = _api.GetBeatTree().Payload;
+
+        CollectionAssert.AreEqual(new[] { story.Uuid, a.Uuid }, columns.Select(c => c.ProblemGuid).ToList());
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_NoStoryProblem_FailsWithMessage()
+    {
+        await _api.CreateEmptyOutline("Beat Tree", "Author", "0");
+
+        var result = _api.GetBeatTree();
+
+        Assert.IsFalse(result.IsSuccess);
+        Assert.AreEqual("This outline has no beat tree, because it has no Story Problem. " +
+                        "Set the Story Problem on the Story Overview.", result.ErrorMessage);
+    }
+
+    [TestMethod]
+    public void GetBeatTree_NoModel_Fails()
+    {
+        var result = _api.GetBeatTree();
+
+        Assert.IsFalse(result.IsSuccess);
+        Assert.AreEqual("No StoryModel available", result.ErrorMessage);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_MissingElementOnBeat_GivesNoElement()
+    {
+        var story = await CreateStoryProblem();
+        story.StructureBeats[0].Guid = Guid.NewGuid(); // names nothing in the outline
+
+        var beat = _api.GetBeatTree().Payload[0].Beats[0];
+
+        Assert.AreEqual(new BeatTreeBeat(0, "Beat 0", "Notes 0", null), beat);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_BeatWithNoText_GivesEmptyStrings()
+    {
+        var story = await CreateStoryProblem();
+        story.StructureBeats[0].Title = null; // a file can leave them out
+        story.StructureBeats[0].Description = null;
+
+        var beat = _api.GetBeatTree().Payload[0].Beats[0];
+
+        Assert.AreEqual(new BeatTreeBeat(0, string.Empty, string.Empty, null), beat);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_ElementWithNoName_GivesEmptyString()
+    {
+        var story = await CreateStoryProblem();
+        var child = AddTreeProblem("Child");
+        _api.AssignElementToBeat(story.Uuid, 0, child.Uuid);
+        child.Name = null; // a file can leave it out
+
+        var columns = _api.GetBeatTree().Payload;
+
+        Assert.AreEqual(string.Empty, columns[0].Beats[0].Element.Name);
+        Assert.AreEqual(string.Empty, columns[1].ProblemName);
+    }
+
+    [TestMethod]
+    public async Task GetBeatTree_ApplyBeatSheetToStoryProblem_KeepsGuidAndChildren()
+    {
+        // Arrange - a Problem on a beat, and one on no beat that is first in the list
+        var story = await CreateStoryProblem();
+        var waiting = AddTreeProblem("Waiting");
+        var onBeat = AddTreeProblem("On a beat");
+        _api.AddElementToProblem(story.Uuid, waiting.Uuid);
+        _api.AssignElementToBeat(story.Uuid, 0, onBeat.Uuid);
+        CollectionAssert.AreEqual(new[] { story.Uuid, onBeat.Uuid, waiting.Uuid },
+            _api.GetBeatTree().Payload.Select(c => c.ProblemGuid).ToList());
+
+        // Act - a new sheet takes the Problem off its beat, and the order of the columns changes
+        var apply = _api.ApplyBeatSheetToProblem(story.Uuid, "Save The Cat");
+        var columns = _api.GetBeatTree().Payload;
+
+        // Assert
+        Assert.IsTrue(apply.IsSuccess, apply.ErrorMessage);
+        Assert.AreEqual("Save The Cat", columns[0].BeatSheetName);
+        CollectionAssert.AreEqual(new[] { story.Uuid, waiting.Uuid, onBeat.Uuid },
+            columns.Select(c => c.ProblemGuid).ToList());
+        Assert.IsTrue(columns[0].Beats.All(b => b.Element == null));
+    }
+
+    #endregion
 }

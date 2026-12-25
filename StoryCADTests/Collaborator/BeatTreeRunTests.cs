@@ -297,6 +297,19 @@ public class BeatTreeRunTests
     }
 
     [TestMethod]
+    public async Task RunAsync_ProposedStubAndProblemOnNoBeat_StubIsVisitedFirst()
+    {
+        var fx = await BeatTreeFixture.CreateAsync();
+        fx.OnNoBeat(fx.Story, fx.AddProblem("Waiting"));
+        fx.Answers["The murder"] = _ => BeatTreeFixture.Sheet("Save The Cat",
+            new BeatInfo("Debate", "", ProblemName: "Rival", ProblemCategory: "Complication"));
+
+        await fx.RunAsync();
+
+        CollectionAssert.AreEqual(new[] { "The murder", "Rival", "Waiting" }, fx.VisitedNames());
+    }
+
+    [TestMethod]
     public async Task RunAsync_ExtraScene_RowForFirstProblemOnly()
     {
         var fx = await BeatTreeFixture.CreateAsync();

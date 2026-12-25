@@ -2113,6 +2113,67 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
     }
 
     /// <summary>
+    /// Gets the beat tree of the outline: the Story Problem and every Problem under it, with their beats
+    /// </summary>
+    [KernelFunction]
+    [Description("""
+                 Reads the whole beat tree in one call: the Story Problem and every Problem under it.
+                 Returns one column for each Problem, in the order of the Beat Tree window.
+                 Column 1 is the Story Problem. Each Problem appears once.
+                 Each column has its Number, Level, ProblemGuid, ProblemName, BeatSheetName,
+                 Beats (Index from 0, Title, Description, Element) and ElementsOnNoBeat.
+                 An element has its Guid, Name and Type (Scene or Problem). Element is null on an empty beat.
+                 To change a column, pass its ProblemGuid to ApplyBeatSheetToProblem, AssignElementToBeat
+                 or another beat call. Do not use Number to find a column again: a change to the beats
+                 can change the order. Read the tree again when you need the new order, or after beats are
+                 added, moved or deleted. Putting an element on a beat changes no GUID and no beat Index.
+                 Level is the depth at which the tree first reaches the Problem.
+                 In an old outline, a beat can still name an element that is in the trash. It is
+                 returned on the beat, and a Problem in the trash has no column.
+                 Fails when the outline has no Story Problem.
+                 """)]
+    public OperationResult<IReadOnlyList<BeatTreeColumn>> GetBeatTree()
+    {
+        try
+        {
+            if (CurrentModel == null)
+                return OperationResult<IReadOnlyList<BeatTreeColumn>>.Failure("No StoryModel available");
+
+            var nodes = BeatTreeOrder.Walk(CurrentModel);
+            if (nodes.Count == 0)
+                return OperationResult<IReadOnlyList<BeatTreeColumn>>.Failure(
+                    "This outline has no beat tree, because it has no Story Problem. " +
+                    "Set the Story Problem on the Story Overview.");
+
+            var elements = CurrentModel.StoryElements.StoryElementGuids;
+            BeatTreeElement ElementOf(Guid guid) => elements.TryGetValue(guid, out var element)
+                ? new BeatTreeElement(element.Uuid, element.Name ?? string.Empty, element.ElementType.ToString())
+                : null;
+
+            var columns = nodes.Select((node, i) => new BeatTreeColumn(
+                i + 1,
+                node.Level,
+                node.Problem.Uuid,
+                node.Problem.Name ?? string.Empty,
+                node.Problem.StructureTitle ?? string.Empty,
+                (node.Problem.StructureBeats ?? new())
+                    .Select((beat, index) => new BeatTreeBeat(
+                        index, beat.Title ?? string.Empty, beat.Description ?? string.Empty, ElementOf(beat.Guid)))
+                    .ToList(),
+                outlineService.GetElementsOnNoBeat(node.Problem)
+                    .Where(guid => elements.TryGetValue(guid, out var element) && !outlineService.IsInTrash(element))
+                    .Select(ElementOf)
+                    .ToList())).ToList();
+
+            return OperationResult<IReadOnlyList<BeatTreeColumn>>.Success(columns);
+        }
+        catch (Exception ex)
+        {
+            return OperationResult<IReadOnlyList<BeatTreeColumn>>.Failure($"Error in GetBeatTree: {ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// Moves the element of one beat to another beat of the same Problem
     /// </summary>
     [KernelFunction]
