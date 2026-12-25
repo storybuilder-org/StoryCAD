@@ -27,6 +27,7 @@ namespace StoryCAD.Views;
 public sealed partial class Shell : Page
 {
     public LogService Logger;
+    public CollaboratorFieldsViewModel CollaboratorFieldsVm { get; } = Ioc.Default.GetRequiredService<CollaboratorFieldsViewModel>();
     public PreferencesModel Preferences = Ioc.Default.GetRequiredService<PreferenceService>().Model;
     private CommandBarFlyout _contextFlyout;
     private TreeViewItem _rightTappedRow;
@@ -364,6 +365,27 @@ public sealed partial class Shell : Page
         {
             ((Page)SplitViewFrame.Content).Margin = new Thickness(0, 0, 0, 5);
         }
+
+        // Collaborator #267: the page left has saved its edits by now.
+        CollaboratorText.RemoveStale(AppState.CurrentDocument?.Model);
+        CollaboratorFieldsVm.Show(e.Parameter as StoryElement);
+    }
+
+    /// <summary>
+    ///     Collaborator #267: when the writer leaves a field, text they changed is no longer
+    ///     Collaborator's. Queued, so that the field's own binding runs first.
+    /// </summary>
+    private void SplitViewFrame_OnLostFocus(object sender, RoutedEventArgs e)
+    {
+        if (CollaboratorFieldsVm.Visibility == Visibility.Collapsed)
+            return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!SerializationLock.IsIdle)
+                return;
+            Ioc.Default.GetRequiredService<EditFlushService>().FlushCurrentEdits();
+            CollaboratorFieldsVm.Refresh();
+        });
     }
 
     /// <summary>

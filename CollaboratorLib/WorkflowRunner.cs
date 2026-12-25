@@ -1366,6 +1366,8 @@ namespace StoryCollaborator
                 using var doc = JsonDocument.Parse(jsonText);
                 var root = doc.RootElement;
                 ParseFieldStates(root, result);
+                result.Contradictions.AddRange(ParseContradictions(root,
+                    outputs.Count > 0 && elements.TryGetValue(outputs[0].ElementLabel, out var about) ? about.Uuid : Guid.Empty));
 
                 foreach (var output in outputs)
                 {
@@ -1484,6 +1486,51 @@ namespace StoryCollaborator
                     result.StatusMessages.Add($"Unknown field_states value for {prop.Name}: {raw}");
                 }
             }
+        }
+
+        /// <summary>
+        /// Collaborator #267: reads root <c>faults</c>. Each is a list of two sides, or an object whose
+        /// names vary from run to run; there the first two values that are not named "property" are the
+        /// sides. The Worker uses the same list to say that a step failed. That goes to the log.
+        /// </summary>
+        internal List<Contradiction> ParseContradictions(JsonElement root, Guid about)
+        {
+            var found = new List<Contradiction>();
+            if (!root.TryGetProperty("faults", out var faults) || faults.ValueKind != JsonValueKind.Array)
+                return found;
+
+            foreach (var fault in faults.EnumerateArray())
+            {
+                var sides = new List<ContradictionSide>();
+                if (fault.ValueKind == JsonValueKind.Array)
+                {
+                    sides.AddRange(fault.EnumerateArray().Take(2).Select(e => new ContradictionSide(null, TextsOf(e))));
+                    if (sides.Count > 0 && sides[0].Texts.Count == 1
+                        && System.Text.RegularExpressions.Regex.IsMatch(sides[0].Texts[0], @"^step \S+$"))
+                    {
+                        _auditLogger?.Log(StoryCADLib.Services.Logging.LogLevel.Warn,
+                            $"Workflow {workflowModel.Title}: {sides[0].Texts[0]} failed");
+                        continue;
+                    }
+                }
+                else if (fault.ValueKind == JsonValueKind.Object)
+                {
+                    var name = fault.TryGetProperty("property", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+                    foreach (var part in fault.EnumerateObject().Where(o => o.Name != "property").Take(2))
+                        sides.Add(new ContradictionSide(sides.Count == 0 ? name ?? part.Name : part.Name, TextsOf(part.Value)));
+                }
+
+                if (sides.Count == 2 && (sides[0].Texts.Count > 0 || sides[1].Texts.Count > 0))
+                    found.Add(new Contradiction(sides[0], sides[1], about));
+                else
+                    _auditLogger?.Log(StoryCADLib.Services.Logging.LogLevel.Info,
+                        $"Workflow {workflowModel.Title}: a reported contradiction could not be read");
+            }
+            return found;
+
+            static List<string> TextsOf(JsonElement value) => value.ValueKind == JsonValueKind.Array
+                ? value.EnumerateArray().Select(e => e.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList()
+                : string.IsNullOrWhiteSpace(value.ToString()) ? [] : [value.ToString()];
         }
 
         /// <summary>
@@ -2891,7 +2938,10 @@ namespace StoryCollaborator
                     }
                 }
 
-                return new VisitResult(beats, Text("StructureTitle"), Text("StructureDescription"), extras, cost, null);
+                return new VisitResult(beats, Text("StructureTitle"), Text("StructureDescription"), extras, cost, null)
+                {
+                    Contradictions = ParseContradictions(root, visit.Problem.Uuid)
+                };
             }
             catch (StoryCADLib.Services.Store.OutOfCreditsException)
             {
@@ -2932,6 +2982,7 @@ namespace StoryCollaborator
                 result.PendingUpdates.Add(pending);
             foreach (var kvp in outputResult.FieldStates)
                 result.FieldStates[kvp.Key] = kvp.Value;
+            result.Contradictions.AddRange(outputResult.Contradictions);
         }
 
         /// <summary>

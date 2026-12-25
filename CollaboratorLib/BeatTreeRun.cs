@@ -35,7 +35,11 @@ internal sealed record VisitResult(
     string? StructureDescription,
     List<ExtraScene> ExtraScenes,
     ProxyCostInfo? Cost,
-    string? Error);
+    string? Error)
+{
+    /// <summary>Collaborator #267: what the visit reported as not both true.</summary>
+    public IReadOnlyList<Contradiction> Contradictions { get; init; } = [];
+}
 
 /// <summary>
 /// Collaborator #327: Plot the Beat Tree. Runs Problem Beats on the Story Problem and on each
@@ -158,6 +162,7 @@ internal sealed class BeatTreeRun
                     costModel ??= answer.Cost.Model;
                 }
 
+                result.Contradictions.AddRange(answer.Contradictions);
                 if (answer.Error != null)
                 {
                     Status(result, $"{problem.Name}: {answer.Error}");

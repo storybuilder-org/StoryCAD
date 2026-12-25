@@ -146,6 +146,7 @@ public static class BootStrapper
         Services.AddSingleton<StoryCADLib.ViewModels.Store.BuyCreditsDialogViewModel>();
         Services.AddSingleton<OutlineViewModel>();
         Services.AddSingleton<ShellViewModel>();
+        Services.AddSingleton<CollaboratorFieldsViewModel>();
         Services.AddSingleton<PreferenceService>();
         Services.AddSingleton<OverviewViewModel>();
         Services.AddSingleton<CharacterViewModel>();

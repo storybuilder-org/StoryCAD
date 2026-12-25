@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
+using CommunityToolkit.Mvvm.Messaging;
 using StoryCADLib.Collaborator.Models;
 using StoryCADLib.Collaborator.ViewModels;
 using StoryCADLib.Models;
 using StoryCADLib.Services;
+using StoryCADLib.Services.Messages;
 using StoryCollaborator.Models;
 
 namespace StoryCollaborator.Services;
@@ -331,6 +333,7 @@ public static class WorkflowViewModelWiring
             var appState = Ioc.Default.GetService<AppState>();
             if (appState?.CurrentSaveable is IReloadable reloadable)
                 reloadable.ReloadFromModel();
+            WeakReferenceMessenger.Default.Send(new CollaboratorFieldsChangedMessage());
         }
         catch
         {

@@ -885,6 +885,18 @@ public class WorkflowSessionService
                 session.ChatPlaceholder = "No proposals to edit in chat";
                 Say(session, BuildSummaryMessage(0, 0, result.KeptProperties));
             }
+
+            // Collaborator #267: last, because the chat is cleared above for the new proposals.
+            if (result.Contradictions.Count > 0)
+            {
+                var names = session.Workflow.GetIO().Outputs.SelectMany(o => o.PropertiesToUpdate)
+                    .Where(p => p.JsonKey != null)
+                    .GroupBy(p => p.JsonKey!).ToDictionary(g => g.Key, g => g.First().Property);
+                var used = session.Elements.Values
+                    .Concat(session.Model.StoryElements.Where(e => result.Contradictions.Any(c => c.About == e.Uuid)));
+                if (new ContradictionReport(session.Model, used, result.PendingUpdates, names).Build(result.Contradictions) is { } report)
+                    Say(session, report);
+            }
         }
         else
         {

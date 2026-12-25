@@ -41,6 +41,11 @@ public class WorkflowResult
     public List<string> KeptProperties { get; } = new();
 
     /// <summary>
+    /// Collaborator #267: what the model reported as not both true (<c>faults</c> in its answer).
+    /// </summary>
+    public List<Contradiction> Contradictions { get; } = new();
+
+    /// <summary>
     /// Collaborator #216: per-key intent from root JSON <c>field_states</c>.
     /// Key is the output JSON key (<c>JsonKey ?? Property</c>). Absent key means compare live vs proposed.
     /// </summary>
