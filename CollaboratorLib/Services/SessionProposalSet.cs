@@ -82,6 +82,12 @@ public sealed class SessionProposalSet
             _entries[key] = e with { Status = ProposalSessionStatus.Accepted };
     }
 
+    public void MarkOpen(string key)
+    {
+        if (_entries.TryGetValue(key, out var e))
+            _entries[key] = e with { Status = ProposalSessionStatus.Open };
+    }
+
     public void MarkSkipped(string key)
     {
         if (_entries.TryGetValue(key, out var e))

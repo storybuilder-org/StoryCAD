@@ -908,6 +908,7 @@ public class WorkflowSessionService
         session.SetLastError(null);
         try
         {
+            ReopenStaged(session);
             var rejected = session.Proposals == null
                 ? string.Empty
                 : WorkflowRunner.FormatRejectedProposals(
@@ -916,7 +917,6 @@ public class WorkflowSessionService
                         .OrderBy(e => e.Update.Key, StringComparer.OrdinalIgnoreCase)
                         .Select(e => ToSessionPendingUpdateItem(e)));
             session.RejectedProposals = rejected;
-            session.Stage.ClearStage();
             Status(session, "Re-running workflow for a different result...");
             // ExtraArgs travels with the re-run: without it the interview
             // summary would run again with an empty transcript and propose
@@ -1060,8 +1060,6 @@ public class WorkflowSessionService
             {
                 Status(session, $"Applied {propertyKey}");
                 _logger?.LogInformation("AcceptProperty: Applied {Key}", propertyKey);
-                _auditLogger?.Log(StoryCADLib.Services.Logging.LogLevel.Info,
-                    $"Applied update: {propertyKey}");
                 session.Proposals?.MarkAccepted(propertyKey);
                 RemovePendingKeys(session, new[] { propertyKey });
                 RefreshProposalSnapshotInHistory(session);
@@ -1202,6 +1200,23 @@ public class WorkflowSessionService
     }
 
     /// <summary>
+    /// Collaborator #267: puts the held replacements back among the open proposals, so that Accept
+    /// All and Try Again do not lose them. A proposal the writer revised in the chat since then is
+    /// open already, and its newer text stays.
+    /// </summary>
+    internal static void ReopenStaged(WorkflowSession session)
+    {
+        foreach (var held in session.Stage.StagedProtect)
+        {
+            var pending = session.Result?.PendingUpdates;
+            if (pending != null && !pending.Any(u => string.Equals(u.Key, held.Key, StringComparison.OrdinalIgnoreCase)))
+                pending.Add(held);
+            session.Proposals?.MarkOpen(held.Key);
+        }
+        session.Stage.ClearStage();
+    }
+
+    /// <summary>
     /// Applies each open proposal. Protect proposals (text the writer wrote) are applied only
     /// when <paramref name="overwrite"/> is true; otherwise they stay open.
     /// </summary>
@@ -1213,8 +1228,8 @@ public class WorkflowSessionService
             if (result == null)
                 return Task.CompletedTask;
 
+            ReopenStaged(session);
             var (free, protect) = OverwriteAcceptanceSession.Partition(result.PendingUpdates);
-            session.Stage.ClearStage();
 
             var applyList = new List<PendingUpdate>(free);
             // Collaborator #327 part 7.5 item 8: in key order, a Problem's rows come before the
@@ -1354,8 +1369,17 @@ public class WorkflowSessionService
             {
                 var fingerprint = runner.ReadTouchFingerprint(u);
                 if (fingerprint != null)
+                {
                     session.TouchedFields[u.SessionTouchKey] = fingerprint;
+                    // Collaborator #267: the Premise is one property in two places.
+                    if (runner.OtherPremise(u.ElementUuid, u.Spec.Property) is { } other)
+                        session.TouchedFields[(u with { ElementUuid = other.Uuid }).SessionTouchKey] = fingerprint;
+                }
             }
+            // Collaborator #267: one line for each property, so that a reported problem can be traced.
+            if (runner.LastApplyChanged)
+                _auditLogger?.Log(StoryCADLib.Services.Logging.LogLevel.Info,
+                    $"Applied update: {LogName(u)}, from workflow: {session.Workflow.Title}");
         }
         if (!session.OrphanBindDone
             && session.Result != null
@@ -1375,6 +1399,11 @@ public class WorkflowSessionService
         runner.ChangedTreeProblems.Clear();
         return applied;
     }
+
+    /// <summary>The property of an update for the log, without the name of the element.</summary>
+    private static string LogName(PendingUpdate u) =>
+        $"{(u.TreeRule == null ? u.ElementLabel : "Problem")}.{u.Spec.Property}"
+        + (u.BeatRowIndex.HasValue ? $"[{u.BeatRowIndex.Value:D2}]" : string.Empty);
 
     private static void RemovePendingKeys(WorkflowSession session, IEnumerable<string> keys)
     {

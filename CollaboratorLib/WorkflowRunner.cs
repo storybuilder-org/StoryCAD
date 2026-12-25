@@ -801,7 +801,7 @@ namespace StoryCollaborator
                     continue;
                 }
 
-                var currentRaw = ReadCurrentScalarDisplay(update.ElementUuid, update.Spec.Property);
+                var currentRaw = ReadShownText(update);
                 var current = NormalizeCompareText(currentRaw);
                 var proposed = NormalizeCompareText(FormatDisplayValue(update));
 
@@ -1052,12 +1052,44 @@ namespace StoryCollaborator
         {
             switch (update.Spec.WriteVia)
             {
+                case WriteVia.Scalar when OtherPremise(update.ElementUuid, update.Spec.Property) != null:
+                    return CollaboratorText.Fingerprint(ReadShownText(update));
                 case WriteVia.Scalar:
                 case WriteVia.SimpleList:
                     return CollaboratorText.Fingerprint(ReadProperty(update.ElementUuid, update.Spec.Property));
                 default:
                     return null;
             }
+        }
+
+        /// <summary>
+        /// Collaborator #267: the Premise is one property in two places, the Overview and the Story
+        /// Problem. Gives the element that holds the other copy; null for every other property.
+        /// </summary>
+        internal StoryElement? OtherPremise(Guid elementUuid, string propertyName)
+        {
+            if (!string.Equals(propertyName, nameof(OverviewModel.Premise), StringComparison.Ordinal))
+                return null;
+            if (_storyApi.GetStoryElement(elementUuid).Payload is OverviewModel overview)
+                return overview.StoryProblem == Guid.Empty
+                    ? null
+                    : _storyApi.GetStoryElement(overview.StoryProblem).Payload as ProblemModel;
+            return _storyApi.GetElementsByType(StoryItemType.StoryOverview).Payload?
+                .OfType<OverviewModel>().FirstOrDefault(o => o.StoryProblem == elementUuid);
+        }
+
+        /// <summary>
+        /// The text the writer sees for a scalar. Both forms show the Story Problem's Premise, or the
+        /// Overview's when that is empty.
+        /// </summary>
+        private string ReadShownText(PendingUpdate update)
+        {
+            var own = ReadCurrentScalarDisplay(update.ElementUuid, update.Spec.Property);
+            if (OtherPremise(update.ElementUuid, update.Spec.Property) is not { } other)
+                return own;
+            var others = ReadCurrentScalarDisplay(other.Uuid, update.Spec.Property);
+            var (first, second) = other is ProblemModel ? (others, own) : (own, others);
+            return string.IsNullOrEmpty(first) ? second : first;
         }
 
         private object? ReadProperty(Guid elementUuid, string propertyName) =>
@@ -1512,12 +1544,16 @@ namespace StoryCollaborator
                     {
                         if (TryDropInvalidSceneBuilderGuid(update, result))
                             break;
+                        var other = OtherPremise(uuid, spec.Property);
                         var live = ReadCurrentScalarDisplay(uuid, spec.Property);
                         var proposed = FormatDisplayValue(update);
                         var liveN = NormalizeCompareText(live);
                         var proposedN = NormalizeCompareText(proposed);
                         if (string.IsNullOrEmpty(proposedN) ||
-                            string.Equals(liveN, proposedN, StringComparison.OrdinalIgnoreCase))
+                            (string.Equals(liveN, proposedN, StringComparison.OrdinalIgnoreCase)
+                             && (other == null || string.Equals(proposedN,
+                                 NormalizeCompareText(ReadCurrentScalarDisplay(other.Uuid, spec.Property)),
+                                 StringComparison.OrdinalIgnoreCase))))
                         {
                             result.StatusMessages.Add($"No-op (unchanged on apply): {update.Key}");
                             break;
@@ -1528,6 +1564,9 @@ namespace StoryCollaborator
                         if (applyResult.IsSuccess)
                         {
                             appliedCount++;
+                            if (other != null)
+                                WriteAndRecord(other.Uuid, spec.Property,
+                                    () => _storyApi.UpdateElementProperty(other.Uuid, spec.Property, update.Value ?? string.Empty));
                             // #201: WorldType Accept writes six axes from the host map (form auto-fill
                             // does not run on UpdateElementProperty).
                             if (string.Equals(spec.Property, "WorldType", StringComparison.Ordinal)

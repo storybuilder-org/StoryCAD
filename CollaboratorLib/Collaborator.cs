@@ -958,7 +958,7 @@ public class Collaborator : ICollaborator
     private Task<InputResolution> GatherWorkflowInputsAsync(
         WorkflowSession session,
         Microsoft.UI.Xaml.XamlRoot xamlRoot) =>
-        _service!.ResolveInputsAsync(session, null, null, prompt => PickElementAsync(prompt, xamlRoot));
+        WorkflowViewModelWiring.ResolveInputsAsync(_service!, session, prompt => PickElementAsync(prompt, xamlRoot));
 
     /// <summary>
     /// Shows the ElementPicker for one input. Null means the writer cancelled.
