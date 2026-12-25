@@ -3513,5 +3513,17 @@ public class StoryCADApiTests
         Assert.AreEqual(new BeatTreeBeat(0, "Beat 0", "Notes 0", null), beat);
     }
 
+    [TestMethod]
+    public async Task GetBeatTree_BeatWithNoText_GivesEmptyStrings()
+    {
+        var story = await CreateStoryProblem();
+        story.StructureBeats[0].Title = null; // a file can leave them out
+        story.StructureBeats[0].Description = null;
+
+        var beat = _api.GetBeatTree().Payload[0].Beats[0];
+
+        Assert.AreEqual(new BeatTreeBeat(0, string.Empty, string.Empty, null), beat);
+    }
+
     #endregion
 }

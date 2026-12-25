@@ -2153,7 +2153,8 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
                 node.Problem.Name,
                 node.Problem.StructureTitle ?? string.Empty,
                 (node.Problem.StructureBeats ?? new())
-                    .Select((beat, index) => new BeatTreeBeat(index, beat.Title, beat.Description, ElementOf(beat.Guid)))
+                    .Select((beat, index) => new BeatTreeBeat(
+                        index, beat.Title ?? string.Empty, beat.Description ?? string.Empty, ElementOf(beat.Guid)))
                     .ToList(),
                 outlineService.GetElementsOnNoBeat(node.Problem)
                     .Where(guid => elements.TryGetValue(guid, out var element) && !outlineService.IsInTrash(element))
