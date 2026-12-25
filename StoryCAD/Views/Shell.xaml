@@ -654,8 +654,7 @@
                               Visibility="{x:Bind CollaboratorFieldsVm.Visibility, Mode=OneWay}"
                               AutomationProperties.AutomationId="CollaboratorFieldsExpander">
                         <ScrollViewer MaxHeight="160">
-                            <ItemsControl ItemsSource="{x:Bind CollaboratorFieldsVm.Fields}"
-                                          AutomationProperties.AutomationId="CollaboratorFieldsList" />
+                            <ItemsControl ItemsSource="{x:Bind CollaboratorFieldsVm.Fields}" />
                         </ScrollViewer>
                     </Expander>
                     <!-- Navigation Frame -->
