@@ -1,3 +1,4 @@
+using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Locking;
 
 namespace StoryCADLib.Services;
@@ -26,6 +27,8 @@ public class EditFlushService
         try
         {
             _appState.CurrentSaveable?.SaveModel();
+            // Collaborator #267: text the writer changed is no longer Collaborator's.
+            CollaboratorText.RemoveStale(_appState.CurrentDocument?.Model);
         }
         catch (Exception ex)
         {

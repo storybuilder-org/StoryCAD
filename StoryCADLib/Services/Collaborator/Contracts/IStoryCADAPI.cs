@@ -68,6 +68,17 @@ public interface IStoryCADAPI
     OperationResult<object> UpdateElementProperty(Guid elementGuid, string propertyName, object newValue);
 
     /// <summary>
+    ///     Collaborator #267: records that Collaborator was the last to change a property, with the
+    ///     value it has now. The outline keeps a code computed from the text, the workflow and the date.
+    /// </summary>
+    /// <param name="elementGuid">The GUID of the element</param>
+    /// <param name="propertyName">Name of the property that Collaborator wrote</param>
+    /// <param name="workflow">Title of the workflow that wrote it</param>
+    /// <param name="items">For a property that holds items, the positions of the items it wrote; null for all</param>
+    OperationResult<bool> RecordCollaboratorValue(Guid elementGuid, string propertyName, string workflow,
+        IReadOnlyList<int> items = null);
+
+    /// <summary>
     ///     Gets a story element by its GUID
     /// </summary>
     /// <param name="guid">The GUID of the element</param>

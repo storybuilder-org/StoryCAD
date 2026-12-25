@@ -15,6 +15,7 @@ using StoryCADLib.DAL;
 using StoryCADLib.Models;
 using StoryCADLib.Models.StoryWorld;
 using StoryCADLib.Services.API;
+using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Collaborator.Contracts;
 using StoryCADLib.Services.Reports;
 using StoryCADLib.ViewModels;
@@ -548,6 +549,7 @@ namespace StoryCollaborator
             // StoryElementConverter writes Type discriminator using runtime type.
             var json = JsonSerializer.Serialize<StoryElement>(element, ElementSerializeOptions);
             var node = JsonNode.Parse(json)!.AsObject();
+            node.Remove(nameof(StoryElement.CollaboratorRecords));
             StripRtfOnTopLevelStrings(node);
             return node;
         }
@@ -1042,8 +1044,8 @@ namespace StoryCollaborator
 
         /// <summary>
         /// Collaborator #272: fingerprint of a property's current value, recorded when Collaborator
-        /// writes it and compared before a later run may classify it Refresh. Scalar: the same
-        /// normalized text Classify compares. SimpleList: the items joined with a newline.
+        /// writes it and compared before a later run may classify it Refresh. Collaborator #267: the
+        /// same code the outline keeps, so there is one way to tell that a text changed.
         /// Other write types return null; Classify does not use the touch map for them.
         /// </summary>
         internal string? ReadTouchFingerprint(PendingUpdate update)
@@ -1051,13 +1053,41 @@ namespace StoryCollaborator
             switch (update.Spec.WriteVia)
             {
                 case WriteVia.Scalar:
-                    return NormalizeCompareText(ReadCurrentScalarDisplay(update.ElementUuid, update.Spec.Property));
                 case WriteVia.SimpleList:
-                    var list = ReadCurrentStringList(update.ElementUuid, update.Spec.Property);
-                    return list == null ? string.Empty : string.Join("\n", list);
+                    return CollaboratorText.Fingerprint(ReadProperty(update.ElementUuid, update.Spec.Property));
                 default:
                     return null;
             }
+        }
+
+        private object? ReadProperty(Guid elementUuid, string propertyName) =>
+            CollaboratorText.Read(_storyApi.GetStoryElement(elementUuid).Payload, propertyName);
+
+        /// <summary>
+        /// Collaborator #267: true when the last <see cref="ApplyUpdates"/> changed the outline. The
+        /// count it returns goes up for most lists even when nothing was written.
+        /// </summary>
+        internal bool LastApplyChanged { get; private set; }
+
+        /// <summary>
+        /// Collaborator #267: runs a write to one property and records what it changed as
+        /// Collaborator's. For a property that holds items, only the items that were not there before.
+        /// </summary>
+        private void WriteAndRecord(Guid elementUuid, string property, Action write)
+        {
+            var before = CollaboratorText.Fingerprints(ReadProperty(elementUuid, property)).ToList();
+            write();
+            var value = ReadProperty(elementUuid, property);
+            var after = CollaboratorText.Fingerprints(value);
+
+            var countBefore = before.Count;
+            var written = Enumerable.Range(0, after.Count).Where(i => !before.Remove(after[i])).ToList();
+            if (written.Count == 0 && after.Count == countBefore)
+                return;
+            LastApplyChanged = true;
+            if (written.Count > 0)
+                _storyApi.RecordCollaboratorValue(elementUuid, property, workflowModel.Title,
+                    CollaboratorText.HoldsItems(value) ? written : null);
         }
 
         /// <summary>
@@ -1126,28 +1156,8 @@ namespace StoryCollaborator
         /// </summary>
         internal static string NormalizeCompareText(string? text)
         {
-            if (string.IsNullOrWhiteSpace(text))
-                return string.Empty;
-
-            var s = text.Trim();
-            if (s.StartsWith(@"{\rtf", StringComparison.Ordinal))
-                s = new RichTextStripper().StripRichTextFormat(s) ?? string.Empty;
-
-            s = s
-                .Replace('\u2018', '\'')
-                .Replace('\u2019', '\'')
-                .Replace('\u201C', '"')
-                .Replace('\u201D', '"')
-                .Replace('\u2013', '-')
-                .Replace('\u2014', '-')
-                .Replace('\u00A0', ' ');
-
-            s = WhitespaceRuns.Replace(s, " ");
-            return s.Trim();
+            return CollaboratorText.Normalize(text);
         }
-
-        private static readonly System.Text.RegularExpressions.Regex WhitespaceRuns =
-            new(@"\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         // Instance since #217: the BeatSheet arm plans the merge against the live structure.
         internal string FormatDisplayValue(PendingUpdate update)
@@ -1452,7 +1462,9 @@ namespace StoryCollaborator
             int n = 0;
             void Write(string property, string value)
             {
-                var r = _storyApi.UpdateElementProperty(storyWorldUuid, property, value);
+                OperationResult<object> r = null!;
+                WriteAndRecord(storyWorldUuid, property,
+                    () => r = _storyApi.UpdateElementProperty(storyWorldUuid, property, value));
                 if (r.IsSuccess)
                 {
                     n++;
@@ -1479,6 +1491,7 @@ namespace StoryCollaborator
         internal int ApplyUpdates(WorkflowResult result, Dictionary<string, StoryElement> gatheredElements)
         {
             int appliedCount = 0;
+            LastApplyChanged = false;
 
             foreach (var update in result.PendingUpdates)
             {
@@ -1509,7 +1522,9 @@ namespace StoryCollaborator
                             result.StatusMessages.Add($"No-op (unchanged on apply): {update.Key}");
                             break;
                         }
-                        var applyResult = _storyApi.UpdateElementProperty(uuid, spec.Property, update.Value ?? string.Empty);
+                        OperationResult<object> applyResult = null!;
+                        WriteAndRecord(uuid, spec.Property,
+                            () => applyResult = _storyApi.UpdateElementProperty(uuid, spec.Property, update.Value ?? string.Empty));
                         if (applyResult.IsSuccess)
                         {
                             appliedCount++;
@@ -1534,18 +1549,15 @@ namespace StoryCollaborator
                             _logger?.LogWarning($"{update.ElementLabel}.{spec.Property}: expected List<string> for SimpleList");
                             break;
                         }
-                        // Clear existing entries by repeatedly removing at index 0
-                        var existing = _storyApi.GetStoryElement(uuid);
-                        if (existing.IsSuccess && existing.Payload != null)
+                        WriteAndRecord(uuid, spec.Property, () =>
                         {
-                            var prop = existing.Payload.GetType().GetProperty(spec.Property);
-                            var currentList = prop?.GetValue(existing.Payload) as System.Collections.IList;
-                            int count = currentList?.Count ?? 0;
+                            // Clear existing entries by repeatedly removing at index 0
+                            int count = ReadCurrentCollectionCount(uuid, spec.Property);
                             for (int i = 0; i < count; i++)
                                 _storyApi.RemoveCollectionEntry(uuid, spec.Property, 0);
-                        }
-                        foreach (var entry in entries)
-                            _storyApi.AddCollectionEntry(uuid, spec.Property, entry);
+                            foreach (var entry in entries)
+                                _storyApi.AddCollectionEntry(uuid, spec.Property, entry);
+                        });
                         appliedCount++;
                         break;
                     }
@@ -1574,7 +1586,7 @@ namespace StoryCollaborator
                         foreach (var charGuid in charGuids)
                         {
                             if (validChars.Contains(charGuid))
-                                _storyApi.AddCastMember(uuid, charGuid);
+                                WriteAndRecord(uuid, spec.Property, () => _storyApi.AddCastMember(uuid, charGuid));
                             else
                                 result.StatusMessages.Add(
                                     $"CastMembers: GUID {charGuid} not in character candidate set; skipped");
@@ -1611,23 +1623,20 @@ namespace StoryCollaborator
                         // fields from prior rows with the same Name so Name-only LLM rows
                         // do not wipe Values (Cultures Accept smoke).
                         var priorEntries = SnapshotTypedListEntries(uuid, spec.Property);
-                        var existing = _storyApi.GetStoryElement(uuid);
-                        if (existing.IsSuccess && existing.Payload != null)
+                        WriteAndRecord(uuid, spec.Property, () =>
                         {
-                            var prop = existing.Payload.GetType().GetProperty(spec.Property);
-                            var currentList = prop?.GetValue(existing.Payload) as System.Collections.IList;
-                            int count = currentList?.Count ?? 0;
+                            int count = ReadCurrentCollectionCount(uuid, spec.Property);
                             for (int i = 0; i < count; i++)
                                 _storyApi.RemoveCollectionEntry(uuid, spec.Property, 0);
-                        }
-                        foreach (var entry in typedEntries)
-                        {
-                            var toAdd = MergeTypedListJsonWithPrior(entry, priorEntries, spec.ListEntryType);
-                            var addResult = _storyApi.AddCollectionEntry(uuid, spec.Property, toAdd);
-                            if (!addResult.IsSuccess)
-                                result.StatusMessages.Add(
-                                    $"{spec.Property}: entry rejected: {addResult.ErrorMessage}");
-                        }
+                            foreach (var entry in typedEntries)
+                            {
+                                var toAdd = MergeTypedListJsonWithPrior(entry, priorEntries, spec.ListEntryType);
+                                var addResult = _storyApi.AddCollectionEntry(uuid, spec.Property, toAdd);
+                                if (!addResult.IsSuccess)
+                                    result.StatusMessages.Add(
+                                        $"{spec.Property}: entry rejected: {addResult.ErrorMessage}");
+                            }
+                        });
                         appliedCount++;
                         break;
                     }
@@ -1665,7 +1674,8 @@ namespace StoryCollaborator
                     continue;
                 if (scene.CastMembers != null && scene.CastMembers.Contains(seat))
                     continue;
-                var add = _storyApi.AddCastMember(sceneUuid, seat);
+                OperationResult<bool> add = null!;
+                WriteAndRecord(sceneUuid, "CastMembers", () => add = _storyApi.AddCastMember(sceneUuid, seat));
                 if (add.IsSuccess)
                     n++;
                 else
@@ -1700,9 +1710,10 @@ namespace StoryCollaborator
                 return;
             }
 
-            var added = _storyApi.AddRelationship(
+            OperationResult<bool> added = null!;
+            WriteAndRecord(characterUuid, "RelationshipList", () => added = _storyApi.AddRelationship(
                 characterUuid, rel.RecipientGuid, rel.RelationType, false,
-                rel.Trait, rel.Attitude, rel.Notes);
+                rel.Trait, rel.Attitude, rel.Notes));
             if (!added.IsSuccess)
             {
                 result.StatusMessages.Add(
@@ -1713,8 +1724,9 @@ namespace StoryCollaborator
             if (!string.IsNullOrWhiteSpace(rel.InverseRelationType) &&
                 !partner.RelationshipList.Any(r => r.PartnerUuid == character.Uuid))
             {
-                var inverse = _storyApi.AddRelationship(
-                    rel.RecipientGuid, characterUuid, rel.InverseRelationType, false);
+                OperationResult<bool> inverse = null!;
+                WriteAndRecord(rel.RecipientGuid, "RelationshipList", () => inverse = _storyApi.AddRelationship(
+                    rel.RecipientGuid, characterUuid, rel.InverseRelationType, false));
                 if (!inverse.IsSuccess)
                     result.StatusMessages.Add(
                         $"Relationships: inverse type on {partner.Name} not written: {inverse.ErrorMessage}");
@@ -1907,7 +1919,9 @@ namespace StoryCollaborator
             if (emptyIndex < 0)
                 return WriteOrphanProposeNotes(scene, result, "no empty beat", displayName);
 
-            var assign = _storyApi.AssignElementToBeat(match.Uuid, emptyIndex, scene.Uuid);
+            OperationResult<bool> assign = null!;
+            WriteAndRecord(match.Uuid, "StructureBeats",
+                () => assign = _storyApi.AssignElementToBeat(match.Uuid, emptyIndex, scene.Uuid));
             if (!assign.IsSuccess)
                 return WriteOrphanProposeNotes(scene, result,
                     assign.ErrorMessage ?? "AssignElementToBeat failed", displayName);
@@ -1929,7 +1943,8 @@ namespace StoryCollaborator
                 : $"Proposed owner: {displayName} ({reason}).";
             if (string.IsNullOrEmpty(live))
             {
-                var write = _storyApi.UpdateElementProperty(scene.Uuid, "Notes", line);
+                OperationResult<object> write = null!;
+                WriteAndRecord(scene.Uuid, "Notes", () => write = _storyApi.UpdateElementProperty(scene.Uuid, "Notes", line));
                 var msg = write.IsSuccess
                     ? $"Scene Builder: could not bind ({reason}); wrote propose line to Notes."
                     : $"Scene Builder: could not bind ({reason}); Notes write failed.";
@@ -2548,8 +2563,11 @@ namespace StoryCollaborator
                 ?? new List<(string BeatTitle, string BeatDescription, Guid? LinkedElement)>();
             var plan = PlanBeatSheetMerge(problemUuid, proposed);
 
-            foreach (var row in plan)
-                ExecuteBeatRow(problemUuid, row, proposed[row.Index], existingBeats, result);
+            WriteAndRecord(problemUuid, "StructureBeats", () =>
+            {
+                foreach (var row in plan)
+                    ExecuteBeatRow(problemUuid, row, proposed[row.Index], existingBeats, result);
+            });
         }
 
         /// <summary>
@@ -2651,6 +2669,15 @@ namespace StoryCollaborator
         internal bool ApplyBeatRow(Guid problemUuid, BeatRowValue row, WorkflowResult result,
             bool? allowSceneStub, bool? allowProblemStub)
         {
+            var applied = false;
+            WriteAndRecord(problemUuid, "StructureBeats",
+                () => applied = WriteBeatRow(problemUuid, row, result, allowSceneStub, allowProblemStub));
+            return applied;
+        }
+
+        private bool WriteBeatRow(Guid problemUuid, BeatRowValue row, WorkflowResult result,
+            bool? allowSceneStub, bool? allowProblemStub)
+        {
             // Copy first: row.Sheet is the shared proposal list. A chat rename patched row.Row
             // only, so this row's own slot must carry the patched BeatInfo.
             var sheet = row.Sheet.ToList();
@@ -2745,11 +2772,14 @@ namespace StoryCollaborator
                     if (!add.IsSuccess)
                         result.StatusMessages.Add($"{update.Key}: not applied; {add.ErrorMessage}");
                     applied = add.IsSuccess;
+                    LastApplyChanged |= applied;
                     break;
                 }
                 default:
                 {
-                    var write = _storyApi.UpdateElementProperty(problemGuid, update.Spec.Property, update.Value ?? string.Empty);
+                    OperationResult<object> write = null!;
+                    WriteAndRecord(problemGuid, update.Spec.Property,
+                        () => write = _storyApi.UpdateElementProperty(problemGuid, update.Spec.Property, update.Value ?? string.Empty));
                     if (!write.IsSuccess)
                         result.StatusMessages.Add($"{update.Key}: not applied; {write.ErrorMessage}");
                     applied = write.IsSuccess;
@@ -2976,6 +3006,7 @@ namespace StoryCollaborator
                 }
             }
 
+            RecordStub(newGuid, "Name", "Description", "Notes", "SceneType", "CastMembers");
             var assigned = AssignBeat(problemUuid, beatIndex, newGuid, result);
             result.StatusMessages.Add($"Beat {beatIndex}: created Scene '{name}' ({newGuid})");
             return assigned;
@@ -3020,9 +3051,21 @@ namespace StoryCollaborator
                     _storyApi.UpdateElementProperty(newGuid, "Antagonist", parent.Antagonist);
             }
 
+            RecordStub(newGuid, "Name", "Description", "ProblemCategory", "Protagonist", "Antagonist");
             var assigned = AssignBeat(problemUuid, beatIndex, newGuid, result);
             result.StatusMessages.Add($"Beat {beatIndex}: created Problem '{name}' ({newGuid})");
             return assigned;
+        }
+
+        /// <summary>Collaborator #267: records the filled properties of an element Collaborator just made.</summary>
+        private void RecordStub(Guid stub, params string[] properties)
+        {
+            var empty = CollaboratorText.Fingerprint(null);
+            foreach (var property in properties)
+            {
+                if (CollaboratorText.Fingerprint(ReadProperty(stub, property)) != empty)
+                    _storyApi.RecordCollaboratorValue(stub, property, workflowModel.Title);
+            }
         }
 
         private bool AssignBeat(Guid problemUuid, int beatIndex, Guid element, WorkflowResult result)

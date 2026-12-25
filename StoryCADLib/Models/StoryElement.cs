@@ -79,6 +79,15 @@ public class StoryElement : ObservableObject
         set => _isSelected = value;
     }
 
+    /// <summary>
+    ///     Collaborator #267: what Collaborator was the last to change, by property name. Null when
+    ///     there is nothing. Read and change it through CollaboratorText, which never changes a
+    ///     dictionary in use.
+    /// </summary>
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<CollaboratorRecord>> CollaboratorRecords { get; set; }
+
     #endregion
 
     #region Public Methods
