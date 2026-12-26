@@ -2156,6 +2156,22 @@ public class OutlineServiceTests
     }
 
     [TestMethod]
+    public async Task ConvertProblemToScene_WithDescription_KeepsDescription()
+    {
+        // Arrange
+        var model = await _outlineService.CreateModel("Test Story", "Test Author", 0);
+        var overview = model.StoryElements.First(e => e.ElementType == StoryItemType.StoryOverview);
+        var problem = (ProblemModel)_outlineService.AddStoryElement(model, StoryItemType.Problem, overview.Node);
+        problem.Description = "Will the hero save the world?";
+
+        // Act
+        var scene = _outlineService.ConvertProblemToScene(model, problem);
+
+        // Assert
+        Assert.AreEqual("Will the hero save the world?", scene.Description);
+    }
+
+    [TestMethod]
     public async Task ConvertProblemToScene_WithChildren_MovesChildren()
     {
         // Arrange
@@ -2275,6 +2291,22 @@ public class OutlineServiceTests
         Assert.IsFalse(model.StoryElements.Any(e => e.ElementType == StoryItemType.Scene && e.Uuid == originalUuid),
             "Scene should be removed");
         Assert.IsTrue(model.StoryElements.Contains(problem), "Problem should be in story elements");
+    }
+
+    [TestMethod]
+    public async Task ConvertSceneToProblem_WithDescription_KeepsDescription()
+    {
+        // Arrange
+        var model = await _outlineService.CreateModel("Test Story", "Test Author", 0);
+        var overview = model.StoryElements.First(e => e.ElementType == StoryItemType.StoryOverview);
+        var scene = (SceneModel)_outlineService.AddStoryElement(model, StoryItemType.Scene, overview.Node);
+        scene.Description = "The hero storms the castle.";
+
+        // Act
+        var problem = _outlineService.ConvertSceneToProblem(model, scene);
+
+        // Assert
+        Assert.AreEqual("The hero storms the castle.", problem.Description);
     }
 
     [TestMethod]
