@@ -1145,4 +1145,68 @@ public class OutlineViewModelTests
     }
 
     #endregion
+
+    #region Convert Tests
+
+    [TestMethod]
+    public async Task ConvertProblemToScene_WithUnsavedDescription_KeepsDescription()
+    {
+        // Arrange
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var model = await outlineService.CreateModel("TestConvertProblem", "StoryBuilder", 0);
+        appState.CurrentDocument = new StoryDocument(model, Path.Combine(App.ResultsDir, "TestConvertProblem.stbx"));
+        var problem = outlineService.AddStoryElement(model, StoryItemType.Problem, model.StoryElements[0].Node);
+        var page = Ioc.Default.GetRequiredService<ProblemViewModel>();
+        page.Activate(problem);
+        appState.CurrentSaveable = page;
+        appState.CurrentNode = problem.Node;
+        appState.RightTappedNode = null;
+        page.Description = "Will the hero save the world?"; // typed on the open page, not in the model yet
+
+        try
+        {
+            // Act
+            outlineVM.ConvertProblemToScene();
+
+            // Assert
+            var scene = model.StoryElements.OfType<SceneModel>().Single(e => e.Uuid == problem.Uuid);
+            Assert.AreEqual("Will the hero save the world?", scene.Description);
+        }
+        finally
+        {
+            appState.CurrentSaveable = null;
+        }
+    }
+
+    [TestMethod]
+    public async Task ConvertSceneToProblem_WithUnsavedDescription_KeepsDescription()
+    {
+        // Arrange
+        var appState = Ioc.Default.GetRequiredService<AppState>();
+        var model = await outlineService.CreateModel("TestConvertScene", "StoryBuilder", 0);
+        appState.CurrentDocument = new StoryDocument(model, Path.Combine(App.ResultsDir, "TestConvertScene.stbx"));
+        var scene = outlineService.AddStoryElement(model, StoryItemType.Scene, model.StoryElements[0].Node);
+        var page = Ioc.Default.GetRequiredService<SceneViewModel>();
+        page.Activate(scene);
+        appState.CurrentSaveable = page;
+        appState.CurrentNode = scene.Node;
+        appState.RightTappedNode = null;
+        page.Description = "The hero storms the castle."; // typed on the open page, not in the model yet
+
+        try
+        {
+            // Act
+            outlineVM.ConvertSceneToProblem();
+
+            // Assert
+            var problem = model.StoryElements.OfType<ProblemModel>().Single(e => e.Uuid == scene.Uuid);
+            Assert.AreEqual("The hero storms the castle.", problem.Description);
+        }
+        finally
+        {
+            appState.CurrentSaveable = null;
+        }
+    }
+
+    #endregion
 }
