@@ -7,6 +7,7 @@ using StoryCADLib.Controls;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services;
 using StoryCADLib.Services.Backend;
+using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Messages;
 using StoryCADLib.Services.Navigation;
 using StoryCADLib.Services.Outline;
@@ -491,6 +492,7 @@ public class ProblemViewModel : ObservableRecipient, INavigable, ISaveable, IRel
             if (_syncPremise)
             {
                 _overviewModel.Premise = Premise;
+                CollaboratorText.MatchPremiseRecords(_overviewModel, Model);
             }
 
             Model.Notes = Notes;

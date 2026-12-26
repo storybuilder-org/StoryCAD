@@ -644,10 +644,22 @@
             <SplitView.Content>
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
+                    <!-- Collaborator #267: what Collaborator was the last to change on this form -->
+                    <Expander Grid.Row="0" Margin="10,10,10,0"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              Header="{x:Bind CollaboratorFieldsVm.Header, Mode=OneWay}"
+                              Visibility="{x:Bind CollaboratorFieldsVm.Visibility, Mode=OneWay}"
+                              AutomationProperties.AutomationId="CollaboratorFieldsExpander">
+                        <ScrollViewer MaxHeight="160">
+                            <ItemsControl ItemsSource="{x:Bind CollaboratorFieldsVm.Fields}" />
+                        </ScrollViewer>
+                    </Expander>
                     <!-- Navigation Frame -->
-                    <Frame x:Name="SplitViewFrame" Navigated="SplitViewFrame_OnNavigated" Margin="10"/>
+                    <Frame x:Name="SplitViewFrame" Grid.Row="1" Navigated="SplitViewFrame_OnNavigated"
+                           LostFocus="SplitViewFrame_OnLostFocus" Margin="10"/>
                 </Grid>
             </SplitView.Content>
         </SplitView>

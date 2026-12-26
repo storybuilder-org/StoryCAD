@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.SemanticKernel;
 using StoryCADLib.Models.Tools;
+using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Collaborator.Contracts;
 using StoryCADLib.Services.Outline;
 using StoryCADLib.ViewModels;
@@ -806,6 +807,27 @@ public class StoryCADApi(OutlineService outlineService, ListData listData, Contr
             return OperationResult<bool>.Failure("Index out of range.");
 
         list[index] = converted;
+        CurrentModel.Changed = true;
+        return OperationResult<bool>.Success(true);
+    }
+
+    public OperationResult<bool> RecordCollaboratorValue(Guid elementGuid, string propertyName, string workflow,
+        IReadOnlyList<int> items = null)
+    {
+        if (CurrentModel == null)
+            return OperationResult<bool>.Failure("No StoryModel available. Create a model first.");
+
+        var element = CurrentModel.StoryElements.FirstOrDefault(e => e.Uuid == elementGuid);
+        if (element == null)
+            return OperationResult<bool>.Failure("StoryElement not found.");
+        if (element.GetType().GetProperty(propertyName ?? string.Empty) == null)
+            return OperationResult<bool>.Failure($"Property '{propertyName}' not found on type {element.GetType().Name}.");
+
+        var count = CollaboratorText.Fingerprints(CollaboratorText.Read(element, propertyName)).Count;
+        if (items?.Any(i => i < 0 || i >= count) == true)
+            return OperationResult<bool>.Failure("Index out of range.");
+
+        CollaboratorText.Record(element, propertyName, workflow, items);
         CurrentModel.Changed = true;
         return OperationResult<bool>.Success(true);
     }

@@ -36,7 +36,7 @@ The New, Refresh, and Update rows are the free ones, and the Has your text rows 
 
 ## Accept All
 
-The **Accept All** button sits at the foot of the list. It updates every New, Refresh, and Update row. If any Has your text rows are waiting, it first asks whether to replace them: **Replace** writes those too, and **Cancel** leaves your text alone. Use it when you start from empty fields and want the first pass written quickly. Afterwards, open the same element in StoryCAD and skim the form; the text is already there.
+The **Accept All** button sits at the foot of the list. It updates every New, Refresh, and Update row. If any Has your text rows are waiting, it first asks whether to replace them: **Replace** writes those too, and **Cancel** leaves your text alone. The question includes any Has your text rows that you accepted earlier with their own check mark and that Collaborator still holds. Use it when you start from empty fields and want the first pass written quickly. Afterwards, open the same element in StoryCAD and skim the form; the text is already there.
 
 ## Review Each
 
@@ -49,6 +49,18 @@ Accept Free Remaining is not the same as accepting every empty field. It also ap
 ## Try Again
 
 Try Again on the top bar discards the waiting set and runs the same workflow again; [Running a Workflow](Running_a_Workflow.html) describes it. Use it instead of accepting a weak pass and editing afterward.
+
+## When two properties contradict each other
+
+A workflow reads several properties at once, and it sometimes finds two that cannot both be true, such as an Age of 62 on a character whose Character Sketch says she is 45. Collaborator changes neither one. When the run ends, the chat column shows both, in Collaborator's own words, and asks you to check them. Where it can find the property, it names it and tells you whether Collaborator was the last to change it, which often settles which of the two to trust. For any other text it says that Collaborator has no record of changing it.
+
+The message is a hint and not a verdict. Collaborator can be wrong about a contradiction, and because each workflow reads only part of the outline, it does not find every one. To resolve one, open the element in StoryCAD and correct whichever property is wrong. You can also leave both as they are.
+
+## Seeing what Collaborator changed
+
+After you accept a suggestion, StoryCAD remembers that Collaborator was the last to change that text. When you open an element that has such text, a line above its form tells you how many things Collaborator was the last to change there. Click the line to see their names, each with the workflow that wrote it and the date you accepted it. This is a good place to start when you come back to an outline after some weeks and want to check facts that you did not choose yourself.
+
+When you change the text in a field and move to another field, it becomes yours and leaves the list. Each relationship, trait, cast member, scene purpose, beat, culture, and physical world counts by itself, so if you wrote two relationships and Collaborator added a third, the list names only the third. Suggestions that you accepted before StoryCAD 4.4 are not in the list, because StoryCAD did not keep a record of them.
 
 ## Nothing is permanent until you accept it.
 

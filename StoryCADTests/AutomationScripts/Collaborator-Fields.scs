@@ -1,0 +1,37 @@
+# The line above a form that names what Collaborator was the last to change (Collaborator #267).
+# There is no manual plan: each step says what it checks. Run with:
+#   StoryCADAutomation run StoryCADTests/AutomationScripts/Collaborator-Fields.scs --assets StoryCADTests/TestInputs/CollaboratorFields --window 1036x744
+# The outline has a record for the Age and the Sex of Santiago. No Collaborator sign-in is needed.
+# Manual page: docs/StoryCAD Collaborator/Reviewing_Suggestions.md
+script "Collaborator Fields"
+
+step "Open the outline: the line is hidden where Collaborator changed nothing"
+launch
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CollaboratorFields.stbx"
+open-node tree "The Old Man and the Sea/Characters/Manolin"
+expect-no CollaboratorFieldsExpander
+
+step "The line is above the form of a character that Collaborator changed"
+open-node tree "The Old Man and the Sea/Characters/Santiago"
+expect CollaboratorFieldsExpander exists
+click CollaboratorFieldsExpander
+screenshot "Collaborator-Fields-Line.png"
+
+step "One field changed: the line stays for the other"
+tab PhysicalTab
+set AgeTextBox "Very old"
+click SexTextBox
+expect CollaboratorFieldsExpander exists
+
+step "Both changed: the line is hidden, and stays hidden after a save and a reopen"
+set SexTextBox "Male"
+click AgeTextBox
+expect-no CollaboratorFieldsExpander
+press "Primary+S"
+close
+launch
+click OpenFromFileNavItem
+open-file-dialog "{scratch}/outlines/CollaboratorFields.stbx"
+open-node tree "The Old Man and the Sea/Characters/Santiago"
+expect-no CollaboratorFieldsExpander

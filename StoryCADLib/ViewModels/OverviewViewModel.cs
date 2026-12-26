@@ -3,6 +3,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
 using StoryCADLib.Services;
+using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Messages;
 using StoryCADLib.Services.Navigation;
 using StoryCADLib.Services.Outline;
@@ -453,6 +454,7 @@ public class OverviewViewModel : ObservableRecipient, INavigable, ISaveable, IRe
                         if (StoryElement.GetByGuid(StoryProblem, _storyModel) is ProblemModel sync_problem)
                         {
                             sync_problem.Premise = Premise;
+                            CollaboratorText.MatchPremiseRecords(Model, sync_problem);
                         }
                         else
                         {

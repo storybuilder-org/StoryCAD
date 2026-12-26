@@ -475,6 +475,7 @@ public class CollaboratorService
             {
                 _logService.Log(LogLevel.Info, "Reloading current ViewModel from Model after Collaborator close");
                 reloadable.ReloadFromModel();
+                WeakReferenceMessenger.Default.Send(new CollaboratorFieldsChangedMessage());
             }
             else
             {

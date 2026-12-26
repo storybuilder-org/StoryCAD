@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
+using CommunityToolkit.Mvvm.Messaging;
 using StoryCADLib.Collaborator.Models;
 using StoryCADLib.Collaborator.ViewModels;
 using StoryCADLib.Models;
 using StoryCADLib.Services;
+using StoryCADLib.Services.Messages;
 using StoryCollaborator.Models;
 
 namespace StoryCollaborator.Services;
@@ -92,7 +94,9 @@ public static class WorkflowViewModelWiring
 
         viewModel.OnAcceptAll = () => Guard(viewModel, session, "Error applying updates", async () =>
         {
-            // Free rows apply without a question. Rows with text the writer wrote need a yes.
+            // Free rows apply without a question. Rows with text the writer wrote need a yes,
+            // the ones the writer accepted before and Collaborator still holds included.
+            WorkflowSessionService.ReopenStaged(session);
             var protect = OverwriteAcceptanceSession.Partition(
                 session.Result?.PendingUpdates ?? new List<PendingUpdate>()).Protect;
             var overwrite = protect.Count > 0 && await confirmOverwrite(protect);
@@ -153,6 +157,27 @@ public static class WorkflowViewModelWiring
                 viewModel.TryAgainCommand.Execute(null);
         };
         SyncShellPending(viewModel, shell);
+    }
+
+    /// <summary>
+    /// Collaborator #267: gathers the inputs, asking <paramref name="pick"/> for those that are
+    /// missing. A pick is written to the outline, so the open form loads again before the next
+    /// question and at the end; else it saves its old value over the pick.
+    /// </summary>
+    internal static async Task<InputResolution> ResolveInputsAsync(
+        WorkflowSessionService service, WorkflowSession session, Func<InputPrompt, Task<Guid?>> pick)
+    {
+        var picked = false;
+        var resolution = await service.ResolveInputsAsync(session, null, null, prompt =>
+        {
+            if (picked)
+                ReloadHostViewModelFromModel();
+            picked = true;
+            return pick(prompt);
+        });
+        if (picked)
+            ReloadHostViewModelFromModel();
+        return resolution;
     }
 
     /// <summary>
@@ -308,6 +333,7 @@ public static class WorkflowViewModelWiring
             var appState = Ioc.Default.GetService<AppState>();
             if (appState?.CurrentSaveable is IReloadable reloadable)
                 reloadable.ReloadFromModel();
+            WeakReferenceMessenger.Default.Send(new CollaboratorFieldsChangedMessage());
         }
         catch
         {

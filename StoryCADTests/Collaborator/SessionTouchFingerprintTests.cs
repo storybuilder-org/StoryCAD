@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using StoryCADLib.Models;
 using StoryCADLib.Models.Tools;
 using StoryCADLib.Services.API;
+using StoryCADLib.Services.Collaborator;
 using StoryCADLib.Services.Outline;
 using StoryCADLib.ViewModels;
 using StoryCADLib.ViewModels.Tools;
@@ -231,7 +232,7 @@ public class SessionTouchFingerprintTests
         AcceptAndTouch(runner, second, touchMap);
 
         Assert.AreNotEqual(oldFingerprint, touchMap[key]);
-        Assert.AreEqual(WorkflowRunner.NormalizeCompareText(NextProposal), touchMap[key]);
+        Assert.AreEqual(CollaboratorText.Fingerprint(NextProposal), touchMap[key]);
     }
 
     private static async Task<SceneModel> ArrangeScene(StoryCADApi api)
