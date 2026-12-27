@@ -260,6 +260,24 @@ sc.move_beat_element(problem, 0, 1)              # the element goes to the secon
 sc.remove_element_from_problem(problem, scene)   # off every beat and out of the Problem
 ```
 
+### Pictures
+
+A Character, Setting, Scene or Notes element can hold pictures. Give the path of
+a PNG, JPEG, GIF, BMP or WebP file:
+
+```python
+image_id = sc.add_image(keeper, "elias.jpg", "Elias at the lamp")
+sc.update_image_caption(keeper, image_id, "Elias, 1911")
+sc.remove_image(keeper, image_id)
+```
+
+To find the pictures on an element, read `Images` in the JSON that
+`get_element` returns.
+
+A picture over 2048 pixels on its longer side is made smaller when you add it,
+as in StoryCAD. On Linux it is stored at full size, so make large pictures
+smaller first.
+
 ### Reference data (no outline needed)
 
 These read StoryCAD's built-in reference content:

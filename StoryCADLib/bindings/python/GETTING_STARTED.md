@@ -235,6 +235,24 @@ sc.apply_beat_sheet_to_problem(story.problem_guid, "Save The Cat")
 Use `problem_guid` to change a column. The column numbers can change when you
 change the beats. An outline with no Story Problem raises `StoryCADError`.
 
+### Pictures
+
+A Character, Setting, Scene or Notes element can hold pictures. Give the path of
+a PNG, JPEG, GIF, BMP or WebP file:
+
+```python
+image_id = sc.add_image(keeper, "elias.jpg", "Elias at the lamp")
+sc.update_image_caption(keeper, image_id, "Elias, 1911")
+sc.remove_image(keeper, image_id)
+```
+
+To find the pictures on an element, read `Images` in the JSON that
+`get_element` returns.
+
+A picture over 2048 pixels on its longer side is made smaller when you add it,
+as in StoryCAD. On Linux it is stored at full size, so make large pictures
+smaller first.
+
 ### Reference data (no outline needed)
 
 These read StoryCAD's built-in reference content:

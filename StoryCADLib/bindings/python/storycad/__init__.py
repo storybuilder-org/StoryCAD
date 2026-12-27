@@ -51,6 +51,8 @@ _NetGuid = None
 _NetString = None
 _NetObject = None
 _NetDict = None
+_NetFile = None
+_image_service = None
 
 
 class StoryCADError(RuntimeError):
@@ -99,7 +101,7 @@ def _resolve_publish_dir(publish_dir: Path | None) -> Path:
 
 def _ensure_loaded(publish_dir: Path | None = None) -> None:
     global _loaded, _api_type, _bootstrapper, _item_type
-    global _Ioc, _NetGuid, _NetString, _NetObject, _NetDict
+    global _Ioc, _NetGuid, _NetString, _NetObject, _NetDict, _NetFile, _image_service
     if _loaded:
         return
 
@@ -112,11 +114,13 @@ def _ensure_loaded(publish_dir: Path | None = None) -> None:
     clr.AddReference("StoryCADLib")
 
     from StoryCADLib.Services.API import StoryCADApi as _StoryCADApi
+    from StoryCADLib.Services import ImageService as _ImageService
     from StoryCADLib.Services.IoC import BootStrapper as _BootStrapper
     from StoryCADLib.Models import StoryItemType as _StoryItemType
     from CommunityToolkit.Mvvm.DependencyInjection import Ioc as _Ioc_
     from System import Guid as _Guid, String as _String, Object as _Object
     from System.Collections.Generic import Dictionary as _Dictionary
+    from System.IO import File as _File
 
     _api_type = _StoryCADApi
     _bootstrapper = _BootStrapper
@@ -126,6 +130,8 @@ def _ensure_loaded(publish_dir: Path | None = None) -> None:
     _NetString = _String
     _NetObject = _Object
     _NetDict = _Dictionary
+    _NetFile = _File
+    _image_service = _ImageService
     _loaded = True
 
 
@@ -377,6 +383,44 @@ class StoryCAD:
         _unwrap(
             self._api.AddRelationship(_to_net_guid(source), _to_net_guid(recipient), desc, mirror),
             "add_relationship",
+        )
+
+    # ── images ────────────────────────────────────────────────────────────
+    def add_image(self, element: uuid.UUID, path: str | Path, caption: str = "") -> uuid.UUID:
+        """Add a picture file to a Character, Setting, Scene or Notes element.
+
+        A picture over 2048 pixels on its longer side is made smaller, except
+        on Linux. Returns the picture's ID.
+        """
+        file = Path(path)
+        if not file.is_file():
+            raise StoryCADError(f"add_image: File not found: {file}")
+        try:
+            data = _NetFile.ReadAllBytes(str(file))
+        except Exception as ex:
+            raise StoryCADError(f"add_image: Cannot read {file}: {ex}") from ex
+        # No file name: with one, DetectContentType trusts its ending.
+        if _image_service.DetectContentType(None, data) == "application/octet-stream":
+            raise StoryCADError(
+                f"add_image: Not a picture StoryCAD can store: {file}. "
+                "Use a PNG, JPEG, GIF, BMP or WebP file."
+            )
+        image = _Ioc.Default.GetRequiredService[_image_service]().CreateFromBytes(data, file.name)
+        image.ContentType = _image_service.DetectContentType(None, _image_service.GetBytes(image))
+        image.Caption = caption or ""
+        _unwrap(self._api.AddImage(_to_net_guid(element), image), "add_image")
+        return _from_net_guid(image.Id)
+
+    def update_image_caption(self, element: uuid.UUID, image_id: uuid.UUID, caption: str) -> None:
+        _unwrap(
+            self._api.UpdateImageCaption(_to_net_guid(element), _to_net_guid(image_id), caption),
+            "update_image_caption",
+        )
+
+    def remove_image(self, element: uuid.UUID, image_id: uuid.UUID) -> None:
+        _unwrap(
+            self._api.RemoveImage(_to_net_guid(element), _to_net_guid(image_id)),
+            "remove_image",
         )
 
     # ── search ────────────────────────────────────────────────────────────
