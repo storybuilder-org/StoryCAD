@@ -771,6 +771,7 @@ public class OutlineService
         scene.Opposition = problem.ProtConflict;
         scene.Outcome = problem.Outcome;
         scene.Notes = problem.Notes;
+        scene.Description = problem.Description;
 
         // clean up model references
         model.ExplorerView.Remove(problem.Node); // mirrors the reverse conversion
@@ -838,6 +839,7 @@ public class OutlineService
         problem.ProtConflict = scene.Opposition;
         problem.Outcome = scene.Outcome;
         problem.Notes = scene.Notes;
+        problem.Description = scene.Description;
 
         // Collaborator #261: the copied seats give their Characters a Story Role.
         StoryRoleRule.ApplySeats(model, problem);

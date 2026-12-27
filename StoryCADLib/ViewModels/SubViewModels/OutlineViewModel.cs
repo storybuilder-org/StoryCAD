@@ -1501,6 +1501,8 @@ public class OutlineViewModel : ObservableRecipient
             return;
         }
 
+        // #1813: text typed on the open page is not in the model until it is saved.
+        _editFlushService.FlushCurrentEdits();
         var problem =
             (ProblemModel)outlineService.GetStoryElementByGuid(appState.CurrentDocument.Model,
                 target.Uuid);
@@ -1529,6 +1531,8 @@ public class OutlineViewModel : ObservableRecipient
             return;
         }
 
+        // #1813: text typed on the open page is not in the model until it is saved.
+        _editFlushService.FlushCurrentEdits();
         var scene = (SceneModel)outlineService.GetStoryElementByGuid(appState.CurrentDocument.Model,
             target.Uuid);
         var problem = outlineService.ConvertSceneToProblem(appState.CurrentDocument.Model, scene);
