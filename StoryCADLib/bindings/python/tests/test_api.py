@@ -6,6 +6,10 @@ order-independent even though they share one CLR-backed instance.
 """
 from __future__ import annotations
 
+import base64
+import json
+import struct
+import sys
 import uuid
 
 import pytest
@@ -471,6 +475,149 @@ def test_move_beat_reorders(outline):
     sc.move_beat(problem, 0, 1)
     after = [b.title for b in sc.get_problem_structure(problem).beats]
     assert after[0] == before[1] and after[1] == before[0]
+
+
+# ── images ───────────────────────────────────────────────────────────────────
+
+# A 1x1 PNG.
+_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+def _bmp(width: int, height: int) -> bytes:
+    """An uncompressed 24-bit BMP of one color."""
+    data = b"\x40\x80\xc0" * width
+    data = (data + b"\0" * (-len(data) % 4)) * height
+    return (
+        struct.pack("<2sIHHI", b"BM", 54 + len(data), 0, 0, 54)
+        + struct.pack("<IiiHHIIiiII", 40, width, height, 1, 24, 0, len(data), 0, 0, 0, 0)
+        + data
+    )
+
+
+def _images(sc, element) -> list[dict]:
+    return json.loads(sc.get_element(element))["Images"]
+
+
+def _save_and_reopen(sc, tmp_path) -> None:
+    path = str(tmp_path / "images.stbx")
+    sc.write_outline(path)
+    sc.open_outline(path)
+
+
+@pytest.fixture
+def png(tmp_path):
+    path = tmp_path / "portrait.png"
+    path.write_bytes(_PNG)
+    return path
+
+
+@pytest.mark.parametrize("kind", ["Character", "Setting", "Scene", "Notes"])
+def test_image_add_caption_remove_survive_save(outline, tmp_path, png, kind):
+    sc, overview = outline
+    element = sc.add_element(getattr(sc.item_type, kind), overview.uuid, "Pictured")
+
+    image_id = sc.add_image(element, png, "First")
+    _save_and_reopen(sc, tmp_path)
+    [image] = _images(sc, element)
+    assert isinstance(image_id, uuid.UUID)
+    assert uuid.UUID(image["Id"]) == image_id
+    assert base64.b64decode(image["ImageData"]) == _PNG
+    assert (image["ContentType"], image["FileName"], image["Caption"]) == (
+        "image/png", "portrait.png", "First",
+    )
+
+    sc.update_image_caption(element, image_id, "Second")
+    _save_and_reopen(sc, tmp_path)
+    assert _images(sc, element)[0]["Caption"] == "Second"
+
+    sc.remove_image(element, image_id)
+    _save_and_reopen(sc, tmp_path)
+    assert _images(sc, element) == []
+
+
+def test_add_image_without_caption_stores_empty_text(outline, png):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    sc.add_image(character, str(png))
+    assert _images(sc, character)[0]["Caption"] == ""
+
+
+def test_add_image_to_folder_raises(outline, png):
+    sc, overview = outline
+    folder = sc.add_element(sc.item_type.Folder, overview.uuid, "F")
+    with pytest.raises(StoryCADError, match="does not support images"):
+        sc.add_image(folder, png)
+    assert _images(sc, folder) == []
+
+
+def test_add_image_missing_file_raises(outline, tmp_path):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    with pytest.raises(StoryCADError, match="File not found"):
+        sc.add_image(character, tmp_path / "missing.png")
+    assert _images(sc, character) == []
+
+
+def test_add_image_unreadable_file_raises(outline, png):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    from System.IO import FileAccess, FileMode, FileShare, FileStream
+
+    # Another program holds the file.
+    lock = FileStream(str(png), FileMode.Open, FileAccess.ReadWrite, getattr(FileShare, "None"))
+    try:
+        with pytest.raises(StoryCADError, match="Cannot read"):
+            sc.add_image(character, png)
+    finally:
+        lock.Dispose()
+    assert _images(sc, character) == []
+
+
+def test_add_image_text_named_png_raises(outline, tmp_path):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    text = tmp_path / "text.png"
+    text.write_text("not a picture")
+    with pytest.raises(StoryCADError, match="Not a picture"):
+        sc.add_image(character, text)
+    assert _images(sc, character) == []
+
+
+def test_add_image_type_comes_from_contents(outline, tmp_path):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    misnamed = tmp_path / "photo.jpg"
+    misnamed.write_bytes(_PNG)
+    sc.add_image(character, misnamed)
+    assert _images(sc, character)[0]["ContentType"] == "image/png"
+
+
+@pytest.mark.skipif(
+    sys.platform.startswith("linux"),
+    reason="the Linux package has no SkiaSharp library, so pictures are not made smaller",
+)
+def test_add_image_makes_large_picture_smaller(outline, tmp_path):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    large = tmp_path / "large.bmp"
+    large.write_bytes(_bmp(3000, 10))
+    sc.add_image(character, large)
+    [image] = _images(sc, character)
+    assert image["ContentType"] == "image/webp"
+    assert len(base64.b64decode(image["ImageData"])) < large.stat().st_size
+
+
+def test_unknown_image_id_raises(outline, png):
+    sc, overview = outline
+    character = sc.add_element(sc.item_type.Character, overview.uuid, "C")
+    sc.add_image(character, png, "Kept")
+    with pytest.raises(StoryCADError, match="No image with Id"):
+        sc.update_image_caption(character, uuid.uuid4(), "x")
+    with pytest.raises(StoryCADError, match="No image with Id"):
+        sc.remove_image(character, uuid.uuid4())
+    assert [i["Caption"] for i in _images(sc, character)] == ["Kept"]
 
 
 # ── error handling ───────────────────────────────────────────────────────────
