@@ -34,6 +34,19 @@ public class WindowsStoreServiceTests
         Assert.IsTrue(service.IsSupported);
     }
 
+    // The hidden test add-on (Collaborator #99) is offered by Debug builds only.
+    [TestMethod]
+    public void ProductIds_TestAddOn_IsInDebugBuildsOnly()
+    {
+        var ids = CreateService(new FakeStoreContextAdapter(), new FakeActivationClient()).ProductIds;
+
+#if DEBUG
+        CollectionAssert.AreEqual(new[] { ProductId, "9PGFLTKVG8B8" }, ids.ToArray());
+#else
+        CollectionAssert.AreEqual(new[] { ProductId }, ids.ToArray());
+#endif
+    }
+
     [TestMethod]
     public async Task GetProductsAsync_WithAdapterProduct_MapsAllFields()
     {
