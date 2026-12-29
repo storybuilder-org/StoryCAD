@@ -14,7 +14,13 @@ public static class StoreConfig
     // Microsoft Store ID(s) for the Collaborator subscription add-on (Partner Center). The Windows
     // adapter matches Durable add-ons by StoreProduct.StoreId against these — the add-on's custom
     // Product ID (InAppOfferToken) differs from Apple's, so we key off the canonical Store ID.
+    // 9PGFLTKVG8B8 is Collaborator1mTest, the hidden add-on for testing purchases (Collaborator #99).
+    // Only Debug builds offer it, and the production Worker refuses it.
+#if DEBUG
+    public static readonly IReadOnlyList<string> WindowsStoreIds = new[] { "9PF1LZ07MSH6", "9PGFLTKVG8B8" };
+#else
     public static readonly IReadOnlyList<string> WindowsStoreIds = new[] { "9PF1LZ07MSH6" };
+#endif
 
     // The active platform's identifier scheme is exposed by IStoreService.ProductIds (each
     // implementation returns the list it understands), so the platform switch lives only in the
