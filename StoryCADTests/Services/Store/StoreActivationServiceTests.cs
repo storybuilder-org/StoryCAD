@@ -37,7 +37,11 @@ public class StoreActivationServiceTests
         // Defensive reset: guards against a leaked COLLAB_DEV_ACTIVATION from a prior test or the
         // outer shell environment leaking into tests that don't expect dev-platform routing.
         Environment.SetEnvironmentVariable("COLLAB_DEV_ACTIVATION", null);
+        Environment.SetEnvironmentVariable("COLLAB_TEST_PURCHASE", null);
     }
+
+    [TestCleanup]
+    public void ClearPurchaseTest() => Environment.SetEnvironmentVariable("COLLAB_TEST_PURCHASE", null);
 
     private static StoreActivationService CreateService(FakeStoreService store, FakeActivationClient client,
         TestMySqlIo sqlIo = null) =>
@@ -393,6 +397,69 @@ public class StoreActivationServiceTests
         {
             Environment.SetEnvironmentVariable("COLLAB_DEV_ACTIVATION", null);
         }
+    }
+
+    // ── COLLAB_TEST_PURCHASE, Debug builds only (Collaborator #99) ─────────────
+#if DEBUG
+    [TestMethod]
+    public async Task InitializeAsync_PurchaseTestWithBetaToken_DropsBetaToken()
+    {
+        Environment.SetEnvironmentVariable("COLLAB_TEST_PURCHASE", "1");
+        SetCachedJwt("beta-jwt", DateTime.UtcNow.AddHours(6));
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StoreActivationPath = "allowlist";
+        var client = new FakeActivationClient();
+        var service = CreateService(new FakeStoreService { Proof = null }, client);
+
+        await service.InitializeAsync();
+
+        Assert.AreEqual(ActivationState.NotPurchased, service.State);
+        Assert.AreEqual(0, client.ActivateCallCount, "the beta allowlist must not be asked");
+    }
+
+    [TestMethod]
+    public async Task PurchaseAndActivateAsync_PurchaseTestAfterBeta_SendsStoreProof()
+    {
+        Environment.SetEnvironmentVariable("COLLAB_TEST_PURCHASE", "1");
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StoreActivationPath = "allowlist";
+        var client = new FakeActivationClient();
+        var service = CreateService(new FakeStoreService { Proof = SampleProof }, client);
+
+        await service.PurchaseAndActivateAsync(SampleProof.ProductId);
+
+        Assert.AreEqual(ActivationState.Active, service.State);
+        Assert.AreEqual(SampleProof, client.LastProof);
+    }
+
+    [TestMethod]
+    public async Task InitializeAsync_PurchaseTestWithStoreToken_KeepsStoreToken()
+    {
+        Environment.SetEnvironmentVariable("COLLAB_TEST_PURCHASE", "1");
+        SetCachedJwt("store-jwt", DateTime.UtcNow.AddHours(6));
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StoreActivationPath = "store";
+        var service = CreateService(new FakeStoreService { Proof = null }, new FakeActivationClient());
+
+        await service.InitializeAsync();
+
+        Assert.AreEqual(ActivationState.Active, service.State);
+    }
+#endif
+
+    [TestMethod]
+    public void IsPurchaseTest_VariableSet_IsTrueInDebugBuildsOnly()
+    {
+        Environment.SetEnvironmentVariable("COLLAB_TEST_PURCHASE", "1");
+
+#if DEBUG
+        Assert.IsTrue(StoreConfig.IsPurchaseTest);
+#else
+        Assert.IsFalse(StoreConfig.IsPurchaseTest);
+#endif
+    }
+
+    [TestMethod]
+    public void IsPurchaseTest_VariableNotSet_IsFalse()
+    {
+        Assert.IsFalse(StoreConfig.IsPurchaseTest);
     }
 
     [TestMethod]
