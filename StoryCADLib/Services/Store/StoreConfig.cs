@@ -22,6 +22,15 @@ public static class StoreConfig
     public static readonly IReadOnlyList<string> WindowsStoreIds = new[] { "9PF1LZ07MSH6" };
 #endif
 
+    // COLLAB_TEST_PURCHASE=1 tests buying while the free beta is open (Collaborator #99): Collaborator
+    // opens to Subscribe and activates from the store purchase, not the beta allowlist. Debug builds only.
+    internal static bool IsPurchaseTest =>
+#if DEBUG
+        Environment.GetEnvironmentVariable("COLLAB_TEST_PURCHASE") == "1";
+#else
+        false;
+#endif
+
     // The active platform's identifier scheme is exposed by IStoreService.ProductIds (each
     // implementation returns the list it understands), so the platform switch lives only in the
     // DI registration.
