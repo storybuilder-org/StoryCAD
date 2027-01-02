@@ -62,15 +62,4 @@ public class CollaboratorOpenPlannerTests
         var action = CollaboratorOpenPlanner.Decide(new BetaEnrollmentStatus(true, true, null), false);
         Assert.AreEqual(CollaboratorOpenAction.ShowJoin, action);
     }
-
-    [TestMethod]
-    [DataRow(null)]
-    [DataRow("approved")]
-    public void Decide_PurchaseTestWhileBetaOpen_ShowsSubscribe(string status)
-    {
-        var action = CollaboratorOpenPlanner.Decide(
-            new BetaEnrollmentStatus(true, true, status), hasPlans: false, purchaseTest: true);
-
-        Assert.AreEqual(CollaboratorOpenAction.ShowSubscribe, action);
-    }
 }

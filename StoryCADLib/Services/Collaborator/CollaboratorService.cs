@@ -205,7 +205,7 @@ public class CollaboratorService
             return false;
         }
 
-        var action = CollaboratorOpenPlanner.Decide(enrollment, hasPlans: false, StoreConfig.IsPurchaseTest);
+        var action = CollaboratorOpenPlanner.Decide(enrollment, hasPlans: false);
         if (action == CollaboratorOpenAction.ShowClosed)
         {
             var store = Ioc.Default.GetService<IStoreService>();

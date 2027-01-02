@@ -13,14 +13,8 @@ internal enum CollaboratorOpenAction
 
 internal static class CollaboratorOpenPlanner
 {
-    public static CollaboratorOpenAction Decide(BetaEnrollmentStatus enrollment, bool hasPlans,
-        bool purchaseTest = false)
+    public static CollaboratorOpenAction Decide(BetaEnrollmentStatus enrollment, bool hasPlans)
     {
-        if (purchaseTest)
-        {
-            return CollaboratorOpenAction.ShowSubscribe;
-        }
-
         if (enrollment.Status == "revoked")
         {
             return CollaboratorOpenAction.ShowRevoked;
