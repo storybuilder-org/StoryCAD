@@ -54,6 +54,17 @@ public class SubscribeDialogViewModelTests
     }
 
     [TestMethod]
+    public async Task LoadAsync_StoreHasNoPlans_SetsError()
+    {
+        var vm = Create(new FakeStoreService(), new FakeActivation());
+
+        await vm.LoadAsync();
+
+        Assert.IsTrue(vm.HasError, "an empty plan list needs a reason on screen");
+        Assert.IsFalse(vm.HasPlans);
+    }
+
+    [TestMethod]
     public void PriceSummary_MonthlyWithTrial_MentionsTrialWithoutLength()
     {
         var vm = Create(new FakeStoreService(), new FakeActivation());

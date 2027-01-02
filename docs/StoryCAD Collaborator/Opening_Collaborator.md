@@ -11,11 +11,11 @@ has_toc: false
 
 ## Before you start
 
-Collaborator works on the outline you have open in StoryCAD, so open one first. There is nothing separate to install. If Collaborator has not been switched on for you yet, click **Collaborator** and read [Getting Started](Getting_Started.html) from the dialog before you Join or Subscribe.
+Collaborator works on the outline you have open in StoryCAD, so open one first. There is nothing separate to install. If you have not subscribed yet, read [Getting Started](Getting_Started.html) first.
 
 ## Launch Collaborator
 
-With an outline open, click **Collaborator** on the StoryCAD toolbar. During the beta, you will initially see the options Join and Not now. After you Join, or after a paid subscription is in force, a separate window opens, titled Story Collaborator, and StoryCAD stays where it was behind it. [Getting Started](Getting_Started.html) covers Join, Subscribe, and what to do if the window does not open.
+With an outline open, click **Collaborator** on the StoryCAD toolbar. The first time, StoryCAD offers the subscription. Once you have subscribed, a separate window opens, titled Story Collaborator, and StoryCAD stays where it was behind it. [Getting Started](Getting_Started.html) covers subscribing and what to do if the window does not open.
 
 ![StoryCAD toolbar; the Collaborator button is the chain icon, fourth from the left](../media/Collaborator/Collaborator-Toolbar-Button.png)
 

@@ -49,7 +49,8 @@ public sealed class WindowsStoreContextAdapter : IStoreContextAdapter
         var wanted = new HashSet<string>(productIds, StringComparer.OrdinalIgnoreCase);
         var result = new List<StoreProductInfo>();
 
-        var query = await _context.GetAssociatedStoreProductsAsync(new[] { "Durable" }).AsTask(ct);
+        var query = await _context.GetAssociatedStoreProductsAsync(
+            new[] { "Durable", "UnmanagedConsumable" }).AsTask(ct);   // subscriptions, and extra usage
         if (query.ExtendedError != null)
         {
             _logService.Log(LogLevel.Warn,

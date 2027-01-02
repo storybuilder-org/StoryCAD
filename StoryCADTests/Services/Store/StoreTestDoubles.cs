@@ -22,7 +22,7 @@ internal sealed class FakeStoreService : IStoreService
 
     // issue #90 design section 10 "Credit packs" (step 10).
     public ConsumablePurchaseResult ConsumableResult = new(PurchaseStatus.Success,
-        new PurchaseProof("apple", "pack-jws", "CollabCreditPack500", "user-guid"), "pack-transaction-1");
+        new PurchaseProof("apple", "pack-jws", "Collab5usd", "user-guid"), "pack-transaction-1");
     public string LastConsumablePurchaseUserGuid;
     public string LastFinishedTransactionId;
     public int FinishConsumableCallCount;
@@ -32,7 +32,7 @@ internal sealed class FakeStoreService : IStoreService
 
     public IReadOnlyList<string> ProductIds { get; set; } = new[] { "org.storycad.collaborator.monthly" };
 
-    public IReadOnlyList<string> CreditPackProductIds { get; set; } = new[] { "CollabCreditPack500" };
+    public IReadOnlyList<string> CreditPackProductIds { get; set; } = new[] { "Collab5usd" };
 
     public event EventHandler<StoreEntitlement> EntitlementChanged;
 

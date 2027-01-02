@@ -395,6 +395,55 @@ public class StoreActivationServiceTests
         }
     }
 
+    // ── The beta has ended: a tester's saved beta access no longer counts (#1655) ──
+
+    [TestMethod]
+    public async Task InitializeAsync_FormerBetaTesterWithoutPurchase_NotPurchased()
+    {
+        SetCachedJwt("beta-jwt", DateTime.UtcNow.AddHours(6));
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StoreActivationPath = "allowlist";
+        var client = new FakeActivationClient();
+        var service = CreateService(new FakeStoreService { Proof = null }, client);
+
+        await service.InitializeAsync();
+
+        Assert.AreEqual(ActivationState.NotPurchased, service.State);
+        Assert.AreEqual(0, client.ActivateCallCount, "the beta allowlist must not be asked");
+    }
+
+    [TestMethod]
+    public async Task PurchaseAndActivateAsync_FormerBetaTester_SendsStoreProof()
+    {
+        Ioc.Default.GetRequiredService<PreferenceService>().Model.StoreActivationPath = "allowlist";
+        var client = new FakeActivationClient();
+        var service = CreateService(new FakeStoreService { Proof = SampleProof }, client);
+
+        await service.PurchaseAndActivateAsync(SampleProof.ProductId);
+
+        Assert.AreEqual(ActivationState.Active, service.State);
+        Assert.AreEqual(SampleProof, client.LastProof);
+    }
+
+    [TestMethod]
+    public async Task InitializeAsync_DeveloperWithCachedAllowlistToken_StaysActive()
+    {
+        Environment.SetEnvironmentVariable("COLLAB_DEV_ACTIVATION", "1");
+        try
+        {
+            SetCachedJwt("dev-jwt", DateTime.UtcNow.AddHours(6));
+            Ioc.Default.GetRequiredService<PreferenceService>().Model.StoreActivationPath = "allowlist";
+            var service = CreateService(new FakeStoreService { Proof = null }, new FakeActivationClient());
+
+            await service.InitializeAsync();
+
+            Assert.AreEqual(ActivationState.Active, service.State);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("COLLAB_DEV_ACTIVATION", null);
+        }
+    }
+
     [TestMethod]
     public async Task EnrollBetaAsync_PostsEnrollTrue_SetsAllowlistPathAndActive()
     {

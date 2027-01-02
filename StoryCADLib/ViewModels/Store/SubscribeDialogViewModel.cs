@@ -113,6 +113,10 @@ public sealed class SubscribeDialogViewModel : ObservableObject
 
             SelectedPlan = Plans.FirstOrDefault();
             OnPropertyChanged(nameof(HasPlans));
+            if (!HasPlans)
+            {
+                SetStatus("The store isn't offering a Collaborator subscription right now. Try again later.");
+            }
         }
         catch (Exception ex)
         {

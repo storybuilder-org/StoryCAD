@@ -73,7 +73,9 @@ public sealed class StoreActivationService : IStoreActivationService
         _jwt = _preferenceService.Model.StoreActivationJwt ?? string.Empty;
         _expiryUtc = _preferenceService.Model.StoreActivationJwtExpiry;
 
-        if (HasValidCachedJwt())
+        // The free beta has ended (#1655): a token it issued no longer counts, except for a developer.
+        var isBetaToken = _preferenceService.Model.StoreActivationPath == "allowlist" && !IsDevActivationEnabled();
+        if (HasValidCachedJwt() && !isBetaToken)
         {
             SetState(ActivationState.Active);
             return;
@@ -164,9 +166,7 @@ public sealed class StoreActivationService : IStoreActivationService
                     "StoreUserGuid is empty; purchase proof cannot be bound to a user.");
             }
 
-            // COLLAB_DEV_ACTIVATION and a prior allowlist Join both Refresh (enroll false).
-            // InitializeAsync never sends enroll true (Collaborator #97).
-            var proof = ShouldRefreshAllowlist()
+            var proof = IsDevActivationEnabled()
                 ? new PurchaseProof("dev", string.Empty, string.Empty, UserGuid)
                 : await _store.GetPurchaseProofAsync(UserGuid, ct);
             if (proof is null)
@@ -218,7 +218,7 @@ public sealed class StoreActivationService : IStoreActivationService
                 return;
             }
 
-            // Refusal. Dev invalid means no approved row: NotPurchased so the next click can Join.
+            // Refusal. Dev invalid means no approved row: NotPurchased.
             // Store invalid/revoked stay Refused. Expired stays NotPurchased.
             SetJwt(string.Empty, DateTime.MinValue, string.Empty);
             var notPurchased = response.Reason == "expired"
@@ -236,10 +236,6 @@ public sealed class StoreActivationService : IStoreActivationService
     // Worker's allowlist row decides dev entitlement.
     private static bool IsDevActivationEnabled() =>
         Environment.GetEnvironmentVariable("COLLAB_DEV_ACTIVATION") == "1";
-
-    private bool ShouldRefreshAllowlist() =>
-        IsDevActivationEnabled()
-        || string.Equals(_preferenceService.Model.StoreActivationPath, "allowlist", StringComparison.Ordinal);
 
     internal static bool JwtPurStartsWithAllowlist(string jwt)
     {

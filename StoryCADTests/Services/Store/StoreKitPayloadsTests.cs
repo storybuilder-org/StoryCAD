@@ -129,27 +129,27 @@ public class StoreKitPayloadsTests
     // originalTransactionId -- the two happen to coincide for most real consumables, which would
     // mask this exact bug if the fixture used the same value for both).
     private const string ConsumablePurchaseSuccessPayload =
-        """{"ok":true,"status":"success","transactionId":"3000000456","originalTransactionId":"3000000000","productId":"CollabCreditPack500","jws":"pack.header.sig"}""";
+        """{"ok":true,"status":"success","transactionId":"3000000456","originalTransactionId":"3000000000","productId":"Collab5usd","jws":"pack.header.sig"}""";
 
     [TestMethod]
     public void ParseConsumablePurchase_Success_ReturnsProofAndTransactionId()
     {
         var result = StoreKitPayloads.ParseConsumablePurchase(ConsumablePurchaseSuccessPayload,
-            "CollabCreditPack500", "11111111-1111-1111-1111-111111111111");
+            "Collab5usd", "11111111-1111-1111-1111-111111111111");
 
         Assert.AreEqual(PurchaseStatus.Success, result.Status);
         Assert.AreEqual("3000000456", result.TransactionId);
         Assert.IsNotNull(result.Proof);
         Assert.AreEqual("apple", result.Proof.Platform);
         Assert.AreEqual("pack.header.sig", result.Proof.Payload);
-        Assert.AreEqual("CollabCreditPack500", result.Proof.ProductId);
+        Assert.AreEqual("Collab5usd", result.Proof.ProductId);
         Assert.AreEqual("11111111-1111-1111-1111-111111111111", result.Proof.UserGuid);
     }
 
     [TestMethod]
     public void ParseConsumablePurchase_UserCancelled_ReturnsUserCancelledNoProof()
     {
-        var result = StoreKitPayloads.ParseConsumablePurchase(PurchaseCancelledPayload, "CollabCreditPack500", "guid");
+        var result = StoreKitPayloads.ParseConsumablePurchase(PurchaseCancelledPayload, "Collab5usd", "guid");
 
         Assert.AreEqual(PurchaseStatus.UserCancelled, result.Status);
         Assert.IsNull(result.Proof);
@@ -159,7 +159,7 @@ public class StoreKitPayloadsTests
     [TestMethod]
     public void ParseConsumablePurchase_ErrorPayload_ReturnsFailedWithMessage()
     {
-        var result = StoreKitPayloads.ParseConsumablePurchase(ErrorPayload, "CollabCreditPack500", "guid");
+        var result = StoreKitPayloads.ParseConsumablePurchase(ErrorPayload, "Collab5usd", "guid");
 
         Assert.AreEqual(PurchaseStatus.Failed, result.Status);
         Assert.AreEqual("Cannot connect to the App Store", result.Error);
@@ -172,7 +172,7 @@ public class StoreKitPayloadsTests
         // "success" the activation call would then have no proof to send.
         const string payload = """{"ok":true,"status":"success","transactionId":"1"}""";
 
-        var result = StoreKitPayloads.ParseConsumablePurchase(payload, "CollabCreditPack500", "guid");
+        var result = StoreKitPayloads.ParseConsumablePurchase(payload, "Collab5usd", "guid");
 
         Assert.AreEqual(PurchaseStatus.Failed, result.Status);
     }

@@ -249,7 +249,7 @@ public class WindowsStoreServiceTests
 
     // ----- Credit packs (issue #90 design section 10, step 10) -----
 
-    private const string PackProductId = "9PCREDITPAK1";
+    private const string PackProductId = "9MT0P9Q1K57R";
 
     [TestMethod]
     public async Task PurchaseConsumableAsync_Succeeded_ReturnsSuccessWithCollectionsProof()
