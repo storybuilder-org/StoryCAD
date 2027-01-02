@@ -199,7 +199,7 @@ jobs:
 
   build:
     needs: [generate-changelog, changes]
-    if: always() && (needs.generate-changelog.result == 'success' || needs.generate-changelog.result == 'skipped') && (github.event_name != 'pull_request' || needs.changes.outputs.code != 'false')
+    if: ${{ !cancelled() && (needs.generate-changelog.result == 'success' || needs.generate-changelog.result == 'skipped') && (github.event_name != 'pull_request' || needs.changes.outputs.code != 'false') }}
     runs-on: ${{ matrix.os }}
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -414,11 +414,29 @@ jobs:
           # Import certificates
           echo "$APPLE_CERTIFICATES_BASE64" | base64 --decode > $RUNNER_TEMP/certs.p12
           security import $RUNNER_TEMP/certs.p12 -P "$APPLE_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+
+          # When both certificates share one private key, the .p12 import can leave the installer
+          # certificate out. Import each certificate again so macOS pairs it with the key.
+          # "Already exists" errors are expected; the identity check below catches real failures.
+          /usr/bin/openssl pkcs12 -in $RUNNER_TEMP/certs.p12 -nokeys -passin env:APPLE_CERT_PASSWORD |
+            awk -v dir="$RUNNER_TEMP" '/BEGIN CERTIFICATE/{n++; on=1} on{print > (dir "/cert-" n ".pem")} /END CERTIFICATE/{on=0}'
+          for pem in "$RUNNER_TEMP"/cert-*.pem; do
+            security import "$pem" -k "$KEYCHAIN_PATH" -A -t cert || true
+          done
+
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH"
 
           # Verify signing identity is available
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+          # (no "-p codesigning": that filter hides the installer certificate)
+          IDENTITIES=$(security find-identity -v "$KEYCHAIN_PATH")
+          echo "$IDENTITIES"
+          for name in "Apple Distribution" "3rd Party Mac Developer Installer"; do
+            if ! grep -q "$name" <<< "$IDENTITIES"; then
+              echo "::error::No valid '$name' identity in APPLE_CERTIFICATES_BASE64."
+              exit 1
+            fi
+          done
 
           # Save provisioning profile
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
@@ -604,7 +622,7 @@ jobs:
   ui-smoke:
     # Skipped on a docs-only pull request; a skipped job meets the required check.
     needs: [changes]
-    if: always() && github.event_name == 'pull_request' && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.code != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 45
     env:
@@ -722,7 +740,7 @@ jobs:
   # Release when one is being cut.
   python-wheels:
     needs: [changes]
-    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.code != 'false')
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code != 'false') }}
     strategy:
       fail-fast: false
       # Push and PR runs only smoke-test on win-x64 — Windows is StoryCAD's
