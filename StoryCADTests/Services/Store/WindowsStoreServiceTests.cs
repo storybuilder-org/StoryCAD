@@ -34,19 +34,6 @@ public class WindowsStoreServiceTests
         Assert.IsTrue(service.IsSupported);
     }
 
-    // The hidden test add-on (Collaborator #99) is offered by Debug builds only.
-    [TestMethod]
-    public void ProductIds_TestAddOn_IsInDebugBuildsOnly()
-    {
-        var ids = CreateService(new FakeStoreContextAdapter(), new FakeActivationClient()).ProductIds;
-
-#if DEBUG
-        CollectionAssert.AreEqual(new[] { ProductId, "9PGFLTKVG8B8" }, ids.ToArray());
-#else
-        CollectionAssert.AreEqual(new[] { ProductId }, ids.ToArray());
-#endif
-    }
-
     [TestMethod]
     public async Task GetProductsAsync_WithAdapterProduct_MapsAllFields()
     {
@@ -210,7 +197,7 @@ public class WindowsStoreServiceTests
     }
 
     // Microsoft puts the SKU after the Store ID in a license. The first real purchase (Collaborator #99)
-    // came back as 9PGFLTKVG8B8/0020, and the Worker knows only the Store ID.
+    // came back with /0020 on the end, and the Worker knows only the Store ID.
     [TestMethod]
     public async Task GetPurchaseProofAsync_LicenseIdWithSku_SendsStoreIdOnly()
     {

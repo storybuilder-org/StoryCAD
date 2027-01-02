@@ -73,9 +73,7 @@ public sealed class StoreActivationService : IStoreActivationService
         _jwt = _preferenceService.Model.StoreActivationJwt ?? string.Empty;
         _expiryUtc = _preferenceService.Model.StoreActivationJwtExpiry;
 
-        // A purchase test starts without a token from the beta.
-        var ignoreCachedJwt = StoreConfig.IsPurchaseTest && _preferenceService.Model.StoreActivationPath != "store";
-        if (HasValidCachedJwt() && !ignoreCachedJwt)
+        if (HasValidCachedJwt())
         {
             SetState(ActivationState.Active);
             return;
@@ -240,9 +238,8 @@ public sealed class StoreActivationService : IStoreActivationService
         Environment.GetEnvironmentVariable("COLLAB_DEV_ACTIVATION") == "1";
 
     private bool ShouldRefreshAllowlist() =>
-        !StoreConfig.IsPurchaseTest
-        && (IsDevActivationEnabled()
-            || string.Equals(_preferenceService.Model.StoreActivationPath, "allowlist", StringComparison.Ordinal));
+        IsDevActivationEnabled()
+        || string.Equals(_preferenceService.Model.StoreActivationPath, "allowlist", StringComparison.Ordinal);
 
     internal static bool JwtPurStartsWithAllowlist(string jwt)
     {
