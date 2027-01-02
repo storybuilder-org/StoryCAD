@@ -84,7 +84,8 @@ public sealed class WindowsStoreService : IStoreService
     public async Task<PurchaseProof> GetPurchaseProofAsync(string userGuid, CancellationToken ct = default)
     {
         var entitlements = await GetCurrentEntitlementsAsync(ct);
-        var current = entitlements.FirstOrDefault(e => e.State == EntitlementState.Active);
+        var current = entitlements.FirstOrDefault(e =>
+            e.State == EntitlementState.Active && ProductIds.Contains(e.ProductId));
         if (current is null)
         {
             return null;
@@ -161,7 +162,7 @@ public sealed class WindowsStoreService : IStoreService
         // Windows exposes no grace-period or billing-retry detail client-side, so it is Active or Expired.
         var active = lic.IsActive && (lic.ExpirationDateUtc is null || lic.ExpirationDateUtc > DateTime.UtcNow);
         return new StoreEntitlement(
-            lic.ProductId,
+            lic.ProductId.Split('/')[0],   // Microsoft sends "StoreId/SKU"; the Worker knows the Store ID
             string.Empty,   // no client-side transaction id on Windows
             string.Empty,   // no original-transaction id on Windows
             default,        // purchase date is not surfaced by the licensing service

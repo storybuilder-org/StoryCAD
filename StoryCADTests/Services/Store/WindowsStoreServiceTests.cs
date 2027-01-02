@@ -209,6 +209,40 @@ public class WindowsStoreServiceTests
         Assert.AreEqual(0, client.TicketCallCount, "no entitlement means no ticket round-trip");
     }
 
+    // Microsoft puts the SKU after the Store ID in a license. The first real purchase (Collaborator #99)
+    // came back as 9PGFLTKVG8B8/0020, and the Worker knows only the Store ID.
+    [TestMethod]
+    public async Task GetPurchaseProofAsync_LicenseIdWithSku_SendsStoreIdOnly()
+    {
+        var adapter = new FakeStoreContextAdapter
+        {
+            Licenses = new[] { new StoreLicenseInfo(ProductId + "/0020", DateTime.UtcNow.AddDays(30), true) }
+        };
+        var service = CreateService(adapter, new FakeActivationClient());
+
+        var proof = await service.GetPurchaseProofAsync(UserGuid);
+
+        Assert.AreEqual(ProductId, proof.ProductId);
+    }
+
+    [TestMethod]
+    public async Task GetPurchaseProofAsync_OtherAddOnFirst_SendsSubscription()
+    {
+        var adapter = new FakeStoreContextAdapter
+        {
+            Licenses = new[]
+            {
+                new StoreLicenseInfo("9OTHERADDON1/0010", DateTime.UtcNow.AddDays(30), true),
+                new StoreLicenseInfo(ProductId + "/0020", DateTime.UtcNow.AddDays(30), true)
+            }
+        };
+        var service = CreateService(adapter, new FakeActivationClient());
+
+        var proof = await service.GetPurchaseProofAsync(UserGuid);
+
+        Assert.AreEqual(ProductId, proof.ProductId);
+    }
+
     [TestMethod]
     public async Task LicensesChanged_WhenRaised_SignalsEntitlementChanged()
     {
