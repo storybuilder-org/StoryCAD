@@ -9,7 +9,7 @@ has_toc: false
 
 # StoryCAD Collaborator
 
-Our latest addition to StoryCAD is StoryCAD Collaborator, an AI assistant that helps you develop your outline. It is in beta testing at present, and [Getting Started](Getting_Started.html) explains how you can join during the beta and how a paid subscription will work later. If a StoryCAD outline is a map, Collaborator is your GPS, an assistant that helps you navigate your story turn by turn. Collaborator is a set of workflows, small AI helpers that can help you with the details of building and assembling story elements into something unique: your outline for your story.
+Our latest addition to StoryCAD is StoryCAD Collaborator, an AI assistant that helps you develop your outline. It is a monthly subscription that starts with a free week, and [Getting Started](Getting_Started.html) explains how to subscribe. If a StoryCAD outline is a map, Collaborator is your GPS, an assistant that helps you navigate your story turn by turn. Collaborator is a set of workflows, small AI helpers that can help you with the details of building and assembling story elements into something unique: your outline for your story.
 
 From within your outline, when you launch Collaborator, you choose a writing craft job (a workflow). Collaborator works with the story elements that the job needs, and suggests text for specific fields on those elements. You decide which changes to accept or reject; only what you approve goes into the outline.
 

@@ -25,19 +25,17 @@ public static class StoreConfig
     public const string PrivacyPolicyUrl = "https://storybuilder.org/privacy";
 
     /// <summary>
-    ///     Relative to <see cref="StoryCADLib.Models.AppState.ManualBaseUrl"/>. Join and Subscribe
-    ///     both open this page in the browser before the user chooses Join or Subscribe.
+    ///     Relative to <see cref="StoryCADLib.Models.AppState.ManualBaseUrl"/>. The Subscribe
+    ///     dialog links to this page.
     /// </summary>
     public const string GettingStartedManualRelativeUrl =
         "docs/StoryCAD%20Collaborator/Getting_Started.html";
 
-    // Credit-pack (consumable) product IDs (issue #90 design section 10 "Credit packs", step 10).
-    // Placeholders: pack sizes, prices, and the credit exchange rate are gate 3 decisions, not yet
-    // made (the store submission notes). Must match the Worker's PRODUCT_MAP entries verbatim
-    // (proxy/src/index.js, Collaborator repo) or a genuine purchase will refuse with "invalid" —
-    // the Worker only recognizes a signed proof for a product it has in its own table.
-    public static readonly IReadOnlyList<string> AppleCreditPackProductIds = new[] { "CollabCreditPack500" };
-    public static readonly IReadOnlyList<string> WindowsCreditPackStoreIds = new[] { "9PCREDITPAK1" };
+    // Extra usage: one $4.99 consumable, named Collab5usd in both stores. Windows uses its Store ID.
+    // These must match the Worker's PRODUCT_MAP (proxy/src/index.js, Collaborator repo), or it refuses
+    // a genuine purchase.
+    public static readonly IReadOnlyList<string> AppleCreditPackProductIds = new[] { "Collab5usd" };
+    public static readonly IReadOnlyList<string> WindowsCreditPackStoreIds = new[] { "9MT0P9Q1K57R" };
 
     // Shown by the workflow and chat callers when the Worker refuses an LLM call with 429 because
     // the caller's balance is at or below zero (issue #90 design section 10 "The cutoff"; ruling of

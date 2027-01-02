@@ -21,7 +21,7 @@ namespace StoryCADTests.ViewModels.Store;
 [TestClass]
 public class BuyCreditsDialogViewModelTests
 {
-    private const string PackId = "CollabCreditPack500";
+    private const string PackId = "Collab5usd";
     private static readonly StoreProduct Pack500 = new(PackId, "500 Credits", "One-time credit pack", "$5.00", "", false);
 
     private static BuyCreditsDialogViewModel Create(FakeStoreService store, FakeActivationClient client) =>
